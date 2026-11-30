@@ -50,6 +50,7 @@ class ListadoConflictosIntegracionTest extends IntegracionBase {
                 .andExpect(jsonPath("$.conflictos.length()").value(4))
                 .andExpect(jsonPath("$.conflictos[0].formulaId").value("form-002"))
                 .andExpect(jsonPath("$.conflictos[3].formulaId").value("form-001"))
+                .andExpect(jsonPath("$.conflictos[0].versionFormula").value("1"))
                 .andExpect(jsonPath("$.conflictos[0].patenteId").value(startsWith("PAT-")))
                 .andExpect(jsonPath("$.conflictos[0].fechaDeteccion")
                         .value(matchesPattern("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}:\\d{2}")))

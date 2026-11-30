@@ -542,7 +542,7 @@
     $("conflictos-filtro-estado").focus();
   }
 
-  /* Criterio 3.5: tabla Conflicto, Fórmula, Patente, Estado y Fecha; cada fila lleva al detalle (HU-08). */
+  /* Criterio 3.5: tabla Conflicto, Fórmula, Versión, Patente, Estado y Fecha; cada fila lleva al detalle (HU-08). */
   function pintarConflictos(r, salida) {
     const lista = r.conflictos || [];
     if (lista.length === 0) {
@@ -570,7 +570,14 @@
         `${r.totalConflictos} conflicto(s) · página ${r.pagina} de ${r.totalPaginas}`,
       ),
     );
-    const cols = ["Conflicto", "Fórmula", "Patente", "Estado", "Fecha de detección"];
+    const cols = [
+      "Conflicto",
+      "Fórmula",
+      "Versión",
+      "Patente",
+      "Estado",
+      "Fecha de detección",
+    ];
     const filas = lista.map((c) => {
       const [texto, clase] = ESTADOS_CONFLICTO[c.estadoConflicto] || [
         c.estadoConflicto || "—",
@@ -581,6 +588,7 @@
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
         el("td", {}, c.formulaId),
+        el("td", {}, c.versionFormula || "—"),
         el(
           "td",
           { class: "ancho" },

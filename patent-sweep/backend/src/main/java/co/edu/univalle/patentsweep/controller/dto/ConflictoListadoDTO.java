@@ -10,6 +10,8 @@ public record ConflictoListadoDTO(
         String conflictoId,
         @Schema(description = "Código de la fórmula en conflicto", example = "form-001")
         String formulaId,
+        @Schema(description = "Versión de la fórmula que se evaluó al detectar el conflicto", example = "2")
+        String versionFormula,
         @Schema(description = "Código de la patente (PAT-NNNNNN)", example = "PAT-998822")
         String patenteId,
         @Schema(description = "Título de la patente (máximo 60 caracteres)",

@@ -69,6 +69,7 @@ class ConflictoControllerTest {
                 .andExpect(jsonPath("$.conflictos.length()").value(1))
                 .andExpect(jsonPath("$.conflictos[0].conflictoId").value("123456"))
                 .andExpect(jsonPath("$.conflictos[0].formulaId").value("form-001"))
+                .andExpect(jsonPath("$.conflictos[0].versionFormula").value("2"))
                 .andExpect(jsonPath("$.conflictos[0].patenteId").value("PAT-998822"))
                 .andExpect(jsonPath("$.conflictos[0].tituloPatente").value("Aleación para cadenas de corte"))
                 .andExpect(jsonPath("$.conflictos[0].estadoConflicto").value("DETECTADO"))
@@ -205,7 +206,7 @@ class ConflictoControllerTest {
     private static Conflicto conflicto() {
         Patente patente = Patente.builder().codigoPatente("PAT-998822")
                 .titulo("Aleación para cadenas de corte").build();
-        return Conflicto.builder().conflictoId(123456L).formulaId("form-001").patente(patente)
+        return Conflicto.builder().conflictoId(123456L).formulaId("form-001").versionFormula("2").patente(patente)
                 .estado(EstadoConflicto.DETECTADO)
                 .fechaDeteccion(LocalDateTime.of(2026, 10, 15, 10, 30, 0)).build();
     }

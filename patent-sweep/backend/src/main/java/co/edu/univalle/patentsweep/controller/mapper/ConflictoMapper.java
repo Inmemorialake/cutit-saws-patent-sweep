@@ -54,6 +54,7 @@ public class ConflictoMapper {
         return new ConflictoListadoDTO(
                 String.format("%06d", conflicto.getConflictoId()),
                 conflicto.getFormulaId(),
+                conflicto.getVersionFormula(),
                 conflicto.getPatente().getCodigoPatente(),
                 cortarTitulo(conflicto.getPatente().getTitulo()),
                 conflicto.getEstado(),

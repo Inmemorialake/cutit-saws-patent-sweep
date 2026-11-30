@@ -33,6 +33,7 @@ class ListadoConflictosMapperTest {
         // Assert
         assertThat(fila.conflictoId()).isEqualTo("100007");
         assertThat(fila.formulaId()).isEqualTo("form-002");
+        assertThat(fila.versionFormula()).isEqualTo("3");
         assertThat(fila.patenteId()).isEqualTo("PAT-998822");
         assertThat(fila.tituloPatente()).hasSize(60);
         assertThat(fila.estadoConflicto()).isEqualTo(EstadoConflicto.DESCARTADO);
@@ -74,7 +75,7 @@ class ListadoConflictosMapperTest {
 
     private static Conflicto conflicto(Long id, String titulo, EstadoConflicto estado) {
         Patente patente = Patente.builder().codigoPatente("PAT-998822").titulo(titulo).build();
-        return Conflicto.builder().conflictoId(id).formulaId("form-002").patente(patente).estado(estado)
+        return Conflicto.builder().conflictoId(id).formulaId("form-002").versionFormula("3").patente(patente).estado(estado)
                 .fechaDeteccion(FECHA).build();
     }
 }
