@@ -62,6 +62,7 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 |---|---|---|---|
 | `POST` | `/api/v1/patentes/busqueda` | 200 · 400 · 401 · 403 · 404 · 409 · 503 | Búsqueda manual de conflictos (solo `ADMINISTRADOR`) |
 | `GET` | `/api/v1/patentes/estado/{formulaId}` | 200 · 400 · 401 · 404 · 500 · 503 | Estado calculado de una fórmula, con sus alertas activas (HU-04) |
+| `GET` | `/api/v1/patentes/conflictos` | 200 · 400 · 401 · 404 · 500 · 503 | Listado paginado de conflictos, con filtros opcionales por estado y fórmula (HU-07) |
 | `GET` | `/actuator/health` | 200 · 503 | Salud de la API y de PostgreSQL (público) |
 | `GET` | `/swagger-ui.html` · `/v3/api-docs` | 200 | Documentación OpenAPI |
 

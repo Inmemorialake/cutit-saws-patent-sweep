@@ -11,6 +11,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
+  `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
+  rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
+  verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
+  con filtros, tabla, paginación y «Limpiar filtros». Ver `docs/HU/HU-07.md`.
 - HU-01 (D-14): el primer barrido automático corre 30 s después de arrancar la API, en lugar de esperar una
   frecuencia completa (24 h por defecto); los siguientes siguen la frecuencia de HU-06. Cada despliegue reinicia
   la API, así que antes el barrido casi nunca llegaba a correr. Se controla con `BARRIDO_AL_INICIAR` (por defecto

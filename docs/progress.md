@@ -47,6 +47,13 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       con estado `OMITIDO` (sin migración: la columna es `VARCHAR`). Se agrega `docs/HU/HU-04.md` y ADR-012 pasa a
       «Aceptada».
 
+- [x] **HU-07 — Listado consolidado de conflictos** (rama `vyuan-hu07`): `GET /api/v1/patentes/conflictos` con
+      filtros `estadoConflicto` y `formulaId`, 20 por página y orden por `fechaDeteccion` descendente
+      (`ListadoConflictosService`, `ConflictoController`, `ConflictoRepository` con `Specification`), mensajes del
+      PB en `ListadoConflictosExceptionHandler` y vista **Patentes > Gestión de Conflictos** en `static/`. Pruebas
+      de servicio, controlador, mapper e integración (esta última necesita Docker). Documentación en
+      `docs/HU/HU-07.md`; decisiones D-15 y D-16.
+
 ## Cómo reanudar en otra sesión
 
 ```bash
