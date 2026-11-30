@@ -9,10 +9,55 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+
+- HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
+  `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
+  rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
+  verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
+  con filtros, tabla (incluye la versión de la fórmula evaluada), paginación y «Limpiar filtros». Ver
+  `docs/HU/HU-07.md`.
+- HU-01 (D-14): el primer barrido automático corre 30 s después de arrancar la API, en lugar de esperar una
+  frecuencia completa (24 h por defecto); los siguientes siguen la frecuencia de HU-06. Cada despliegue reinicia
+  la API, así que antes el barrido casi nunca llegaba a correr. Se controla con `BARRIDO_AL_INICIAR` (por defecto
+  `true`) y `BARRIDO_RETRASO_INICIAL` (por defecto `30s`); ShedLock sigue evitando barridos simultáneos.
+
+### Corregido
+
+- Swagger en producción no funcionaba: el contrato OpenAPI anunciaba `http://patent-sweep.inmemorialake.dev` y el
+  navegador bloqueaba las peticiones por contenido mixto (página HTTPS que llama a HTTP). Con
+  `server.forward-headers-strategy: native`, la API usa las cabeceras `X-Forwarded-Proto/Host` que envía Caddy y
+  anuncia `https://`.
+
+## [1.0.0-beta.4] — 2026-11-25 · Barrido funcional en producción
+
+### Corregido
+
+- APIs simuladas: faltaba el mock del listado `GET /formulas?estado=APROBADA&pagina={n}`; WireMock respondía 404 y
+  el barrido automático terminaba `FALLIDO`. Ahora la página 1 devuelve `form-001`, `form-002` y `form-004` y las
+  siguientes vienen vacías.
+- El CD reemplazaba `mocks/` pero no reiniciaba WireMock, que seguía con los mocks viejos. `docker-compose.yml`
+  agrega la etiqueta `co.edu.univalle.patentsweep.mocks-version` en `apis-simuladas`: al subirla, el despliegue
+  recrea el contenedor.
+- `.gitignore` excluía `docs/postman/` (por la regla del workspace local de Postman): la colección nunca se había
+  subido. Se agrega la excepción `!docs/postman/`.
+- `GUIA_EJECUCION.md` ya no muestra el registro de patentes del Sprint 0 ni la ruta `/estado?formulaId=`.
+
+### Añadido
+
+- Mock de la fórmula `form-004` (aprobada y sin patentes que coincidan): caso `LIBRE` para la demo.
+- `MocksDelRepositorioIntegracionTest`: corre el barrido, las búsquedas y el estado contra los mocks de
+  `patent-sweep/mocks`, para que el CI detecte un mock roto.
+- Colección de Postman: casos «Sin conflictos (form-004)» y «Libre (form-004)» (17 peticiones).
+
+## [1.0.0-beta.3] — 2026-11-25 · Cierre del Sprint 1: HU-01, HU-02 y HU-04, login y GUI
+
 ### Cambiado
 
 - HU-04: ruta `GET /estado/{formulaId}`, respuesta con `alertasActivas`, mensaje de éxito y errores del PB (400/503/500) y verificación de la fórmula en 5 s sin reintentos (política `materialesVerificacion`).
-- HU-02: la búsqueda manual se mantiene en `POST /buscar-conflictos` (ruta final por decidir, D-7).
+- HU-02: la búsqueda manual pasa a `POST /api/v1/patentes/busqueda`, como pide el PB; se retira `POST /buscar-conflictos` (D-7).
+- HU-04 (GUI): la vista se llama «Patentes > Estado de Barrido», el botón «Ver Estado de Barrido» y muestra la tabla de `alertasActivas` (o «La fórmula no tiene alertas activas»).
+- HU-01 (criterio 1.1): un barrido omitido por haber otro en curso queda en la auditoría (`barrido`) con estado `OMITIDO` y el mensaje «Barrido omitido: existe una ejecución en curso»; antes solo iba al log.
 - HU-01/HU-02: el resultado del historial es `CON_CONFLICTO` solo con conflictos vigentes; el barrido guarda el mensaje del PB con la lista vacía y omite las fórmulas `DESCONTINUADAS` sin marcar fallo técnico.
 - Integraciones: 20 s por intento y tope de 70 s por llamada lógica (antes 20 s en total).
 - HU-02: `BusquedaService` ya no vuelve a consultar Materiales después de guardar conflictos e historial
@@ -21,12 +66,17 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Grafana (tablero *Patent Sweep · API*): paneles «Último barrido hace» (en rojo si pasaron más de 26 h), «Estado del último barrido» y «Barrido: ejecuciones (7 días)», con las métricas nuevas `patentsweep.barrido.ejecuciones{estado}` y `patentsweep.barrido.ultima.ejecucion{estado}`. Los contadores nacen en 0 para que Prometheus cuente también el primer barrido tras un reinicio.
+- Colección de Postman en `docs/postman/` (15 peticiones con pruebas y entornos local y producción, sin credenciales).
+- `docs/HU/HU-04.md`: especificación de HU-04 (endpoint, reglas de estado, GUI, pruebas y trazabilidad).
+- ADR-012 pasa de «Propuesta» a «Aceptada»; se corrige su consecuencia sobre HU-04 (las alertas cuentan por pareja, sin filtrar la versión).
 - Pruebas de integración de HU-02 (`@SpringBootTest` con PostgreSQL por Testcontainers y WireMock).
 
 ### Corregido
 
 - Límite de memoria de Grafana en producción de 256 a 384 MB: en el EC2 usaba ~242 MB en reposo (94 % del límite) y
   podía reiniciarse por OOM.
+- Una ruta inexistente (por ejemplo, la antigua `/buscar-conflictos`) respondía 500 y registraba un «Error interno»; ahora responde 404 `ProblemDetail`, y un método HTTP no soportado, 405.
 
 ## [1.0.0-beta.2] — 2026-11-24 · Sprint 1: HU-01, HU-02, monitoreo y HTTPS
 
@@ -208,7 +258,9 @@ conservan; el código Java se recupera desde `5d13af5`.
 
 ---
 
-[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.2...HEAD
+[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.4...HEAD
+[1.0.0-beta.4]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.3...v1.0.0-beta.4
+[1.0.0-beta.3]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/tree/v1.0.0-beta.1
 
