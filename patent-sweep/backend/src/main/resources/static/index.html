@@ -51,6 +51,9 @@
           <button type="button" class="nav-btn" data-vista="estado">
             Patentes &gt; Estado de Barrido
           </button>
+          <button type="button" class="nav-btn" data-vista="conflictos">
+            Patentes &gt; Gestión de Conflictos
+          </button>
         </nav>
         <div class="sesion">
           <span id="sesion-info"></span>
@@ -103,6 +106,38 @@
           <p class="error-campo" id="estado-error-campo" hidden></p>
           <div id="estado-estado" role="status" aria-live="polite"></div>
           <div id="estado-resultado"></div>
+        </section>
+
+        <!-- HU-07 -->
+        <section id="pantalla-conflictos" hidden>
+          <h2>Gestión de conflictos</h2>
+          <form id="form-conflictos" class="fila-form" novalidate>
+            <div>
+              <label for="conflictos-filtro-estado">Estado del conflicto</label>
+              <select id="conflictos-filtro-estado">
+                <option value="">Todos</option>
+                <option value="DETECTADO">Detectado</option>
+                <option value="DESCARTADO">Descartado</option>
+              </select>
+            </div>
+            <div>
+              <label for="conflictos-filtro-formula">Código de fórmula</label>
+              <input
+                id="conflictos-filtro-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+              />
+            </div>
+            <button type="submit" id="conflictos-boton">Aplicar filtros</button>
+            <button type="button" id="conflictos-limpiar" class="secundario">
+              Limpiar filtros
+            </button>
+          </form>
+          <p class="error-campo" id="conflictos-error-campo" hidden></p>
+          <div id="conflictos-estado" role="status" aria-live="polite"></div>
+          <div id="conflictos-resultado"></div>
         </section>
       </main>
     </div>
