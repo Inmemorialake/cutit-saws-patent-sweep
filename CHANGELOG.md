@@ -9,6 +9,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Corregido
+
+- Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a
+  `BusquedaController` le faltaba `@SecurityRequirement`. También se documenta la respuesta 500.
+
 ## [1.0.0-beta.5] — 2026-11-25 · Swagger por HTTPS y barrido al arrancar
 
 ### Añadido
