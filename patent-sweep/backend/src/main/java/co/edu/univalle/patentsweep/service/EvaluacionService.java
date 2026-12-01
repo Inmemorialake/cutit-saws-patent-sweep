@@ -1,5 +1,9 @@
 package co.edu.univalle.patentsweep.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.task.TaskRejectedException;
+
 import co.edu.univalle.patentsweep.exception.EvaluacionDuplicadaException;
 import co.edu.univalle.patentsweep.exception.EvaluacionNoRecibidaException;
 import co.edu.univalle.patentsweep.model.EvaluacionFormula;
@@ -16,6 +20,8 @@ import org.springframework.stereotype.Service;
 /** Recibe y orquesta la evaluación automática de fórmulas (HU-03). */
 @Service 
 public class EvaluacionService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(EvaluacionService.class);
 
     private final EvaluacionFormulaRepository evaluacionRepository;
     private final EvaluacionProcesador procesador;
@@ -34,7 +40,14 @@ public class EvaluacionService {
      */
     public EvaluacionFormula recibir(String formulaId, String ticketEvaluacionId) {
         EvaluacionFormula evaluacion = registrar(formulaId, ticketEvaluacionId);
-        procesador.procesar(evaluacion.getEvaluacionId(), MDC.get("traceId"));
+        try {
+            procesador.procesar(evaluacion.getEvaluacionId(), MDC.get("traceId"));
+        } catch (TaskRejectedException e) {
+            // La cola está llena: la solicitud no se aceptó. Se retira para que Materiales pueda reintentar
+            // con el mismo ticket sin recibir 409 por una evaluación que nadie va a procesar.
+            retirar(evaluacion);
+            throw new EvaluacionNoRecibidaException(e);
+        }
         return evaluacion;
     }
 
@@ -61,4 +74,15 @@ public class EvaluacionService {
             throw new EvaluacionNoRecibidaException(e);
         }
     }
+
+    private void retirar(EvaluacionFormula evaluacion) {
+        try {
+            evaluacionRepository.deleteById(evaluacion.getEvaluacionId());
+        } catch (DataAccessException e) {
+            LOG.error("No se pudo retirar la evaluación {} que no entró a la cola: {}",
+                    evaluacion.getTicket(), e.getMessage());
+        }
+    }
+
+
 }

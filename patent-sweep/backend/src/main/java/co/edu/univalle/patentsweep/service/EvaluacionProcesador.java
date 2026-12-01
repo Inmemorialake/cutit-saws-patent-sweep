@@ -8,13 +8,18 @@ import co.edu.univalle.patentsweep.integration.port.FuentePatentesPort;
 import co.edu.univalle.patentsweep.model.Configuracion;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import co.edu.univalle.patentsweep.model.EvaluacionFormula;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.OrigenRevision;
+import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.EvaluacionFormulaRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,11 +30,13 @@ import org.springframework.stereotype.Service;
 
 
 /**
- * Evaluación en segundo plano de una fórmula (PB HU-03, criterio 4). Corre en su propio pool para no
+ * Evaluación en segundo plano de una fórmula (PB HU-03, criterios 4 y 7). Corre en su propio pool para no
  * competir con las peticiones REST ni con el pool de integraciones. Es un bean aparte de
  * {@link EvaluacionService} para que el proxy de {@code @Async} se aplique.
  */
 public class EvaluacionProcesador {
+
+    static final String MENSAJE_FALLO = "No fue posible completar la evaluación de la fórmula";
 
     private static final Logger LOG = LoggerFactory.getLogger(EvaluacionProcesador.class);
     private static final String USUARIO_SISTEMA = "SISTEMA";
@@ -43,52 +50,64 @@ public class EvaluacionProcesador {
     private final MotorCoincidencias motorCoincidencias;
     private final ConfiguracionService configuracionService;
     private final ConflictoService conflictoService;
+    private final HistorialService historialService;
     private final Clock reloj;
 
     public EvaluacionProcesador(EvaluacionFormulaRepository evaluacionRepository, MaterialesClient materialesClient,
                                 FuentePatentesPort fuentePatentes, MotorCoincidencias motorCoincidencias,
                                 ConfiguracionService configuracionService, ConflictoService conflictoService,
-                                Clock reloj) {
+                                HistorialService historialService, Clock reloj) {
         this.evaluacionRepository = evaluacionRepository;
         this.materialesClient = materialesClient;
         this.fuentePatentes = fuentePatentes;
         this.motorCoincidencias = motorCoincidencias;
         this.configuracionService = configuracionService;
         this.conflictoService = conflictoService;
+        this.historialService = historialService;
         this.reloj = reloj;
     }
 
     /** El traceId llega como parámetro porque el MDC no se hereda al hilo secundario. */
     @Async(AsyncConfig.EJECUTOR_EVALUACIONES)
-     public void procesar(UUID evaluacionId, String traceId) {
+    public void procesar(UUID evaluacionId, String traceId) {
         if (traceId != null) {
             MDC.put("traceId", traceId);
         }
         try {
-            evaluar(evaluacionId);
+            Optional<EvaluacionFormula> encontrada = evaluacionRepository.findById(evaluacionId);
+            if (encontrada.isEmpty()) {
+                LOG.error("No existe la evaluación {}; no se procesa", evaluacionId);
+                return;
+            }
+            EvaluacionFormula evaluacion = encontrada.get();
+            if (evaluacion.getDictamen() != null || evaluacion.getEstado() != EstadoEvaluacion.EN_PROCESO) {
+                LOG.info("La evaluación {} ya fue procesada; no se procesa de nuevo", evaluacion.getTicket());
+                return;
+            }
+            Progreso progreso = new Progreso(evaluacion.getTicket());
+            try {
+                evaluar(evaluacion, progreso);
+            } catch (RuntimeException causa) {
+                registrarFallo(evaluacion, progreso, causa);
+            }
         } finally {
             MDC.remove("traceId");
         }
     }
 
-    private void evaluar(UUID evaluacionId) {
 
-        EvaluacionFormula evaluacion = evaluacionRepository.findById(evaluacionId)
-                .orElseThrow(() -> new IllegalStateException("No existe la evaluación " + evaluacionId));
+     private void evaluar(EvaluacionFormula evaluacion, Progreso progreso) {
         
-        if (evaluacion.getDictamen() != null) {
-            LOG.info("La evaluación {} ya tiene dictamen; no se procesa de nuevo", evaluacion.getTicket());
-            return;
-        }
-
         String formulaId = evaluacion.getFormulaId();
         LOG.info("Evaluando la fórmula {} (ticket {})", formulaId, evaluacion.getTicket());
 
         // 4.1: los reintentos y el límite de 20 s por intento ya los aplican los clientes (4.4).
         FormulaExternaDTO formula = materialesClient.obtenerFormula(formulaId);
+        progreso.version = formula.versionRegistrada();
         Configuracion configuracion = configuracionService.criteriosVigentes();
         LocalDate desde = calcularFechaDesde(configuracion);
         List<String> terminos = motorCoincidencias.terminosDeBusqueda(formula);
+        progreso.parametros = armarParametros(evaluacion, configuracion, desde, formula, terminos, List.of());
 
         // 4.2: búsqueda en la fuente externa y regla de coincidencia de HU-01.
         List<PatenteExternaDTO> candidatas =
@@ -97,6 +116,7 @@ public class EvaluacionProcesador {
 
         // 4.3: conflictos nuevos sin duplicar por fórmula y patente, y evento EVALUACION_AUTOMATICA en el historial.
         Map<String, Object> parametros = armarParametros(evaluacion, configuracion, desde, formula, terminos, candidatas);
+        progreso.parametros = parametros;
         conflictoService.registrarNuevos(formula, USUARIO_SISTEMA, OrigenRevision.EVALUACION_AUTOMATICA,
                 coincidencias, parametros);
 
@@ -106,8 +126,36 @@ public class EvaluacionProcesador {
         evaluacionRepository.save(evaluacion);
         LOG.info("Evaluación {} de {} lista: {} ({} conflictos vigentes)",
                 evaluacion.getTicket(), formulaId, evaluacion.getDictamen(), vigentes.size());
-
     }
+
+    /**
+     * PB HU-03, criterio 7: no se pudo evaluar, así que no hay dictamen que enviar. La evaluación pasa a
+     * FALLIDA y el historial recibe un evento FALLO_TECNICO. Cada paso se protege por separado: que falle
+     * el historial no debe impedir marcar la evaluación, ni al revés.
+     */
+    private void registrarFallo(EvaluacionFormula evaluacion, Progreso progreso, RuntimeException causa) {
+        String detalle = Objects.toString(causa.getMessage(), causa.getClass().getSimpleName());
+        LOG.error("{} {} (ticket {}): {}", MENSAJE_FALLO, evaluacion.getFormulaId(), evaluacion.getTicket(),
+                detalle, causa);
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        try {
+            evaluacion.setEstado(EstadoEvaluacion.FALLIDA);
+            evaluacion.setFechaFinalizacion(ahora);
+            evaluacion.setMensajeError(detalle);
+            evaluacionRepository.save(evaluacion);
+        } catch (RuntimeException e) {
+            LOG.error("No se pudo marcar como FALLIDA la evaluación {}: {}", evaluacion.getTicket(), e.getMessage());
+        }
+        try {
+            historialService.registrar(evaluacion.getFormulaId(), progreso.version, USUARIO_SISTEMA,
+                    OrigenRevision.EVALUACION_AUTOMATICA, ResultadoRevision.FALLO_TECNICO, progreso.parametros,
+                    detalle, ahora);
+        } catch (RuntimeException e) {
+            LOG.error("No se pudo registrar el fallo técnico de {} en el historial: {}",
+                    evaluacion.getFormulaId(), e.getMessage());
+        }
+    }
+
 
     /** Misma regla que BusquedaService (HU-10, 2.2): sin rango configurado no se limita por fecha. */
     private LocalDate calcularFechaDesde(Configuracion configuracion) {
@@ -132,4 +180,15 @@ public class EvaluacionProcesador {
         parametros.put("patentesCandidatas", candidatas.stream().map(PatenteExternaDTO::patenteId).toList());
         return parametros;
     }
+
+    /** Lo que se sabe de la evaluación hasta el momento, para dejarlo en el historial si algo falla. */
+    private static final class Progreso {
+        private String version = FormulaExternaDTO.SIN_VERSION;
+        private Map<String, Object> parametros;
+
+        private Progreso(String ticket) {
+            this.parametros = new LinkedHashMap<>(Map.of("ticketEvaluacionId", ticket));
+        }
+    }
+
 }

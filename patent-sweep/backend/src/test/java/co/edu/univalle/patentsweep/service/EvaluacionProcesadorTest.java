@@ -8,6 +8,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+
+import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
+import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
+import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 
 import co.edu.univalle.patentsweep.integration.MaterialesClient;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
@@ -56,6 +61,9 @@ class EvaluacionProcesadorTest {
     @Mock
     private ConflictoService conflictoService;
 
+    @Mock
+    private HistorialService historialService;
+
     private EvaluacionProcesador procesador;
     private EvaluacionFormula evaluacion;
     private final FormulaExternaDTO formula =
@@ -63,9 +71,9 @@ class EvaluacionProcesadorTest {
 
     @BeforeEach
     void preparar() {
-        procesador = new EvaluacionProcesador(evaluacionRepository, materialesClient, fuentePatentes,
-                motorCoincidencias, configuracionService, conflictoService,
-                Clock.fixed(Instant.parse("2026-10-15T15:30:00Z"), ZoneOffset.UTC));
+         procesador = new EvaluacionProcesador(evaluacionRepository, materialesClient, fuentePatentes,
+            motorCoincidencias, configuracionService, conflictoService, historialService,
+            Clock.fixed(Instant.parse("2026-10-15T15:30:00Z"), ZoneOffset.UTC));
         evaluacion = EvaluacionFormula.builder().evaluacionId(ID).formulaId("form-001").ticket("tck-001")
                 .estado(EstadoEvaluacion.EN_PROCESO).fechaSolicitud(LocalDateTime.of(2026, 10, 15, 15, 0)).build();
     }
@@ -109,6 +117,77 @@ class EvaluacionProcesadorTest {
 
         verify(materialesClient, never()).obtenerFormula(any());
         verify(evaluacionRepository, never()).save(any());
+    }
+
+
+    @Test
+    @DisplayName("Materiales no responde tras los reintentos: FALLIDA, FALLO_TECNICO y sin dictamen")
+    void deberiaMarcarFallidaSiMaterialesNoResponde() {
+        when(evaluacionRepository.findById(ID)).thenReturn(Optional.of(evaluacion));
+        when(materialesClient.obtenerFormula("form-001"))
+                .thenThrow(new ServicioNoDisponibleException("Materiales caído"));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        assertThat(evaluacion.getDictamen()).isNull();
+        assertThat(evaluacion.getMensajeError()).isEqualTo("Materiales caído");
+        assertThat(evaluacion.getFechaFinalizacion()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
+        verify(evaluacionRepository).save(evaluacion);
+        verify(historialService).registrar(eq("form-001"), eq("SIN_VERSION"), eq("SISTEMA"),
+                eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
+                eq("Materiales caído"), any(LocalDateTime.class));
+        verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
+        assertThat(MDC.get("traceId")).isNull();
+    }
+
+    @Test
+    @DisplayName("La fuente de patentes falla: FALLIDA y el evento lleva la versión de la fórmula")
+    void deberiaMarcarFallidaSiLaFuenteFalla() {
+        when(evaluacionRepository.findById(ID)).thenReturn(Optional.of(evaluacion));
+        when(materialesClient.obtenerFormula("form-001")).thenReturn(formula);
+        when(configuracionService.criteriosVigentes()).thenReturn(Configuracion.builder()
+                .rangoCantidad(5).rangoUnidad("ANOS").clasificaciones(CLASIFICACIONES).build());
+        when(motorCoincidencias.terminosDeBusqueda(formula)).thenReturn(TERMINOS);
+        when(fuentePatentes.buscarPatentes(eq(TERMINOS), eq(CLASIFICACIONES), any(LocalDate.class)))
+                .thenThrow(new ServicioNoDisponibleException("fuente caída"));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        assertThat(evaluacion.getDictamen()).isNull();
+        verify(historialService).registrar(eq("form-001"), eq("2"), eq("SISTEMA"),
+                eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
+                eq("fuente caída"), any(LocalDateTime.class));
+        verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Una fórmula inexistente en Materiales también deja la evaluación FALLIDA")
+    void deberiaMarcarFallidaSiLaFormulaNoExiste() {
+        when(evaluacionRepository.findById(ID)).thenReturn(Optional.of(evaluacion));
+        when(materialesClient.obtenerFormula("form-001")).thenThrow(new FormulaNoEncontradaException());
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        verify(historialService).registrar(eq("form-001"), eq("SIN_VERSION"), eq("SISTEMA"),
+                eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
+                any(), any(LocalDateTime.class));
+    }
+
+    @Test
+    @DisplayName("Si el historial falla, la evaluación igual queda FALLIDA")
+    void deberiaMarcarFallidaAunqueFalleElHistorial() {
+        when(evaluacionRepository.findById(ID)).thenReturn(Optional.of(evaluacion));
+        when(materialesClient.obtenerFormula("form-001")).thenThrow(new ServicioNoDisponibleException("caído"));
+        when(historialService.registrar(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("base caída"));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        verify(evaluacionRepository).save(evaluacion);
     }
 
     private void prepararFlujo(List<PatenteExternaDTO> coincidencias, List<Conflicto> vigentes) {
