@@ -134,19 +134,22 @@ class BusquedaServiceTest {
     }
 
     @Test
-    @DisplayName("una cantidad de rango sin unidad se trata como sin rango")
+    @DisplayName("una cantidad de rango sin unidad o con unidad en blanco se trata como sin rango")
     void noDeberiaLimitarPorFechaCuandoFaltaLaUnidad() {
         FormulaExternaDTO formula = formula("APROBADA");
         when(materialesClient.obtenerFormula("form-001")).thenReturn(formula);
-        when(configuracionService.criteriosVigentes()).thenReturn(configuracion(5, null));
+        when(configuracionService.criteriosVigentes()).thenReturn(
+                configuracion(5, null),
+                configuracion(5, "   "));
         when(motorCoincidencias.terminosDeBusqueda(formula)).thenReturn(List.of());
         when(fuentePatentes.buscarPatentes(anyList(), anyList(), isNull())).thenReturn(List.of());
         when(motorCoincidencias.filtrarConflictos(formula, List.of())).thenReturn(List.of());
         when(conflictoService.registrarNuevos(any(), any(), any(), any())).thenReturn(List.of());
 
         servicio.buscar("form-001", "ingeniera");
+        servicio.buscar("form-001", "ingeniera");
 
-        verify(fuentePatentes).buscarPatentes(anyList(), anyList(), isNull());
+        verify(fuentePatentes, times(2)).buscarPatentes(anyList(), anyList(), isNull());
     }
 
     @Test

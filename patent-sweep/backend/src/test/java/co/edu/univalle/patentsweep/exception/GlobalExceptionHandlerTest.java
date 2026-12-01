@@ -76,6 +76,17 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("400 cuando los criterios de búsqueda o el rango relativo son inválidos")
+    void deberiaConvertirCriteriosBusquedaInvalidosEnProblemDetail() {
+        String mensaje = "Debe especificarse al menos una clasificación de patente";
+        ResponseEntity<ProblemDetail> respuesta =
+                manejador.manejarCriteriosInvalidos(new CriteriosBusquedaInvalidosException(mensaje));
+
+        verificar(respuesta, HttpStatus.BAD_REQUEST, mensaje);
+        assertThat(respuesta.getBody().getProperties()).containsEntry("traceId", "traza-123");
+    }
+
+    @Test
     @DisplayName("404 cuando la fórmula consultada no existe, con su traceId")
     void deberiaConvertirFormulaNoEncontradaEnProblemDetail() {
         ResponseEntity<ProblemDetail> respuesta = manejador.manejarFormulaNoEncontrada(new FormulaNoEncontradaException());
@@ -141,6 +152,17 @@ class GlobalExceptionHandlerTest {
     void deberiaOcultarDetallesDeConfiguracionAusente() {
         verificar(manejador.manejarErrorInterno(new ConfiguracionNoEncontradaException()),
                 HttpStatus.INTERNAL_SERVER_ERROR, "No fue posible procesar la solicitud. Intente nuevamente");
+    }
+
+    @Test
+    @DisplayName("500 cuando falla la persistencia de la configuración de búsqueda")
+    void deberiaConvertirFalloPersistenciaConfiguracionEnProblemDetail() {
+        String mensaje = "No fue posible guardar la configuración de criterios de búsqueda";
+        ResponseEntity<ProblemDetail> respuesta = manejador.manejarFalloPersistenciaConfiguracion(
+                new PersistenciaConfiguracionException(mensaje, new RuntimeException("error SQL")));
+
+        verificar(respuesta, HttpStatus.INTERNAL_SERVER_ERROR, mensaje);
+        assertThat(respuesta.getBody().getProperties()).containsEntry("traceId", "traza-123");
     }
 
     @SuppressWarnings("unused")
