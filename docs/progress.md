@@ -46,6 +46,11 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       fórmula no tiene alertas activas». HU-01 (criterio 1.1): el barrido omitido queda en la tabla `barrido`
       con estado `OMITIDO` (sin migración: la columna es `VARCHAR`). Se agrega `docs/HU/HU-04.md` y ADR-012 pasa a
       «Aceptada».
+- **Sprint 2 — HU-03, pasos 1–5 implementados**: recepción asíncrona con ticket único, evaluación y registro de
+  conflictos/historial, más envío del dictamen a Materiales. El paso 5 aplica hasta 3 intentos con 5 s entre
+  ellos para timeout/5xx; los 4xx del dictamen no se reintentan. Se agregan el mock WireMock y una prueba de
+  integración de extremo a extremo. Pruebas unitarias focalizadas (66) y Checkstyle pasan; la integración con
+  PostgreSQL/Testcontainers no se pudo ejecutar localmente porque Docker no está disponible en este entorno.
 
 ## Cómo reanudar en otra sesión
 

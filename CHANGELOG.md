@@ -9,6 +9,13 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+
+- HU-03 (paso 5): envío del dictamen de evaluación a Materiales/Fórmulas con ruta configurable, reintentos para
+  timeout/5xx y estados `COMPLETADA`, `FALLIDA` o `PENDIENTE_DE_ENVIO`. El cuerpo incluye el contrato del PB y
+  datos complementarios de fórmula, versión, conteo de patentes, fecha y `traceId`.
+- Mock WireMock e integración de HU-03 para verificar el dictamen enviado con los conflictos vigentes.
+
 ### Corregido
 
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a

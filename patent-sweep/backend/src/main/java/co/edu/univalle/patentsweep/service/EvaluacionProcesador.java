@@ -1,7 +1,10 @@
 package co.edu.univalle.patentsweep.service;
 
 import co.edu.univalle.patentsweep.config.AsyncConfig;
+import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
+import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
 import co.edu.univalle.patentsweep.integration.MaterialesClient;
+import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.PatenteExternaDTO;
 import co.edu.univalle.patentsweep.integration.port.FuentePatentesPort;
@@ -12,6 +15,7 @@ import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.OrigenRevision;
 import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.EvaluacionFormulaRepository;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -30,10 +35,11 @@ import org.springframework.stereotype.Service;
 
 
 /**
- * Evaluación en segundo plano de una fórmula (PB HU-03, criterios 4 y 7). Corre en su propio pool para no
+ * Evaluación en segundo plano de una fórmula (PB HU-03, criterios 4, 5 y 7). Corre en su propio pool para no
  * competir con las peticiones REST ni con el pool de integraciones. Es un bean aparte de
  * {@link EvaluacionService} para que el proxy de {@code @Async} se aplique.
  */
+@Service
 public class EvaluacionProcesador {
 
     static final String MENSAJE_FALLO = "No fue posible completar la evaluación de la fórmula";
@@ -44,7 +50,7 @@ public class EvaluacionProcesador {
     private static final String DICTAMEN_INFRACCION = "INFRACCION";
     private static final String UNIDAD_MESES = "MESES";
 
-     private final EvaluacionFormulaRepository evaluacionRepository;
+    private final EvaluacionFormulaRepository evaluacionRepository;
     private final MaterialesClient materialesClient;
     private final FuentePatentesPort fuentePatentes;
     private final MotorCoincidencias motorCoincidencias;
@@ -85,10 +91,18 @@ public class EvaluacionProcesador {
                 return;
             }
             Progreso progreso = new Progreso(evaluacion.getTicket());
+            ResultadoEvaluacion resultado;
             try {
-                evaluar(evaluacion, progreso);
+                resultado = evaluar(evaluacion, progreso);
             } catch (RuntimeException causa) {
                 registrarFallo(evaluacion, progreso, causa);
+                return;
+            }
+            try {
+                enviarDictamen(evaluacion, resultado, traceId);
+            } catch (RuntimeException causa) {
+                LOG.error("No se pudo guardar el resultado del envío del dictamen para {} (ticket {}): {}",
+                        evaluacion.getFormulaId(), evaluacion.getTicket(), causa.getMessage(), causa);
             }
         } finally {
             MDC.remove("traceId");
@@ -96,8 +110,7 @@ public class EvaluacionProcesador {
     }
 
 
-     private void evaluar(EvaluacionFormula evaluacion, Progreso progreso) {
-        
+    private ResultadoEvaluacion evaluar(EvaluacionFormula evaluacion, Progreso progreso) {
         String formulaId = evaluacion.getFormulaId();
         LOG.info("Evaluando la fórmula {} (ticket {})", formulaId, evaluacion.getTicket());
 
@@ -126,6 +139,52 @@ public class EvaluacionProcesador {
         evaluacionRepository.save(evaluacion);
         LOG.info("Evaluación {} de {} lista: {} ({} conflictos vigentes)",
                 evaluacion.getTicket(), formulaId, evaluacion.getDictamen(), vigentes.size());
+        return new ResultadoEvaluacion(formula, vigentes);
+    }
+
+    private void enviarDictamen(EvaluacionFormula evaluacion, ResultadoEvaluacion resultado, String traceId) {
+        List<String> patentes = resultado.conflictos().stream()
+                .map(Conflicto::getPatente)
+                .map(patente -> patente.getCodigoPatente())
+                .distinct()
+                .sorted()
+                .toList();
+        DictamenPatenteDTO dictamen = new DictamenPatenteDTO(
+                evaluacion.getFormulaId(),
+                resultado.formula().versionRegistrada(),
+                evaluacion.getTicket(),
+                evaluacion.getDictamen(),
+                patentes,
+                patentes.size(),
+                LocalDateTime.now(reloj),
+                traceId);
+        AtomicInteger intentos = new AtomicInteger();
+        try {
+            materialesClient.enviarDictamen(dictamen, intentos::incrementAndGet);
+            evaluacion.setEstado(EstadoEvaluacion.COMPLETADA);
+            evaluacion.setMensajeError(null);
+            LOG.info("Dictamen de la evaluación {} enviado a Materiales/Fórmulas", evaluacion.getTicket());
+        } catch (IntegracionExternaException causa) {
+            evaluacion.setEstado(EstadoEvaluacion.FALLIDA);
+            evaluacion.setMensajeError(causa.getMessage());
+            LOG.error("Materiales/Fórmulas rechazó el dictamen de {} (ticket {}): {}",
+                    evaluacion.getFormulaId(), evaluacion.getTicket(), causa.getMessage());
+        } catch (ServicioNoDisponibleException | CallNotPermittedException causa) {
+            evaluacion.setEstado(EstadoEvaluacion.PENDIENTE_DE_ENVIO);
+            evaluacion.setMensajeError(causa.getMessage());
+            LOG.error("No se pudo comunicar con Materiales/Fórmulas para enviar el dictamen de {} "
+                            + "(ticket {}); queda pendiente: {}",
+                    evaluacion.getFormulaId(), evaluacion.getTicket(), causa.getMessage());
+        } catch (RuntimeException causa) {
+            evaluacion.setEstado(EstadoEvaluacion.FALLIDA);
+            evaluacion.setMensajeError(Objects.toString(causa.getMessage(), causa.getClass().getSimpleName()));
+            LOG.error("Error interno al enviar el dictamen de {} (ticket {})",
+                    evaluacion.getFormulaId(), evaluacion.getTicket(), causa);
+        } finally {
+            evaluacion.setIntentosCallback(intentos.get());
+            evaluacion.setFechaFinalizacion(LocalDateTime.now(reloj));
+            evaluacionRepository.save(evaluacion);
+        }
     }
 
     /**
@@ -189,6 +248,9 @@ public class EvaluacionProcesador {
         private Progreso(String ticket) {
             this.parametros = new LinkedHashMap<>(Map.of("ticketEvaluacionId", ticket));
         }
+    }
+
+    private record ResultadoEvaluacion(FormulaExternaDTO formula, List<Conflicto> conflictos) {
     }
 
 }

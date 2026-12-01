@@ -1,6 +1,10 @@
 package co.edu.univalle.patentsweep.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -8,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import co.edu.univalle.patentsweep.config.JwtProvider;
 import co.edu.univalle.patentsweep.model.Barrido;
 import co.edu.univalle.patentsweep.model.enums.EstadoBarrido;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.EstadoFormula;
 import co.edu.univalle.patentsweep.model.enums.Rol;
 import co.edu.univalle.patentsweep.service.BarridoService;
@@ -16,6 +21,8 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +38,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 /**
  * Comprueba que los mocks de {@code patent-sweep/mocks/mappings} (los mismos que usan Docker Compose y
- * producción) permiten recorrer HU-01, HU-02 y HU-04 de punta a punta. Si alguien rompe o borra un mock, el
+ * producción) permiten recorrer HU-01, HU-02, HU-03 y HU-04 de punta a punta. Si alguien rompe o borra un mock, el
  * CI falla aquí en lugar de descubrirlo en la demo.
  */
 @SpringBootTest
@@ -77,6 +84,7 @@ class MocksDelRepositorioIntegracionTest {
         assertThat(Files.isDirectory(MOCKS.resolve("mappings"))).as("carpeta de mocks %s", MOCKS).isTrue();
         jdbc.update("DELETE FROM conflicto");
         jdbc.update("DELETE FROM revision_formula");
+        jdbc.update("DELETE FROM evaluacion_formula");
         jdbc.update("DELETE FROM barrido");
         jdbc.update("INSERT INTO usuario (username, password_hash, rol) VALUES (?, 'hash-de-prueba', 'ADMINISTRADOR') "
                 + "ON CONFLICT (username) DO NOTHING", USUARIO);
@@ -113,6 +121,49 @@ class MocksDelRepositorioIntegracionTest {
                 .andExpect(jsonPath("$.mensaje").value("No se detectaron conflictos relacionados con su búsqueda"));
         buscar("form-003").andExpect(status().isConflict());
         buscar("form-999").andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("HU-03: evalúa en segundo plano, envía el dictamen y guarda COMPLETADA")
+    void laEvaluacionAutomaticaConMocksEnviaElDictamen() throws Exception {
+        mockMvc.perform(post("/api/v1/patentes/evaluar-formula")
+                        .header("Authorization", "Bearer " + jwtProvider.generarToken(USUARIO, Rol.SERVICIO))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"formulaId\":\"form-001\",\"ticketEvaluacionId\":\"tck-001\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.ticketEvaluacionId").value("tck-001"));
+
+        String estado = esperarEstadoEvaluacion("tck-001");
+
+        assertThat(estado).isEqualTo(EstadoEvaluacion.COMPLETADA.name());
+        assertThat(jdbc.queryForObject(
+                "SELECT dictamen FROM evaluacion_formula WHERE ticket = ?", String.class, "tck-001"))
+                .isEqualTo("INFRACCION");
+        assertThat(jdbc.queryForObject(
+                "SELECT intentos_callback FROM evaluacion_formula WHERE ticket = ?", Integer.class, "tck-001"))
+                .isEqualTo(1);
+        WIREMOCK.verify(1, postRequestedFor(urlPathEqualTo("/formulas/form-001/dictamen-patente"))
+                .withRequestBody(matchingJsonPath("$.ticketEvaluacionId", equalTo("tck-001")))
+                .withRequestBody(matchingJsonPath("$.resultado", equalTo("INFRACCION")))
+                .withRequestBody(matchingJsonPath("$.patentesEnConflicto[0]", equalTo("PAT-100001"))));
+    }
+
+    private String esperarEstadoEvaluacion(String ticket) throws InterruptedException {
+        long limite = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        String estado = null;
+        while (System.nanoTime() < limite) {
+            List<String> estados = jdbc.query(
+                    "SELECT estado FROM evaluacion_formula WHERE ticket = ?",
+                    (resultado, fila) -> resultado.getString(1), ticket);
+            if (!estados.isEmpty()) {
+                estado = estados.get(0);
+                if (!EstadoEvaluacion.EN_PROCESO.name().equals(estado)) {
+                    return estado;
+                }
+            }
+            Thread.sleep(20);
+        }
+        return estado;
     }
 
     private org.springframework.test.web.servlet.ResultActions buscar(String formulaId) throws Exception {

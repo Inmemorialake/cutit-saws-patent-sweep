@@ -49,6 +49,7 @@ class EvaluacionServiceTest {
         servicio = new EvaluacionService(repositorio, procesador, Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
+
     @Test
     @DisplayName("Registra la solicitud en EN_PROCESO con la fecha de recepción")
     void deberiaRegistrarLaEvaluacionEnProceso() {

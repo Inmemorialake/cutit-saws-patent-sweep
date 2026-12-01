@@ -6,15 +6,16 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 
 import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
+import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
-import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
-
 import co.edu.univalle.patentsweep.integration.MaterialesClient;
+import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.PatenteExternaDTO;
 import co.edu.univalle.patentsweep.integration.port.FuentePatentesPort;
@@ -24,6 +25,7 @@ import co.edu.univalle.patentsweep.model.EvaluacionFormula;
 import co.edu.univalle.patentsweep.model.Patente;
 import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.OrigenRevision;
+import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.EvaluacionFormulaRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,6 +35,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -82,15 +85,28 @@ class EvaluacionProcesadorTest {
     @DisplayName("Sin conflictos vigentes: dictamen SIN_INFRACCION y evento EVALUACION_AUTOMATICA como SISTEMA")
     void deberiaCalcularSinInfraccion() {
         prepararFlujo(List.of(), List.of());
+        simularDictamenEntregado();
 
         procesador.procesar(ID, "traza-1");
 
         verify(conflictoService).registrarNuevos(eq(formula), eq("SISTEMA"),
                 eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(List.of()), anyMap());
-        verify(evaluacionRepository).save(evaluacion);
+        verify(evaluacionRepository, times(2)).save(evaluacion);
         assertThat(evaluacion.getDictamen()).isEqualTo("SIN_INFRACCION");
         assertThat(evaluacion.getComponentes()).containsEntry("codigo", "form-001").containsEntry("version", "2");
-        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.EN_PROCESO);
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.COMPLETADA);
+        assertThat(evaluacion.getFechaFinalizacion()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
+        assertThat(evaluacion.getIntentosCallback()).isEqualTo(1);
+        ArgumentCaptor<DictamenPatenteDTO> dictamen = ArgumentCaptor.forClass(DictamenPatenteDTO.class);
+        verify(materialesClient).enviarDictamen(dictamen.capture(), any(Runnable.class));
+        assertThat(dictamen.getValue().formulaId()).isEqualTo("form-001");
+        assertThat(dictamen.getValue().version()).isEqualTo("2");
+        assertThat(dictamen.getValue().ticketEvaluacionId()).isEqualTo("tck-001");
+        assertThat(dictamen.getValue().resultado()).isEqualTo("SIN_INFRACCION");
+        assertThat(dictamen.getValue().patentesEnConflicto()).isEmpty();
+        assertThat(dictamen.getValue().cantidadConflictos()).isZero();
+        assertThat(dictamen.getValue().fechaEvaluacion()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
+        assertThat(dictamen.getValue().traceId()).isEqualTo("traza-1");
         assertThat(MDC.get("traceId")).isNull();
     }
 
@@ -100,16 +116,82 @@ class EvaluacionProcesadorTest {
         Conflicto conflicto = Conflicto.builder().conflictoId(100001L)
                 .patente(Patente.builder().codigoPatente("PAT-998822").titulo("Aleación").build()).build();
         prepararFlujo(List.of(mock(PatenteExternaDTO.class)), List.of(conflicto));
+        simularDictamenEntregado();
 
         procesador.procesar(ID, "traza-1");
 
         assertThat(evaluacion.getDictamen()).isEqualTo("INFRACCION");
-        verify(evaluacionRepository).save(evaluacion);
+        ArgumentCaptor<DictamenPatenteDTO> dictamen = ArgumentCaptor.forClass(DictamenPatenteDTO.class);
+        verify(materialesClient).enviarDictamen(dictamen.capture(), any(Runnable.class));
+        assertThat(dictamen.getValue().patentesEnConflicto()).containsExactly("PAT-998822");
+        assertThat(dictamen.getValue().cantidadConflictos()).isEqualTo(1);
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.COMPLETADA);
+        verify(evaluacionRepository, times(2)).save(evaluacion);
+    }
+
+    @Test
+    @DisplayName("Rechazo 4xx del dictamen marca FALLIDA, conserva el dictamen y no registra fallo técnico")
+    void deberiaMarcarFallidaSiMaterialesRechazaElDictamen() {
+        prepararFlujo(List.of(), List.of());
+        doAnswer(invocacion -> {
+            ((Runnable) invocacion.getArgument(1)).run();
+            throw new IntegracionExternaException("HTTP 409");
+        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        assertThat(evaluacion.getDictamen()).isEqualTo("SIN_INFRACCION");
+        assertThat(evaluacion.getIntentosCallback()).isEqualTo(1);
+        assertThat(evaluacion.getMensajeError()).isEqualTo("HTTP 409");
+        verify(evaluacionRepository, times(2)).save(evaluacion);
+        verify(historialService, never()).registrar(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Timeout o 5xx persistente al enviar dictamen marca PENDIENTE_DE_ENVIO")
+    void deberiaDejarPendienteElDictamenSiMaterialesNoResponde() {
+        prepararFlujo(List.of(), List.of());
+        doAnswer(invocacion -> {
+            Runnable intento = invocacion.getArgument(1);
+            intento.run();
+            intento.run();
+            intento.run();
+            throw new ServicioNoDisponibleException("HTTP 500");
+        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.PENDIENTE_DE_ENVIO);
+        assertThat(evaluacion.getDictamen()).isEqualTo("SIN_INFRACCION");
+        assertThat(evaluacion.getIntentosCallback()).isEqualTo(3);
+        assertThat(evaluacion.getMensajeError()).isEqualTo("HTTP 500");
+        verify(evaluacionRepository, times(2)).save(evaluacion);
+        verify(historialService, never()).registrar(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Un error inesperado al enviar el dictamen marca FALLIDA y queda registrado")
+    void deberiaMarcarFallidaAnteErrorInternoAlEnviarElDictamen() {
+        prepararFlujo(List.of(), List.of());
+        doAnswer(invocacion -> {
+            ((Runnable) invocacion.getArgument(1)).run();
+            throw new IllegalStateException("error interno");
+        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+
+        procesador.procesar(ID, "traza-1");
+
+        assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.FALLIDA);
+        assertThat(evaluacion.getMensajeError()).isEqualTo("error interno");
+        assertThat(evaluacion.getIntentosCallback()).isEqualTo(1);
+        verify(evaluacionRepository, times(2)).save(evaluacion);
+        verify(historialService, never()).registrar(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
     @DisplayName("Una evaluación que ya tiene dictamen no se procesa de nuevo")
     void deberiaOmitirUnaEvaluacionYaProcesada() {
+        evaluacion.setEstado(EstadoEvaluacion.COMPLETADA);
         evaluacion.setDictamen("SIN_INFRACCION");
         when(evaluacionRepository.findById(ID)).thenReturn(Optional.of(evaluacion));
 
@@ -138,6 +220,7 @@ class EvaluacionProcesadorTest {
                 eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
                 eq("Materiales caído"), any(LocalDateTime.class));
         verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
+        verify(materialesClient, never()).enviarDictamen(any(), any());
         assertThat(MDC.get("traceId")).isNull();
     }
 
@@ -160,6 +243,7 @@ class EvaluacionProcesadorTest {
                 eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
                 eq("fuente caída"), any(LocalDateTime.class));
         verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
+        verify(materialesClient, never()).enviarDictamen(any(), any());
     }
 
     @Test
@@ -200,5 +284,12 @@ class EvaluacionProcesadorTest {
                 .thenReturn(List.of());
         when(motorCoincidencias.filtrarConflictos(formula, List.of())).thenReturn(coincidencias);
         when(conflictoService.vigentes("form-001")).thenReturn(vigentes);
+    }
+
+    private void simularDictamenEntregado() {
+        doAnswer(invocacion -> {
+            ((Runnable) invocacion.getArgument(1)).run();
+            return null;
+        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
     }
 }
