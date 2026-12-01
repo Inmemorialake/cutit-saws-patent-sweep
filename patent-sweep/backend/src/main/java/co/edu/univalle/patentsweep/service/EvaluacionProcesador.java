@@ -19,6 +19,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,7 +100,7 @@ public class EvaluacionProcesador {
                 return;
             }
             try {
-                enviarDictamen(evaluacion, resultado, traceId);
+                enviarDictamen(evaluacion, resultado);
             } catch (RuntimeException causa) {
                 LOG.error("No se pudo guardar el resultado del envío del dictamen para {} (ticket {}): {}",
                         evaluacion.getFormulaId(), evaluacion.getTicket(), causa.getMessage(), causa);
@@ -139,28 +140,22 @@ public class EvaluacionProcesador {
         evaluacionRepository.save(evaluacion);
         LOG.info("Evaluación {} de {} lista: {} ({} conflictos vigentes)",
                 evaluacion.getTicket(), formulaId, evaluacion.getDictamen(), vigentes.size());
-        return new ResultadoEvaluacion(formula, vigentes);
+        return new ResultadoEvaluacion(vigentes);
     }
 
-    private void enviarDictamen(EvaluacionFormula evaluacion, ResultadoEvaluacion resultado, String traceId) {
-        List<String> patentes = resultado.conflictos().stream()
-                .map(Conflicto::getPatente)
-                .map(patente -> patente.getCodigoPatente())
-                .distinct()
-                .sorted()
+    private void enviarDictamen(EvaluacionFormula evaluacion, ResultadoEvaluacion resultado) {
+        List<DictamenPatenteDTO.PatenteEnConflictoDTO> patentes = resultado.conflictos().stream()
+                .sorted(Comparator.comparing(conflicto -> conflicto.getPatente().getCodigoPatente()))
+                .map(conflicto -> new DictamenPatenteDTO.PatenteEnConflictoDTO(
+                        conflicto.getConflictoId().toString(), conflicto.getPatente().getTitulo()))
                 .toList();
         DictamenPatenteDTO dictamen = new DictamenPatenteDTO(
-                evaluacion.getFormulaId(),
-                resultado.formula().versionRegistrada(),
                 evaluacion.getTicket(),
                 evaluacion.getDictamen(),
-                patentes,
-                patentes.size(),
-                LocalDateTime.now(reloj),
-                traceId);
+                patentes);
         AtomicInteger intentos = new AtomicInteger();
         try {
-            materialesClient.enviarDictamen(dictamen, intentos::incrementAndGet);
+            materialesClient.enviarDictamen(evaluacion.getFormulaId(), dictamen, intentos::incrementAndGet);
             evaluacion.setEstado(EstadoEvaluacion.COMPLETADA);
             evaluacion.setMensajeError(null);
             LOG.info("Dictamen de la evaluación {} enviado a Materiales/Fórmulas", evaluacion.getTicket());
@@ -250,7 +245,7 @@ public class EvaluacionProcesador {
         }
     }
 
-    private record ResultadoEvaluacion(FormulaExternaDTO formula, List<Conflicto> conflictos) {
+    private record ResultadoEvaluacion(List<Conflicto> conflictos) {
     }
 
 }

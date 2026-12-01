@@ -18,7 +18,6 @@ import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaResumenDTO;
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
@@ -99,26 +98,27 @@ class MaterialesClientTest {
     }
 
     @Test
-    @DisplayName("Envía el dictamen con el contrato del PB y los datos de trazabilidad")
+    @DisplayName("Envía el dictamen con el contrato de Materiales")
     void deberiaEnviarElDictamenDePatente() {
         servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
                         {
-                          "formulaId": "form-001",
-                          "version": "2",
                           "ticketEvaluacionId": "tck-001",
                           "resultado": "INFRACCION",
-                          "patentesEnConflicto": ["PAT-100001"],
-                          "cantidadConflictos": 1,
-                          "traceId": "traza-1"
+                          "patentesEnConflicto": [
+                            {
+                              "conflictoId": "100001",
+                              "titulo": "Aleación de hierro"
+                            }
+                          ]
                         }
-                        """, false))
+                        """, true))
                 .andRespond(withSuccess());
-        DictamenPatenteDTO dictamen = new DictamenPatenteDTO("form-001", "2", "tck-001", "INFRACCION",
-                List.of("PAT-100001"), 1, LocalDateTime.of(2026, 10, 15, 10, 30), "traza-1");
+        DictamenPatenteDTO dictamen = new DictamenPatenteDTO("tck-001", "INFRACCION",
+                List.of(new DictamenPatenteDTO.PatenteEnConflictoDTO("100001", "Aleación de hierro")));
 
-        cliente.enviarDictamen(dictamen, () -> { });
+        cliente.enviarDictamen("form-001", dictamen, () -> { });
 
         Mockito.verify(llamadas).ejecutarMaterialesDictamen(Mockito.any());
         servidor.verify();
@@ -136,7 +136,7 @@ class MaterialesClientTest {
         }
 
         for (HttpStatus estado : estados) {
-            assertThatThrownBy(() -> cliente.enviarDictamen(dictamen, () -> { }))
+            assertThatThrownBy(() -> cliente.enviarDictamen("form-001", dictamen, () -> { }))
                     .isInstanceOf(IntegracionExternaException.class)
                     .hasMessageContaining("HTTP " + estado.value());
         }
@@ -149,7 +149,7 @@ class MaterialesClientTest {
         servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
                 .andRespond(withServerError());
 
-        assertThatThrownBy(() -> cliente.enviarDictamen(dictamenDePrueba(), () -> { }))
+        assertThatThrownBy(() -> cliente.enviarDictamen("form-001", dictamenDePrueba(), () -> { }))
                 .isInstanceOf(ServicioNoDisponibleException.class)
                 .hasMessageContaining("HTTP 500");
     }
@@ -318,8 +318,7 @@ class MaterialesClientTest {
     }
 
     private static DictamenPatenteDTO dictamenDePrueba() {
-        return new DictamenPatenteDTO("form-001", "2", "tck-001", "SIN_INFRACCION",
-                List.of(), 0, LocalDateTime.of(2026, 10, 15, 10, 30), "traza-1");
+        return new DictamenPatenteDTO("tck-001", "SIN_INFRACCION", List.of());
     }
 
     private static String paginaJson(int cantidad, int pagina) {

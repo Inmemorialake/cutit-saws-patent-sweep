@@ -2,6 +2,7 @@ package co.edu.univalle.patentsweep.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -145,7 +146,9 @@ class MocksDelRepositorioIntegracionTest {
         WIREMOCK.verify(1, postRequestedFor(urlPathEqualTo("/formulas/form-001/dictamen-patente"))
                 .withRequestBody(matchingJsonPath("$.ticketEvaluacionId", equalTo("tck-001")))
                 .withRequestBody(matchingJsonPath("$.resultado", equalTo("INFRACCION")))
-                .withRequestBody(matchingJsonPath("$.patentesEnConflicto[0]", equalTo("PAT-100001"))));
+                .withRequestBody(matchingJsonPath("$.patentesEnConflicto[0].conflictoId", matching("\\d{6}")))
+                .withRequestBody(matchingJsonPath("$.patentesEnConflicto[0].titulo",
+                        equalTo("Aleación de hierro, cobalto y níquel para cadenas de corte"))));
     }
 
     private String esperarEstadoEvaluacion(String ticket) throws InterruptedException {

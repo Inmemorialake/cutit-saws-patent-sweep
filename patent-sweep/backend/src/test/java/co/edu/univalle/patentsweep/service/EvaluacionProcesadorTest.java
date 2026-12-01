@@ -3,6 +3,7 @@ package co.edu.univalle.patentsweep.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -98,15 +99,10 @@ class EvaluacionProcesadorTest {
         assertThat(evaluacion.getFechaFinalizacion()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
         assertThat(evaluacion.getIntentosCallback()).isEqualTo(1);
         ArgumentCaptor<DictamenPatenteDTO> dictamen = ArgumentCaptor.forClass(DictamenPatenteDTO.class);
-        verify(materialesClient).enviarDictamen(dictamen.capture(), any(Runnable.class));
-        assertThat(dictamen.getValue().formulaId()).isEqualTo("form-001");
-        assertThat(dictamen.getValue().version()).isEqualTo("2");
+        verify(materialesClient).enviarDictamen(eq("form-001"), dictamen.capture(), any(Runnable.class));
         assertThat(dictamen.getValue().ticketEvaluacionId()).isEqualTo("tck-001");
         assertThat(dictamen.getValue().resultado()).isEqualTo("SIN_INFRACCION");
         assertThat(dictamen.getValue().patentesEnConflicto()).isEmpty();
-        assertThat(dictamen.getValue().cantidadConflictos()).isZero();
-        assertThat(dictamen.getValue().fechaEvaluacion()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
-        assertThat(dictamen.getValue().traceId()).isEqualTo("traza-1");
         assertThat(MDC.get("traceId")).isNull();
     }
 
@@ -122,9 +118,9 @@ class EvaluacionProcesadorTest {
 
         assertThat(evaluacion.getDictamen()).isEqualTo("INFRACCION");
         ArgumentCaptor<DictamenPatenteDTO> dictamen = ArgumentCaptor.forClass(DictamenPatenteDTO.class);
-        verify(materialesClient).enviarDictamen(dictamen.capture(), any(Runnable.class));
-        assertThat(dictamen.getValue().patentesEnConflicto()).containsExactly("PAT-998822");
-        assertThat(dictamen.getValue().cantidadConflictos()).isEqualTo(1);
+        verify(materialesClient).enviarDictamen(eq("form-001"), dictamen.capture(), any(Runnable.class));
+        assertThat(dictamen.getValue().patentesEnConflicto()).containsExactly(
+                new DictamenPatenteDTO.PatenteEnConflictoDTO("100001", "Aleación"));
         assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.COMPLETADA);
         verify(evaluacionRepository, times(2)).save(evaluacion);
     }
@@ -134,9 +130,9 @@ class EvaluacionProcesadorTest {
     void deberiaMarcarFallidaSiMaterialesRechazaElDictamen() {
         prepararFlujo(List.of(), List.of());
         doAnswer(invocacion -> {
-            ((Runnable) invocacion.getArgument(1)).run();
+            ((Runnable) invocacion.getArgument(2)).run();
             throw new IntegracionExternaException("HTTP 409");
-        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+        }).when(materialesClient).enviarDictamen(anyString(), any(DictamenPatenteDTO.class), any(Runnable.class));
 
         procesador.procesar(ID, "traza-1");
 
@@ -153,12 +149,12 @@ class EvaluacionProcesadorTest {
     void deberiaDejarPendienteElDictamenSiMaterialesNoResponde() {
         prepararFlujo(List.of(), List.of());
         doAnswer(invocacion -> {
-            Runnable intento = invocacion.getArgument(1);
+            Runnable intento = invocacion.getArgument(2);
             intento.run();
             intento.run();
             intento.run();
             throw new ServicioNoDisponibleException("HTTP 500");
-        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+        }).when(materialesClient).enviarDictamen(anyString(), any(DictamenPatenteDTO.class), any(Runnable.class));
 
         procesador.procesar(ID, "traza-1");
 
@@ -175,9 +171,9 @@ class EvaluacionProcesadorTest {
     void deberiaMarcarFallidaAnteErrorInternoAlEnviarElDictamen() {
         prepararFlujo(List.of(), List.of());
         doAnswer(invocacion -> {
-            ((Runnable) invocacion.getArgument(1)).run();
+            ((Runnable) invocacion.getArgument(2)).run();
             throw new IllegalStateException("error interno");
-        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+        }).when(materialesClient).enviarDictamen(anyString(), any(DictamenPatenteDTO.class), any(Runnable.class));
 
         procesador.procesar(ID, "traza-1");
 
@@ -220,7 +216,7 @@ class EvaluacionProcesadorTest {
                 eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
                 eq("Materiales caído"), any(LocalDateTime.class));
         verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
-        verify(materialesClient, never()).enviarDictamen(any(), any());
+        verify(materialesClient, never()).enviarDictamen(anyString(), any(), any());
         assertThat(MDC.get("traceId")).isNull();
     }
 
@@ -243,7 +239,7 @@ class EvaluacionProcesadorTest {
                 eq(OrigenRevision.EVALUACION_AUTOMATICA), eq(ResultadoRevision.FALLO_TECNICO), anyMap(),
                 eq("fuente caída"), any(LocalDateTime.class));
         verify(conflictoService, never()).registrarNuevos(any(), any(), any(), any(), any());
-        verify(materialesClient, never()).enviarDictamen(any(), any());
+        verify(materialesClient, never()).enviarDictamen(anyString(), any(), any());
     }
 
     @Test
@@ -288,8 +284,8 @@ class EvaluacionProcesadorTest {
 
     private void simularDictamenEntregado() {
         doAnswer(invocacion -> {
-            ((Runnable) invocacion.getArgument(1)).run();
+            ((Runnable) invocacion.getArgument(2)).run();
             return null;
-        }).when(materialesClient).enviarDictamen(any(DictamenPatenteDTO.class), any(Runnable.class));
+        }).when(materialesClient).enviarDictamen(anyString(), any(DictamenPatenteDTO.class), any(Runnable.class));
     }
 }

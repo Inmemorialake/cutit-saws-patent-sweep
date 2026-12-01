@@ -52,18 +52,18 @@ public class MaterialesClient {
     /**
      * Envía el dictamen a Materiales/Fórmulas. El contador se ejecuta en cada intento HTTP del Retry.
      */
-    public void enviarDictamen(DictamenPatenteDTO dictamen, Runnable registrarIntento) {
+    public void enviarDictamen(String formulaId, DictamenPatenteDTO dictamen, Runnable registrarIntento) {
         llamadas.ejecutarMaterialesDictamen(() -> {
             registrarIntento.run();
-            enviarDictamenRemoto(dictamen);
+            enviarDictamenRemoto(formulaId, dictamen);
             return null;
         });
     }
 
-    private void enviarDictamenRemoto(DictamenPatenteDTO dictamen) {
+    private void enviarDictamenRemoto(String formulaId, DictamenPatenteDTO dictamen) {
         try {
             int codigoHttp = restClient.post()
-                    .uri(rutaDictamen, dictamen.formulaId())
+                    .uri(rutaDictamen, formulaId)
                     .body(dictamen)
                     .exchange((solicitud, respuesta) -> respuesta.getStatusCode().value());
             if (codigoHttp == 200) {
