@@ -9,6 +9,15 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+
+- HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
+  fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
+  `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
+  Materiales/Fórmulas (5 s sin reintentos) y responde 200/400/401/403/404/500/503 con los mensajes del PB;
+  una fórmula sin eventos o una página fuera de rango devuelve 200 con `eventos: []`. Solo `ADMINISTRADOR`.
+  La GUI incorpora **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente.
+
 ### Corregido
 
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a

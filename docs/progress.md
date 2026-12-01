@@ -46,6 +46,15 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       fórmula no tiene alertas activas». HU-01 (criterio 1.1): el barrido omitido queda en la tabla `barrido`
       con estado `OMITIDO` (sin migración: la columna es `VARCHAR`). Se agrega `docs/HU/HU-04.md` y ADR-012 pasa a
       «Aceptada».
+- [x] **HU-05 — Historial de auditoría**: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` (solo
+      `ADMINISTRADOR`) devuelve páginas de 20 eventos por `fechaRevision` descendente, verifica la fórmula en
+      Materiales/Fórmulas en 5 s sin reintentos y usa los mensajes del PB para 400/404/503/500; sin eventos o
+      página fuera de rango responde 200 con `eventos: []`. El `usuarioResponsable` es el usuario que ejecutó
+      la `BUSQUEDA_MANUAL` y `SISTEMA` en los orígenes automáticos. Incluye `HistorialMapper`,
+      `HistorialExceptionHandler`, consulta append-only en `RevisionFormulaRepository`, pruebas unitarias,
+      `@WebMvcTest`, integración con Testcontainers/WireMock, seguridad y la vista web
+      **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente. `mvn clean verify` pasa
+      con 207 pruebas, cobertura y Checkstyle en verde.
 
 ## Cómo reanudar en otra sesión
 

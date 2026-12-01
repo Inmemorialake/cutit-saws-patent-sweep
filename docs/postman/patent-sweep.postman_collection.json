@@ -648,6 +648,210 @@
       ]
     },
     {
+      "name": "HU-05 Historial de auditoría",
+      "description": "GET /api/v1/patentes/historial/{formulaId}?pagina={n} — solo rol ADMINISTRADOR. Páginas de 20 eventos, del más reciente al más antiguo.",
+      "item": [
+        {
+          "name": "Historial form-001 (página 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato paginado\", () => { pm.expect(j.formulaId).to.eql(\"form-001\"); pm.expect(j.pagina).to.eql(1); pm.expect(j).to.have.property(\"totalPaginas\"); pm.expect(j).to.have.property(\"totalEventos\"); pm.expect(j.eventos).to.be.an(\"array\"); pm.expect(j).to.have.property(\"mensaje\"); });",
+                  "pm.test(\"Los eventos tienen fecha, origen, resultado y usuario\", () => { if (j.eventos.length > 0) { const e = j.eventos[0]; pm.expect(e).to.have.all.keys(\"fechaEvento\", \"tipoOrigen\", \"resultado\", \"usuarioResponsable\"); pm.expect(e.fechaEvento).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/); } });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/historial/form-001?pagina=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "historial",
+                "form-001"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Devuelve la primera página del historial de form-001."
+          }
+        },
+        {
+          "name": "Página fuera de rango → 200 sin eventos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Lista vacía con el mensaje del PB\", () => { pm.expect(j.eventos).to.eql([]); pm.expect(j.mensaje).to.eql(\"No se encontraron registros de historial para esta fórmula\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/historial/form-001?pagina=999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "historial",
+                "form-001"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "999"
+                }
+              ]
+            },
+            "description": "Una página posterior al total responde 200 con eventos vacío."
+          }
+        },
+        {
+          "name": "Página inválida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El número de página no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/historial/form-001?pagina=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "historial",
+                "form-001"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Fórmula inexistente (form-999) → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La fórmula consultada no fue encontrada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/historial/form-999?pagina=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "historial",
+                "form-999"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Formato inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El identificador de la fórmula no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/historial/abc?pagina=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "historial",
+                "abc"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
       "name": "Rutas inválidas",
       "item": [
         {

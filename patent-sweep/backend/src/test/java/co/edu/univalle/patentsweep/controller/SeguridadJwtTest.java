@@ -11,12 +11,14 @@ import co.edu.univalle.patentsweep.config.ClockConfig;
 import co.edu.univalle.patentsweep.config.JwtProvider;
 import co.edu.univalle.patentsweep.config.SecurityConfig;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
+import co.edu.univalle.patentsweep.controller.mapper.HistorialMapper;
 import co.edu.univalle.patentsweep.exception.GlobalExceptionHandler;
 import co.edu.univalle.patentsweep.model.enums.EstadoFormula;
 import co.edu.univalle.patentsweep.model.enums.Rol;
 import co.edu.univalle.patentsweep.service.AutenticacionService;
 import co.edu.univalle.patentsweep.service.BusquedaService;
 import co.edu.univalle.patentsweep.service.EstadoFormulaService;
+import co.edu.univalle.patentsweep.service.HistorialConsultaService;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,9 +31,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({EstadoFormulaController.class, BusquedaController.class, AutenticacionController.class})
+@WebMvcTest({EstadoFormulaController.class, BusquedaController.class, HistorialController.class,
+        AutenticacionController.class})
 @Import({GlobalExceptionHandler.class, SecurityConfig.class, JwtProvider.class, ClockConfig.class,
-        ConflictoMapper.class})
+        ConflictoMapper.class, HistorialMapper.class})
 class SeguridadJwtTest {
 
     private static final int PUERTO_MANAGEMENT = 9091;
@@ -47,6 +50,9 @@ class SeguridadJwtTest {
 
     @MockitoBean
     private BusquedaService busquedaService;
+
+    @MockitoBean
+    private HistorialConsultaService historialConsultaService;
 
     @MockitoBean
     private AutenticacionService autenticacionService;
@@ -103,6 +109,36 @@ class SeguridadJwtTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"formulaId\":\"form-001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.formulaId").value("form-001"));
+    }
+
+    @Test
+    @DisplayName("401: exige JWT para consultar el historial de una fórmula")
+    void deberiaRechazarHistorialSinToken() throws Exception {
+        mockMvc.perform(get("/api/v1/patentes/historial/form-001"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("403: el rol SERVICIO no puede consultar el historial")
+    void deberiaRechazarHistorialConRolServicio() throws Exception {
+        String token = jwtProvider.generarToken("servicio", Rol.SERVICIO);
+
+        mockMvc.perform(get("/api/v1/patentes/historial/form-001")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("200: el rol ADMINISTRADOR consulta el historial de una fórmula")
+    void deberiaAceptarHistorialConRolAdministrador() throws Exception {
+        when(historialConsultaService.consultar("form-001", 1))
+                .thenReturn(new HistorialConsultaService.PaginaHistorial("form-001", 1, 0, 0, List.of()));
+        String token = jwtProvider.generarToken("ingeniera", Rol.ADMINISTRADOR);
+
+        mockMvc.perform(get("/api/v1/patentes/historial/form-001")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.formulaId").value("form-001"));
     }

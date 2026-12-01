@@ -7,6 +7,18 @@
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const MSG_FORMATO =
     "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
+  const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
+
+  const ORIGENES_HISTORIAL = {
+    BARRIDO_AUTOMATICO: "Barrido automático",
+    BUSQUEDA_MANUAL: "Búsqueda manual",
+    EVALUACION_AUTOMATICA: "Evaluación automática",
+  };
+  const RESULTADOS_HISTORIAL = {
+    CON_CONFLICTO: ["Con conflicto", "error"],
+    SIN_CONFLICTO: ["Sin conflicto", "ok"],
+    FALLO_TECNICO: ["Fallo técnico", "alerta"],
+  };
 
   const ESTADOS_FORMULA = {
     LIBRE: ["Libre", "ok"],
@@ -214,23 +226,34 @@
 
   function irA(vista) {
     $("aviso-global").hidden = true;
-    for (const v of ["busqueda", "estado"])
+    for (const v of ["busqueda", "historial", "estado"])
       $("pantalla-" + v).hidden = v !== vista;
     document
       .querySelectorAll(".nav-btn")
       .forEach((b) => b.classList.toggle("activo", b.dataset.vista === vista));
-    $(vista === "busqueda" ? "busqueda-formula" : "estado-formula").focus();
+    const entrada = {
+      busqueda: "busqueda-formula",
+      historial: "historial-formula",
+      estado: "estado-formula",
+    }[vista];
+    if (entrada) $(entrada).focus();
   }
 
   function limpiarResultados() {
     for (const id of [
       "busqueda-estado",
       "busqueda-resultado",
+      "historial-estado",
+      "historial-resultado",
       "estado-estado",
       "estado-resultado",
     ])
       $(id).replaceChildren();
-    for (const id of ["busqueda-error-campo", "estado-error-campo"])
+    for (const id of [
+      "busqueda-error-campo",
+      "historial-error-campo",
+      "estado-error-campo",
+    ])
       $(id).hidden = true;
     $("aviso-global").hidden = true;
   }
@@ -278,12 +301,12 @@
     .forEach((b) => b.addEventListener("click", () => irA(b.dataset.vista)));
 
   /* ---------- Validación común del formulaId ---------- */
-  function validarFormula(input, errorEl) {
+  function validarFormula(input, errorEl, mensaje = MSG_FORMATO) {
     const valor = input.value.trim();
     const ok = FORMATO_FORMULA.test(valor);
     input.setAttribute("aria-invalid", String(!ok));
     errorEl.hidden = ok;
-    errorEl.textContent = ok ? "" : MSG_FORMATO;
+    errorEl.textContent = ok ? "" : mensaje;
     return ok ? valor : null;
   }
 
@@ -420,6 +443,128 @@
       ),
     );
     salida.append(el("div", { class: "tabla-wrap" }, tabla));
+  }
+
+  /* ---------- HU-05: Historial de auditoría ---------- */
+  $("form-historial").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const formulaId = validarFormula(
+      $("historial-formula"),
+      $("historial-error-campo"),
+      MSG_FORMATO_HISTORIAL,
+    );
+    $("historial-estado").replaceChildren();
+    $("historial-resultado").replaceChildren();
+    if (!formulaId) return;
+    await cargarHistorial(formulaId, 1);
+  });
+
+  async function cargarHistorial(formulaId, pagina) {
+    const estado = $("historial-estado"),
+      salida = $("historial-resultado"),
+      boton = $("historial-boton");
+    boton.disabled = true;
+    salida.replaceChildren();
+    cargando(estado, "Consultando historial…");
+    try {
+      const r = await llamar(
+        "/patentes/historial/" +
+          encodeURIComponent(formulaId) +
+          "?pagina=" +
+          encodeURIComponent(pagina),
+      );
+      estado.replaceChildren();
+      pintarHistorial(r, salida, formulaId);
+    } catch (e) {
+      if (e.estado === 401) return;
+      const d = describirError(e);
+      const caja = el("div");
+      estado.replaceChildren(caja);
+      mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  function pintarHistorial(r, salida, formulaId) {
+    const eventos = r.eventos || [];
+    salida.replaceChildren();
+    if (eventos.length === 0) {
+      const caja = el("div");
+      salida.append(caja);
+      return mostrarAviso(
+        caja,
+        "info",
+        "Sin registros",
+        r.mensaje ||
+          "No se encontraron registros de historial para esta fórmula",
+      );
+    }
+    if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
+    const cols = ["Fecha", "Origen", "Resultado", "Usuario"];
+    const tabla = el(
+      "table",
+      {},
+      el(
+        "thead",
+        {},
+        el("tr", {}, ...cols.map((c) => el("th", { scope: "col" }, c))),
+      ),
+      el(
+        "tbody",
+        {},
+        ...eventos.map((evento) => {
+          const [textoResultado, claseResultado] =
+            RESULTADOS_HISTORIAL[evento.resultado] || [
+              evento.resultado || "—",
+              "neutro",
+            ];
+          return el(
+            "tr",
+            {},
+            el("td", {}, evento.fechaEvento || "—"),
+            el(
+              "td",
+              {},
+              ORIGENES_HISTORIAL[evento.tipoOrigen] || evento.tipoOrigen || "—",
+            ),
+            el("td", {}, insignia(textoResultado, claseResultado)),
+            el("td", {}, evento.usuarioResponsable || "SISTEMA"),
+          );
+        }),
+      ),
+    );
+    salida.append(el("div", { class: "tabla-wrap" }, tabla));
+
+    const paginacion = el(
+      "div",
+      { class: "paginacion" },
+      el(
+        "button",
+        { type: "button", class: "secundario", "aria-label": "Página anterior" },
+        "Anterior",
+      ),
+      el(
+        "span",
+        {},
+        `Página ${r.pagina} de ${r.totalPaginas || 0} · ${r.totalEventos || 0} eventos`,
+      ),
+      el(
+        "button",
+        { type: "button", class: "secundario", "aria-label": "Página siguiente" },
+        "Siguiente",
+      ),
+    );
+    const [anterior, , siguiente] = paginacion.children;
+    anterior.disabled = r.pagina <= 1;
+    siguiente.disabled = r.pagina >= (r.totalPaginas || 0);
+    anterior.addEventListener("click", () =>
+      cargarHistorial(formulaId, r.pagina - 1),
+    );
+    siguiente.addEventListener("click", () =>
+      cargarHistorial(formulaId, r.pagina + 1),
+    );
+    salida.append(paginacion);
   }
 
   /* ---------- HU-04: Estado de barrido ---------- */

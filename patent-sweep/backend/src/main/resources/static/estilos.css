@@ -278,6 +278,15 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+.paginacion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+  color: var(--suave);
+}
+
 .insignia {
   display: inline-block;
   padding: 0.1rem 0.55rem;
