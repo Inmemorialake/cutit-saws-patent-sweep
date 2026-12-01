@@ -1,14 +1,54 @@
 package co.edu.univalle.patentsweep.service;
 
+import co.edu.univalle.patentsweep.exception.EvaluacionDuplicadaException;
+import co.edu.univalle.patentsweep.exception.EvaluacionNoRecibidaException;
+import co.edu.univalle.patentsweep.model.EvaluacionFormula;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
+import co.edu.univalle.patentsweep.repository.EvaluacionFormulaRepository;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 /** Recibe y orquesta la evaluación automática de fórmulas (HU-03). */
 @Service 
 public class EvaluacionService {
-    
-    /** Esqueleto del Paso 1: todavía no persiste nada. El Paso 2 registra la evaluación en EN_PROCESO. */
-    public void recibir(String formulaId, String ticketEvaluacionId) {
-        // Se implementa en el Paso 2.
+
+    private final EvaluacionFormulaRepository evaluacionRepository;
+    private final Clock reloj;
+
+    public EvaluacionService(EvaluacionFormulaRepository evaluacionRepository, Clock reloj) {
+        this.evaluacionRepository = evaluacionRepository;
+        this.reloj = reloj;
     }
 
+    
+    /**
+     * Registra la solicitud en EN_PROCESO (PB HU-03, criterio 2). No llama a ninguna API externa, así que
+     * responde muy por debajo de los 5 s. Un ticket repetido es 409; un fallo de la base de datos, 500.
+     */
+    public EvaluacionFormula recibir(String formulaId, String ticketEvaluacionId) {
+        try {
+            if (evaluacionRepository.existsByTicket(ticketEvaluacionId)) {
+                throw new EvaluacionDuplicadaException();
+            }
+            return evaluacionRepository.saveAndFlush(EvaluacionFormula.builder()
+                    .evaluacionId(UUID.randomUUID())
+                    .formulaId(formulaId)
+                    .ticket(ticketEvaluacionId)
+                    .estado(EstadoEvaluacion.EN_PROCESO)
+                    .fechaSolicitud(LocalDateTime.now(reloj))
+                    .build());
+        } catch (DataIntegrityViolationException e) {
+            // Dos peticiones con el mismo ticket pasaron la verificación a la vez: gana la que inserta primero.
+            if (evaluacionRepository.existsByTicket(ticketEvaluacionId)) {
+                throw new EvaluacionDuplicadaException();
+            }
+            throw new EvaluacionNoRecibidaException(e);
+        } catch (DataAccessException e) {
+            throw new EvaluacionNoRecibidaException(e);
+        }
+    }
 }

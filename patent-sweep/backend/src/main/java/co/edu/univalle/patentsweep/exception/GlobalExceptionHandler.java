@@ -57,6 +57,19 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.CONFLICT, "Conflicto de estado", ex.getMessage());
     }
 
+    @ExceptionHandler(EvaluacionDuplicadaException.class)
+    public ResponseEntity<ProblemDetail> manejarEvaluacionDuplicada(EvaluacionDuplicadaException ex) {
+        return responder(HttpStatus.CONFLICT, "Conflicto de estado", ex.getMessage());
+    }
+
+    /** PB HU-03, 3.4: el detalle técnico va al log (con traceId) y el cliente solo ve el mensaje del PB. */
+    @ExceptionHandler(EvaluacionNoRecibidaException.class)
+    public ResponseEntity<ProblemDetail> manejarEvaluacionNoRecibida(EvaluacionNoRecibidaException ex) {
+        log.error("No fue posible registrar la solicitud de evaluación", ex);
+        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", ex.getMessage());
+    }
+
+
     @ExceptionHandler({ServicioNoDisponibleException.class, CallNotPermittedException.class})
     public ResponseEntity<ProblemDetail> manejarServicioNoDisponible(RuntimeException ex) {
         log.error("Servicio externo no disponible: {}", ex.getMessage());

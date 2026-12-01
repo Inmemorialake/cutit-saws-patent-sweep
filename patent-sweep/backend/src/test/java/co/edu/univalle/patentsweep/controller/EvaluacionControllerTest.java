@@ -1,11 +1,14 @@
 package co.edu.univalle.patentsweep.controller;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
+import co.edu.univalle.patentsweep.exception.EvaluacionDuplicadaException;
+import co.edu.univalle.patentsweep.exception.EvaluacionNoRecibidaException;
 import co.edu.univalle.patentsweep.exception.GlobalExceptionHandler;
 import co.edu.univalle.patentsweep.service.EvaluacionService;
 import org.junit.jupiter.api.DisplayName;
@@ -80,6 +83,28 @@ class EvaluacionControllerTest {
         mockMvc.perform(solicitud("no es json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El cuerpo de la petición no es válido"));
+    }
+
+
+    @Test
+    @DisplayName("409: el ticket ya fue recibido")
+    void deberiaResponder409ConTicketDuplicado() throws Exception {
+        when(evaluacionService.recibir("form-001", "tck-001")).thenThrow(new EvaluacionDuplicadaException());
+
+        mockMvc.perform(solicitud("{\"formulaId\":\"form-001\",\"ticketEvaluacionId\":\"tck-001\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("La evaluación para este ticket ya fue recibida"));
+    }
+
+    @Test
+    @DisplayName("500: no fue posible registrar la solicitud")
+    void deberiaResponder500SiFallaElRegistro() throws Exception {
+        when(evaluacionService.recibir("form-001", "tck-001"))
+                .thenThrow(new EvaluacionNoRecibidaException(new RuntimeException("base caída")));
+
+        mockMvc.perform(solicitud("{\"formulaId\":\"form-001\",\"ticketEvaluacionId\":\"tck-001\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("No fue posible recibir la solicitud de evaluación"));
     }
 
     private static MockHttpServletRequestBuilder solicitud(String cuerpo) {
