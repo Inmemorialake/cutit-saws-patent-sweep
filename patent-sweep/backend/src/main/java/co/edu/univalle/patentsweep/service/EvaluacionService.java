@@ -8,6 +8,7 @@ import co.edu.univalle.patentsweep.repository.EvaluacionFormulaRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -17,19 +18,28 @@ import org.springframework.stereotype.Service;
 public class EvaluacionService {
 
     private final EvaluacionFormulaRepository evaluacionRepository;
+    private final EvaluacionProcesador procesador;
     private final Clock reloj;
 
-    public EvaluacionService(EvaluacionFormulaRepository evaluacionRepository, Clock reloj) {
+    public EvaluacionService(EvaluacionFormulaRepository evaluacionRepository, EvaluacionProcesador procesador,
+                             Clock reloj) {
         this.evaluacionRepository = evaluacionRepository;
+        this.procesador = procesador;
         this.reloj = reloj;
     }
 
-    
     /**
-     * Registra la solicitud en EN_PROCESO (PB HU-03, criterio 2). No llama a ninguna API externa, así que
-     * responde muy por debajo de los 5 s. Un ticket repetido es 409; un fallo de la base de datos, 500.
+     * Registra la solicitud en EN_PROCESO (PB HU-03, criterio 2) y lanza la evaluación en segundo plano
+     * sin esperarla, así que responde muy por debajo de los 5 s.
      */
     public EvaluacionFormula recibir(String formulaId, String ticketEvaluacionId) {
+        EvaluacionFormula evaluacion = registrar(formulaId, ticketEvaluacionId);
+        procesador.procesar(evaluacion.getEvaluacionId(), MDC.get("traceId"));
+        return evaluacion;
+    }
+
+    
+    private EvaluacionFormula registrar(String formulaId, String ticketEvaluacionId) {
         try {
             if (evaluacionRepository.existsByTicket(ticketEvaluacionId)) {
                 throw new EvaluacionDuplicadaException();

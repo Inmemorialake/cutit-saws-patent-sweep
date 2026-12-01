@@ -20,6 +20,8 @@ public class AsyncConfig {
     public static final String EJECUTOR_NOTIFICACIONES = "notificacionExecutor";
     public static final String EJECUTOR_INTEGRACIONES = "integracionExecutor";
     public static final String EJECUTOR_RESILIENCIA = "resilienceScheduler";
+    public static final String EJECUTOR_EVALUACIONES = "evaluacionExecutor";
+
 
     @Bean(name = EJECUTOR_NOTIFICACIONES)
     public Executor notificacionExecutor(@Value("${patentsweep.async.nucleo}") int nucleo,
@@ -38,6 +40,13 @@ public class AsyncConfig {
     @Bean(name = EJECUTOR_RESILIENCIA, destroyMethod = "shutdown")
     public ScheduledExecutorService resilienceScheduler() {
         return Executors.newScheduledThreadPool(2);
+    }
+
+    @Bean(name = EJECUTOR_EVALUACIONES)
+    public Executor evaluacionExecutor(@Value("${patentsweep.async.nucleo}") int nucleo,
+                                       @Value("${patentsweep.async.maximo}") int maximo,
+                                       @Value("${patentsweep.async.cola}") int cola) {
+        return crearEjecutor(nucleo, maximo, cola, "evaluacion-");
     }
 
     private static Executor crearEjecutor(int nucleo, int maximo, int cola, String prefijo) {

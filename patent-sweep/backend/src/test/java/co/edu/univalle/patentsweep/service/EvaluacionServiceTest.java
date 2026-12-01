@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.eq;
 
 import co.edu.univalle.patentsweep.exception.EvaluacionDuplicadaException;
 import co.edu.univalle.patentsweep.exception.EvaluacionNoRecibidaException;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -31,13 +33,16 @@ class EvaluacionServiceTest {
     private static final Instant AHORA = Instant.parse("2026-10-15T15:30:00Z");
 
     @Mock
+    private EvaluacionProcesador procesador;
+
+    @Mock
     private EvaluacionFormulaRepository repositorio;
 
     private EvaluacionService servicio;
 
     @BeforeEach
     void preparar() {
-        servicio = new EvaluacionService(repositorio, Clock.fixed(AHORA, ZoneOffset.UTC));
+        servicio = new EvaluacionService(repositorio, procesador, Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
     @Test
@@ -54,6 +59,8 @@ class EvaluacionServiceTest {
         assertThat(evaluacion.getEstado()).isEqualTo(EstadoEvaluacion.EN_PROCESO);
         assertThat(evaluacion.getFechaSolicitud()).isEqualTo(LocalDateTime.of(2026, 10, 15, 15, 30));
         assertThat(evaluacion.getIntentosCallback()).isZero();
+
+        verify(procesador).procesar(eq(evaluacion.getEvaluacionId()), any());
     }
 
     @Test
@@ -64,7 +71,7 @@ class EvaluacionServiceTest {
         assertThatThrownBy(() -> servicio.recibir("form-001", "tck-001"))
                 .isInstanceOf(EvaluacionDuplicadaException.class)
                 .hasMessage("La evaluación para este ticket ya fue recibida");
-        verify(repositorio, never()).saveAndFlush(any());
+        verify(procesador, never()).procesar(any(), any());
     }
 
     @Test
