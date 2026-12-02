@@ -57,6 +57,19 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.CONFLICT, "Conflicto de estado", ex.getMessage());
     }
 
+    @ExceptionHandler(EvaluacionDuplicadaException.class)
+    public ResponseEntity<ProblemDetail> manejarEvaluacionDuplicada(EvaluacionDuplicadaException ex) {
+        return responder(HttpStatus.CONFLICT, "Conflicto de estado", ex.getMessage());
+    }
+
+    /** PB HU-03, 3.4: el detalle técnico va al log (con traceId) y el cliente solo ve el mensaje del PB. */
+    @ExceptionHandler(EvaluacionNoRecibidaException.class)
+    public ResponseEntity<ProblemDetail> manejarEvaluacionNoRecibida(EvaluacionNoRecibidaException ex) {
+        log.error("No fue posible registrar la solicitud de evaluación", ex);
+        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno", ex.getMessage());
+    }
+
+
     @ExceptionHandler({ServicioNoDisponibleException.class, CallNotPermittedException.class})
     public ResponseEntity<ProblemDetail> manejarServicioNoDisponible(RuntimeException ex) {
         log.error("Servicio externo no disponible: {}", ex.getMessage());
@@ -85,6 +98,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> manejarAccesoDenegado(AccessDeniedException ex) {
         return responder(HttpStatus.FORBIDDEN, "Acceso denegado",
                 "No tiene permisos para realizar esta operación");
+    }
+
+    @ExceptionHandler(CriteriosBusquedaInvalidosException.class)
+    public ResponseEntity<ProblemDetail> manejarCriteriosInvalidos(CriteriosBusquedaInvalidosException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());
+    }
+
+    @ExceptionHandler(PersistenciaConfiguracionException.class)
+    public ResponseEntity<ProblemDetail> manejarFalloPersistenciaConfiguracion(PersistenciaConfiguracionException ex) {
+        log.error("Error al persistir configuración de criterios de búsqueda: {}", ex.getMessage(), ex);
+        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

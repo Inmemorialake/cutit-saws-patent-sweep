@@ -9,8 +9,64 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cambiado
+
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
+
+### Añadido
+
+- HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
+  `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
+  rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
+  verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
+  con filtros, tabla (incluye la versión de la fórmula evaluada), paginación y «Limpiar filtros». Ver
+  `docs/HU/HU-07.md`.
+- HU-08 (adelantada del Sprint 3): `GET /api/v1/patentes/conflictos/{conflictoId}` devuelve la ficha técnica de
+  la patente en conflicto desde la base de Patent Sweep (sin consultar la fuente externa), con reivindicaciones
+  como arreglo y los datos del descarte solo si el conflicto está `DESCARTADO`. Responde 200/400/401/404/500 con
+  los mensajes del PB. La GUI abre la ficha en un modal desde cualquier fila de conflictos (`#conflicto/{id}`),
+  con «Cerrar», «Descartar Conflicto» y «Volver a Conflictos».
+- HU-09: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` descarta un conflicto `DETECTADO` como falso
+  positivo y guarda el motivo (10 a 500 caracteres), el usuario del token y la fecha. El descarte es permanente
+  para la pareja fórmula-patente y el conflicto deja de contar como alerta activa en HU-04. Responde
+  200/400/401/403/404/409/500 con los mensajes del PB; dos descartes simultáneos se serializan con bloqueo de
+  fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI abre el modal
+  de descarte desde la ficha de HU-08, muestra un toast verde y recarga la ficha con el estado `DESCARTADO`.
+  Postman, README y la guía de ejecución incluyen los casos del descarte.
+- HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
+  fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
+  `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
+  Materiales/Fórmulas (5 s sin reintentos) y responde 200/400/401/403/404/500/503 con los mensajes del PB;
+  una fórmula sin eventos o una página fuera de rango devuelve 200 con `eventos: []`. Solo `ADMINISTRADOR`.
+  La GUI incorpora **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente.
+- HU-03 completada: recepción asíncrona con ticket único, evaluación de fórmula, registro de conflictos e
+  historial, y envío del dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo usa el contrato confirmado
+  por Materiales (`ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
+- HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
+  mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
+- HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
+  calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
+- HU-10: `PUT /api/v1/patentes/configuracion/criterios-busqueda` permite al `ADMINISTRADOR` configurar y
+    actualizar las clasificaciones IPC/CPC (1 a 20 códigos únicos, normalizados y de hasta 15 caracteres) y el
+    rango de fecha relativo opcional (`cantidad` positiva y unidad `MESES` o `ANOS`) para futuros barridos,
+    búsquedas y evaluaciones, devolviendo los criterios vigentes, `fechaVigencia` y mensaje de confirmación
+    (200/400/401/403/500 con `ProblemDetail` y `traceId`). Incluye documentación OpenAPI/Swagger en
+    `ConfiguracionController`, vista **Configuración de Barrido > Criterios de búsqueda** en la GUI (`index.html`,
+    `estilos.css`, `app.js`) con gestión de chips, validación y notificaciones toast, además de la integración
+    con los avances de `develop` y pruebas (`MaterialesClientTest`).
+
 ### Corregido
 
+- GUI: al fusionar HU-10 (#57), `index.html` perdió la vista y el botón de **Gestión de Conflictos** (HU-07), dejó
+  sin cerrar el formulario de **Configuración de Barrido** y duplicó el modal de descarte, con los modales de HU-08
+  y HU-09 dentro de ese formulario. `app.js` se detenía al cargar (`TypeError` por `form-conflictos` inexistente)
+  y la página quedaba en blanco. Se restauran las cinco vistas, un solo modal de cada tipo fuera de `<main>` y la
+  carga del listado al entrar a Gestión de Conflictos.
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a
   `BusquedaController` le faltaba `@SecurityRequirement`. También se documenta la respuesta 500.
 

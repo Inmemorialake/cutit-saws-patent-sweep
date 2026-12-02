@@ -57,8 +57,22 @@ public class ConflictoService {
         String version = formulaExterna.versionRegistrada();
         LocalDateTime ahora = LocalDateTime.now(reloj);
 
-        List<Patente> patentes = new ArrayList<>();
-        List<Optional<Conflicto>> existentes = new ArrayList<>();
+        EstadoCoincidencias estadoCoincidencias = resolverCoincidencias(formulaId, coincidencias);
+
+        // PB 6.3: CON_CONFLICTO solo si queda al menos un conflicto vigente (DETECTADO), nuevo o previo.
+        boolean hayNuevos = estadoCoincidencias.existentes().stream().anyMatch(Optional::isEmpty);
+        boolean hayVigentes = conflictoRepository.countByFormulaIdAndEstado(formulaId, EstadoConflicto.DETECTADO) > 0;
+        ResultadoRevision resultado = hayNuevos || hayVigentes
+                ? ResultadoRevision.CON_CONFLICTO : ResultadoRevision.SIN_CONFLICTO;
+        RevisionFormula revision = historialService.registrar(formulaId, version, username,
+                origen, resultado, parametros, null, ahora);
+
+        return persistirConflictos(formulaId, version, ahora, revision, estadoCoincidencias);
+    }
+
+    private EstadoCoincidencias resolverCoincidencias(String formulaId, List<PatenteExternaDTO> coincidencias) {
+        List<Patente> patentes = new ArrayList<>(coincidencias.size());
+        List<Optional<Conflicto>> existentes = new ArrayList<>(coincidencias.size());
         for (PatenteExternaDTO coincidencia : coincidencias) {
             Optional<Patente> guardada = patenteRepository.findByCodigoPatente(coincidencia.patenteId());
             Patente patente = guardada.orElseGet(() -> patenteRepository.save(aPatente(coincidencia)));
@@ -66,34 +80,39 @@ public class ConflictoService {
             existentes.add(guardada.flatMap(p -> conflictoRepository
                     .findByFormulaIdAndPatente_PatenteId(formulaId, p.getPatenteId())));
         }
+        return new EstadoCoincidencias(patentes, existentes);
+    }
 
-        // PB 6.3: CON_CONFLICTO solo si queda al menos un conflicto vigente (DETECTADO), nuevo o previo.
-        boolean hayNuevos = existentes.stream().anyMatch(Optional::isEmpty);
-        boolean hayVigentes = conflictoRepository.countByFormulaIdAndEstado(formulaId, EstadoConflicto.DETECTADO) > 0;
-        ResultadoRevision resultado = hayNuevos || hayVigentes
-                ? ResultadoRevision.CON_CONFLICTO : ResultadoRevision.SIN_CONFLICTO;
-        RevisionFormula revision = historialService.registrar(formulaId, version, username,
-                origen, resultado, parametros, null, ahora);
-
-        List<Conflicto> conflictos = new ArrayList<>();
-        for (int i = 0; i < patentes.size(); i++) {
-            if (existentes.get(i).isPresent()) {
-                conflictos.add(existentes.get(i).get());
+    private List<Conflicto> persistirConflictos(String formulaId, String version, LocalDateTime ahora,
+                                                RevisionFormula revision, EstadoCoincidencias estado) {
+        List<Conflicto> conflictos = new ArrayList<>(estado.patentes().size());
+        for (int i = 0; i < estado.patentes().size(); i++) {
+            Optional<Conflicto> existente = estado.existentes().get(i);
+            if (existente.isPresent()) {
+                conflictos.add(existente.get());
             } else {
                 Conflicto nuevo = conflictoRepository.save(Conflicto.builder()
                         .revision(revision)
                         .formulaId(formulaId)
-                        .patente(patentes.get(i))
+                        .patente(estado.patentes().get(i))
                         .versionFormula(version)
                         .estado(EstadoConflicto.DETECTADO)
                         .fechaDeteccion(ahora)
                         .build());
                 conflictos.add(nuevo);
                 publicador.publishEvent(new ConflictoDetectadoEvent(
-                        nuevo.getConflictoId(), formulaId, patentes.get(i).getCodigoPatente()));
+                        nuevo.getConflictoId(), formulaId, estado.patentes().get(i).getCodigoPatente()));
             }
         }
         return conflictos;
+    }
+
+
+    /** Conflictos de la fórmula que siguen en estado DETECTADO (base del dictamen de HU-03). */
+    @Transactional(readOnly = true)
+    public List<Conflicto> vigentes(String formulaId) {
+        return conflictoRepository.findByFormulaIdAndEstadoOrderByFechaDeteccionDesc(
+                formulaId, EstadoConflicto.DETECTADO);
     }
 
     private static Patente aPatente(PatenteExternaDTO dto) {
@@ -102,7 +121,7 @@ public class ConflictoService {
                 .titulo(dto.tituloPatente())
                 .tipoProducto(dto.tipoProducto())
                 .resumen(dto.resumen())
-                .reivindicaciones(dto.reivindicaciones() == null ? null : String.join("\n", dto.reivindicaciones()))
+                .reivindicaciones(formatearReivindicaciones(dto.reivindicaciones()))
                 .fechaSolicitud(dto.fechaSolicitud())
                 .fechaConcesion(dto.fechaConcesion())
                 .fechaVencimiento(dto.fechaVencimiento())
@@ -110,5 +129,12 @@ public class ConflictoService {
                 .estadoVigencia(dto.estadoPatente())
                 .fuente(FUENTE_EXTERNA)
                 .build();
+    }
+
+    private static String formatearReivindicaciones(List<String> reivindicaciones) {
+        return reivindicaciones == null ? null : String.join("\n", reivindicaciones);
+    }
+
+    private record EstadoCoincidencias(List<Patente> patentes, List<Optional<Conflicto>> existentes) {
     }
 }

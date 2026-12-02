@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 
@@ -55,28 +56,33 @@ public class BusquedaService {
         List<String> terminos = motorCoincidencias.terminosDeBusqueda(formula);
         Map<String, Object> parametros = armarParametros(configuracion, desde, formula, terminos);
 
-        List<PatenteExternaDTO> candidatas;
+        List<PatenteExternaDTO> candidatas = consultarCandidatas(formula, username, configuracion, desde, terminos,
+                parametros);
+        parametros.put("patentesCandidatas", candidatas.stream().map(PatenteExternaDTO::patenteId).toList());
+        List<PatenteExternaDTO> coincidencias = motorCoincidencias.filtrarConflictos(formula, candidatas);
+        return conflictoService.registrarNuevos(formula, username, coincidencias, parametros);
+    }
+
+    private List<PatenteExternaDTO> consultarCandidatas(FormulaExternaDTO formula, String username,
+                                                        Configuracion configuracion, LocalDate desde,
+                                                        List<String> terminos, Map<String, Object> parametros) {
         try {
-            candidatas = fuentePatentes.buscarPatentes(terminos, configuracion.getClasificaciones(), desde);
+            return fuentePatentes.buscarPatentes(terminos, configuracion.getClasificaciones(), desde);
         } catch (RuntimeException e) {
             historialService.registrar(formula.codigo(), formula.versionRegistrada(), username,
                     OrigenRevision.BUSQUEDA_MANUAL, ResultadoRevision.FALLO_TECNICO, parametros,
                     e.getMessage(), LocalDateTime.now(reloj));
             throw new ServicioNoDisponibleException("No se pudo comunicar con la fuente externa de patentes", e);
         }
-
-        parametros.put("patentesCandidatas", candidatas.stream().map(PatenteExternaDTO::patenteId).toList());
-        List<PatenteExternaDTO> coincidencias = motorCoincidencias.filtrarConflictos(formula, candidatas);
-        List<Conflicto> conflictos = conflictoService.registrarNuevos(formula, username, coincidencias, parametros);
-        return conflictos;
     }
 
     private LocalDate calcularFechaDesde(Configuracion configuracion) {
-        if (configuracion.getRangoCantidad() == null || configuracion.getRangoUnidad() == null) {
+        if (configuracion.getRangoCantidad() == null || configuracion.getRangoUnidad() == null || configuracion.getRangoUnidad().isBlank()) {
             return null;
         }
         LocalDate hoy = LocalDate.now(reloj);
-        return UNIDAD_MESES.equals(configuracion.getRangoUnidad())
+        String unidad = configuracion.getRangoUnidad().trim().toUpperCase(Locale.ROOT);
+        return UNIDAD_MESES.equals(unidad)
                 ? hoy.minusMonths(configuracion.getRangoCantidad())
                 : hoy.minusYears(configuracion.getRangoCantidad());
     }

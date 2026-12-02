@@ -76,6 +76,17 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("400 cuando los criterios de búsqueda o el rango relativo son inválidos")
+    void deberiaConvertirCriteriosBusquedaInvalidosEnProblemDetail() {
+        String mensaje = "Debe especificarse al menos una clasificación de patente";
+        ResponseEntity<ProblemDetail> respuesta =
+                manejador.manejarCriteriosInvalidos(new CriteriosBusquedaInvalidosException(mensaje));
+
+        verificar(respuesta, HttpStatus.BAD_REQUEST, mensaje);
+        assertThat(respuesta.getBody().getProperties()).containsEntry("traceId", "traza-123");
+    }
+
+    @Test
     @DisplayName("404 cuando la fórmula consultada no existe, con su traceId")
     void deberiaConvertirFormulaNoEncontradaEnProblemDetail() {
         ResponseEntity<ProblemDetail> respuesta = manejador.manejarFormulaNoEncontrada(new FormulaNoEncontradaException());
@@ -143,9 +154,35 @@ class GlobalExceptionHandlerTest {
                 HttpStatus.INTERNAL_SERVER_ERROR, "No fue posible procesar la solicitud. Intente nuevamente");
     }
 
+    @Test
+    @DisplayName("500 cuando falla la persistencia de la configuración de búsqueda")
+    void deberiaConvertirFalloPersistenciaConfiguracionEnProblemDetail() {
+        String mensaje = "No fue posible guardar la configuración de criterios de búsqueda";
+        ResponseEntity<ProblemDetail> respuesta = manejador.manejarFalloPersistenciaConfiguracion(
+                new PersistenciaConfiguracionException(mensaje, new RuntimeException("error SQL")));
+
+        verificar(respuesta, HttpStatus.INTERNAL_SERVER_ERROR, mensaje);
+        assertThat(respuesta.getBody().getProperties()).containsEntry("traceId", "traza-123");
+    }
+
     @SuppressWarnings("unused")
     private void metodoDeEjemplo(String valor) {
     }
+
+    @Test
+    @DisplayName("409 por evaluación con ticket duplicado")
+    void deberiaConvertirUnaEvaluacionDuplicada() {
+        verificar(manejador.manejarEvaluacionDuplicada(new EvaluacionDuplicadaException()),
+                HttpStatus.CONFLICT, "La evaluación para este ticket ya fue recibida");
+    }
+
+    @Test
+    @DisplayName("500 con el mensaje del PB cuando no se pudo registrar la evaluación")
+    void deberiaConvertirUnaEvaluacionNoRecibida() {
+        verificar(manejador.manejarEvaluacionNoRecibida(new EvaluacionNoRecibidaException(new RuntimeException("x"))),
+                HttpStatus.INTERNAL_SERVER_ERROR, "No fue posible recibir la solicitud de evaluación");
+    }
+
 
     private static void verificar(ResponseEntity<ProblemDetail> respuesta, HttpStatus estado, String detalle) {
         assertThat(respuesta.getStatusCode()).isEqualTo(estado);

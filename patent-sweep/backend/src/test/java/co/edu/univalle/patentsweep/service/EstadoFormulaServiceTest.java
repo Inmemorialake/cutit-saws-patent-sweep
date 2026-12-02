@@ -15,6 +15,7 @@ import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import co.edu.univalle.patentsweep.model.RevisionFormula;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.EstadoFormula;
 import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.ConflictoRepository;
@@ -78,6 +79,9 @@ class EstadoFormulaServiceTest {
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.CONFLICTO_DETECTADO);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
         assertThat(resultado.alertasActivas()).isEqualTo(vigentes);
+        assertThat(resultado.nombreFormula()).isEqualTo("Aleación");
+        assertThat(resultado.explicacionEstado()).isEqualTo(
+                "Se detectaron 2 coincidencias con patentes; revisa las alertas activas antes de continuar.");
         verify(evaluacionRepository, never()).existsByFormulaIdAndEstadoIn(anyString(), anyCollection());
     }
 
@@ -103,6 +107,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.CONFLICTO_DETECTADO);
         assertThat(resultado.alertasActivas()).hasSize(1);
+        assertThat(resultado.explicacionEstado()).isEqualTo(
+                "Se detectó 1 coincidencia con una patente; revisa la alerta activa antes de continuar.");
     }
 
     @Test
@@ -110,7 +116,7 @@ class EstadoFormulaServiceTest {
     void deberiaMarcarPendienteRevisionConUnaEvaluacionAbierta() {
         // Arrange
         when(evaluacionRepository.existsByFormulaIdAndEstadoIn("form-001",
-                List.of("EN_PROCESO", "PENDIENTE_DE_ENVIO"))).thenReturn(true);
+                List.of(EstadoEvaluacion.EN_PROCESO, EstadoEvaluacion.PENDIENTE_DE_ENVIO))).thenReturn(true);
 
         // Act
         EstadoFormulaService.EstadoCalculado resultado = servicio.consultarEstado("form-001");
@@ -118,6 +124,9 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.PENDIENTE_REVISION);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
+        assertThat(resultado.nombreFormula()).isEqualTo("Aleación");
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("La evaluación de patentes está en proceso o pendiente de envío.");
     }
 
     @Test
@@ -133,6 +142,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.NO_PROCESADO);
         assertThat(resultado.fechaUltimaRevision()).isNull();
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("No hay una revisión exitosa aplicable a la versión vigente de esta fórmula.");
     }
 
     @Test
@@ -148,6 +159,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.NO_PROCESADO);
         assertThat(resultado.fechaUltimaRevision()).isNull();
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("No hay una revisión exitosa aplicable a la versión vigente de esta fórmula.");
     }
 
     @Test
@@ -188,6 +201,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.LIBRE);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("La revisión vigente no detecta conflictos de patente activos.");
     }
 
     @Test

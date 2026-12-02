@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -50,6 +51,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class BarridoServiceTest {
 
     private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-11-23T10:15:30Z"), ZoneOffset.UTC);
+    private static final LocalDate HOY = LocalDate.of(2026, 11, 23);
     private static final LocalDateTime FIN = LocalDateTime.of(2026, 11, 23, 10, 15, 30);
 
     private final SimpleMeterRegistry metricas = new SimpleMeterRegistry();
@@ -158,9 +160,9 @@ class BarridoServiceTest {
         });
         when(conflictoService.registrarNuevos(any(), eq("SISTEMA"), eq(OrigenRevision.BARRIDO_AUTOMATICO),
                 anyList(), anyMap())).thenAnswer(invocacion -> {
-                    FormulaExternaDTO formula = invocacion.getArgument(0);
-                    return "form-001".equals(formula.codigo()) ? List.of(conflicto()) : List.of();
-                });
+            FormulaExternaDTO formula = invocacion.getArgument(0);
+            return "form-001".equals(formula.codigo()) ? List.of(conflicto()) : List.of();
+        });
         when(historialService.registrar(anyString(), anyString(), eq("SISTEMA"),
                 eq(OrigenRevision.BARRIDO_AUTOMATICO), eq(ResultadoRevision.FALLO_TECNICO),
                 anyMap(), any(), any())).thenReturn(revision());
@@ -188,6 +190,81 @@ class BarridoServiceTest {
                 eq(OrigenRevision.BARRIDO_AUTOMATICO), eq(ResultadoRevision.FALLO_TECNICO),
                 anyMap(), any(), any());
         verify(estadoFormulaService, times(4)).recalcular(anyString());
+    }
+
+    @Test
+    @DisplayName("calcula fechaDesde según DIAS, MESES, ANOS y valor por defecto")
+    void deberiaCalcularFechaDesdeSegunUnidadConfigurada() {
+        permitirGuardado();
+        when(materialesClient.listarAprobadas()).thenReturn(List.of(resumen("form-001")));
+        when(materialesClient.obtenerFormula("form-001")).thenReturn(formula("form-001"));
+        when(fuentePatentes.buscarPatentes(anyList(), anyList(), any())).thenReturn(List.of());
+        when(motorCoincidencias.terminosDeBusqueda(any())).thenReturn(List.of("niquel"));
+        when(motorCoincidencias.filtrarConflictos(any(), any())).thenReturn(List.of());
+        when(conflictoService.registrarNuevos(any(), eq("SISTEMA"), eq(OrigenRevision.BARRIDO_AUTOMATICO),
+                anyList(), anyMap())).thenReturn(List.of());
+
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracionConRango(10, "DIAS"));
+        servicio().ejecutar();
+        verify(fuentePatentes).buscarPatentes(anyList(), anyList(), eq(HOY.minusDays(10)));
+
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracionConRango(3, "MESES"));
+        servicio().ejecutar();
+        verify(fuentePatentes).buscarPatentes(anyList(), anyList(), eq(HOY.minusMonths(3)));
+
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracionConRango(2, "ANOS"));
+        servicio().ejecutar();
+        verify(fuentePatentes).buscarPatentes(anyList(), anyList(), eq(HOY.minusYears(2)));
+
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracionConRango(4, "SEMANAS"));
+        servicio().ejecutar();
+        verify(fuentePatentes).buscarPatentes(anyList(), anyList(), eq(HOY.minusYears(5)));
+    }
+
+    @Test
+    @DisplayName("continúa el barrido si falla el recálculo de estado tras procesar o tras registrar fallo")
+    void deberiaContinuarSiFallaElRecalculoDeEstado() {
+        permitirGuardado();
+        when(materialesClient.listarAprobadas()).thenReturn(List.of(resumen("form-001"), resumen("form-002")));
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracion());
+        when(materialesClient.obtenerFormula("form-001")).thenReturn(formula("form-001"));
+        when(materialesClient.obtenerFormula("form-002"))
+                .thenThrow(new ServicioNoDisponibleException("fallo form-002"));
+        when(fuentePatentes.buscarPatentes(anyList(), anyList(), any())).thenReturn(List.of());
+        when(motorCoincidencias.terminosDeBusqueda(any())).thenReturn(List.of("niquel"));
+        when(motorCoincidencias.filtrarConflictos(any(), any())).thenReturn(List.of());
+        when(conflictoService.registrarNuevos(any(), eq("SISTEMA"), eq(OrigenRevision.BARRIDO_AUTOMATICO),
+                anyList(), anyMap())).thenReturn(List.of());
+        when(historialService.registrar(anyString(), anyString(), eq("SISTEMA"),
+                eq(OrigenRevision.BARRIDO_AUTOMATICO), eq(ResultadoRevision.FALLO_TECNICO),
+                anyMap(), any(), any())).thenReturn(revision());
+        doThrow(new RuntimeException("error al recalcular")).when(estadoFormulaService).recalcular(anyString());
+
+        Barrido barrido = servicio().ejecutar();
+
+        assertThat(barrido.getEstado()).isEqualTo(EstadoBarrido.COMPLETADO);
+        assertThat(barrido.getTotalProcesadas()).isEqualTo(1);
+        assertThat(barrido.getNoProcesadas()).isEqualTo(1);
+        verify(estadoFormulaService, times(2)).recalcular(anyString());
+    }
+
+    @Test
+    @DisplayName("continúa el barrido si falla registrar el fallo técnico en el historial")
+    void deberiaContinuarSiFallaElRegistroEnHistorialAlFallar() {
+        permitirGuardado();
+        when(materialesClient.listarAprobadas()).thenReturn(List.of(resumen("form-001")));
+        when(configuracionService.criteriosVigentes()).thenReturn(configuracion());
+        when(materialesClient.obtenerFormula("form-001"))
+                .thenThrow(new ServicioNoDisponibleException("fallo detalle"));
+        when(historialService.registrar(anyString(), anyString(), eq("SISTEMA"),
+                eq(OrigenRevision.BARRIDO_AUTOMATICO), eq(ResultadoRevision.FALLO_TECNICO),
+                anyMap(), any(), any())).thenThrow(new RuntimeException("error de auditoría"));
+
+        Barrido barrido = servicio().ejecutar();
+
+        assertThat(barrido.getEstado()).isEqualTo(EstadoBarrido.COMPLETADO);
+        assertThat(barrido.getNoProcesadas()).isEqualTo(1);
+        verify(estadoFormulaService).recalcular("form-001");
     }
 
     @Test
@@ -367,12 +444,16 @@ class BarridoServiceTest {
     }
 
     private Configuracion configuracion() {
+        return configuracionConRango(5, "ANOS");
+    }
+
+    private Configuracion configuracionConRango(int cantidad, String unidad) {
         return Configuracion.builder()
                 .frecuenciaValor(1)
                 .frecuenciaUnidad("DIAS")
                 .frecuenciaHoras(24)
-                .rangoCantidad(5)
-                .rangoUnidad("ANOS")
+                .rangoCantidad(cantidad)
+                .rangoUnidad(unidad)
                 .clasificaciones(List.of("B27B 17/00", "B24D 3/00"))
                 .activa(true)
                 .vigenteDesde(LocalDateTime.of(2026, 1, 1, 0, 0))
