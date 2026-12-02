@@ -71,11 +71,15 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   cobertura y Checkstyle en verde.
 - [x] **HU-09 — GUI del descarte**: modal `<dialog>` con motivo, contador, «Confirmar Descarte»/«Cancelar»,
   errores de la API y toast verde; se abre con `abrirDescarte(conflictoId, alTerminar)`.
+- [x] **Ajuste de HU-04 — nombre y explicación del estado**: la respuesta de
+  `GET /api/v1/patentes/estado/{formulaId}` incluye `nombreFormula` desde Materiales y `explicacionEstado` para
+  los cuatro estados; la GUI presenta ambos sin cambiar el significado del campo `mensaje`.
+  `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 263 pruebas, JaCoCo y Checkstyle en verde;
+  la sintaxis de `app.js`, Compose y la imagen Docker también se verificaron.
 - [x] **HU-08 — ficha de la patente en conflicto (adelantada del Sprint 3)**: `GET /api/v1/patentes/conflictos/{conflictoId}`
   (cualquier rol autenticado) lee la ficha de la base de PS, sin consultar la fuente externa; 400/404/500 con los
   mensajes del PB. La GUI la abre en un modal desde cualquier fila con `#conflicto/{id}` (HU-02, HU-04 y HU-07),
-  con «Cerrar», «Descartar Conflicto» (HU-09) y «Volver a Conflictos» en el 404. Detalle en `docs/HU/HU-08.md`. `mvn clean verify`
-  pasa con 280 pruebas, cobertura y Checkstyle en verde.
+  con «Cerrar», «Descartar Conflicto» (HU-09) y «Volver a Conflictos» en el 404. Detalle en `docs/HU/HU-08.md`.
 
 ## Cómo reanudar en otra sesión
 

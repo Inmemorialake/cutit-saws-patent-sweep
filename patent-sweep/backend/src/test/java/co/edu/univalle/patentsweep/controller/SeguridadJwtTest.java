@@ -68,7 +68,8 @@ class SeguridadJwtTest {
     @DisplayName("200: acepta un JWT válido")
     void deberiaAceptarTokenValido() throws Exception {
         when(estadoFormulaService.consultarEstado("form-001"))
-                .thenReturn(new EstadoFormulaService.EstadoCalculado(EstadoFormula.LIBRE, null));
+                .thenReturn(new EstadoFormulaService.EstadoCalculado(EstadoFormula.LIBRE, null, List.of(), "Aleación",
+                        "La revisión vigente no detecta conflictos de patente activos."));
         String token = jwtProvider.generarToken("servicio", Rol.SERVICIO);
 
         mockMvc.perform(get("/api/v1/patentes/estado/form-001")

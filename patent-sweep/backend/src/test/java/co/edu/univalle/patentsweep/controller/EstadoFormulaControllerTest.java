@@ -52,13 +52,17 @@ class EstadoFormulaControllerTest {
     void deberiaResponder200ConEstadoDeFormula() throws Exception {
         LocalDateTime ahora = LocalDateTime.of(2026, 10, 19, 10, 30, 0);
         when(estadoFormulaService.consultarEstado("form-001"))
-                .thenReturn(new EstadoFormulaService.EstadoCalculado(EstadoFormula.LIBRE, ahora));
+                .thenReturn(new EstadoFormulaService.EstadoCalculado(EstadoFormula.LIBRE, ahora, List.of(),
+                        "Aleación X", "La revisión vigente no detecta conflictos de patente activos."));
 
         mockMvc.perform(solicitud("form-001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.formulaId").value("form-001"))
+                .andExpect(jsonPath("$.nombreFormula").value("Aleación X"))
                 .andExpect(jsonPath("$.estado").value("LIBRE"))
                 .andExpect(jsonPath("$.alertasActivas").isEmpty())
+                .andExpect(jsonPath("$.explicacionEstado")
+                        .value("La revisión vigente no detecta conflictos de patente activos."))
                 .andExpect(jsonPath("$.mensaje").value("Estado de la fórmula consultado correctamente"));
     }
 
@@ -70,11 +74,15 @@ class EstadoFormulaControllerTest {
         Conflicto conflicto = Conflicto.builder().conflictoId(100001L).patente(patente)
                 .fechaDeteccion(deteccion).build();
         when(estadoFormulaService.consultarEstado("form-001")).thenReturn(new EstadoFormulaService.EstadoCalculado(
-                EstadoFormula.CONFLICTO_DETECTADO, deteccion, List.of(conflicto)));
+                EstadoFormula.CONFLICTO_DETECTADO, deteccion, List.of(conflicto), "Aleación X",
+                "Se detectó 1 coincidencia con una patente; revisa la alerta activa antes de continuar."));
 
         mockMvc.perform(solicitud("form-001"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombreFormula").value("Aleación X"))
                 .andExpect(jsonPath("$.estado").value("CONFLICTO_DETECTADO"))
+                .andExpect(jsonPath("$.explicacionEstado")
+                        .value("Se detectó 1 coincidencia con una patente; revisa la alerta activa antes de continuar."))
                 .andExpect(jsonPath("$.alertasActivas[0].conflictoId").value("100001"))
                 .andExpect(jsonPath("$.alertasActivas[0].tituloPatente").value("Aleación para cadenas de corte"))
                 .andExpect(jsonPath("$.alertasActivas[0].fechaDeteccion").exists());
