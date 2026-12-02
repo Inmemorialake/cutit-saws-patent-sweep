@@ -112,8 +112,7 @@ así que el listener cubrirá los tres orígenes.
 ### Pendientes
 
 - [ ] Escribir `NotificacionesClient` y el listener asíncrono (que se ejecute después del commit), y agregar la variable
-      `NOTIFICACIONES_URL`: está prevista en `integration/LEEME.txt` pero aún no existe en `application.yml`
-      ni en `.env.example`.
+      `NOTIFICACIONES_URL` en `application.yml` y `.env.example`, igual que `MATERIALES_URL`.
 - [ ] Acordar con el equipo de Notificaciones:
   - la URL;
   - la autenticación;
