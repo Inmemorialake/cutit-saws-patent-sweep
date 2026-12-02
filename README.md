@@ -84,6 +84,8 @@ Los errores se devuelven en formato **ProblemDetail** con `traceId`.
 
 ### Barrido automático (HU-01)
 
+- El planificador lee la frecuencia de la fila activa de `configuracion` (`frecuencia_valor`, `frecuencia_unidad` y `frecuencia_horas`) en cada ciclo. Para cambiarla, actualice esa fila (o inserte una nueva activa); el nuevo intervalo aplica en la siguiente ejecución sin reiniciar. HU-10 añadirá el endpoint de configuración.
+- El barrido consulta `GET /formulas/aprobadas` en páginas de 50 fórmulas aprobadas, busca patentes candidatas, reutiliza el motor de coincidencias de HU-02 y registra cada resultado con origen `BARRIDO_AUTOMATICO` y usuario `SISTEMA`. Un fallo por fórmula la deja `NO_PROCESADO` y no detiene el barrido.
 - El planificador lee la frecuencia de la fila activa de `configuracion` en cada ciclo. Se cambia con `PUT /api/v1/patentes/configuracion/frecuencia` (HU-06) o desde la GUI, sin reiniciar. El nuevo intervalo rige desde la ejecución que sigue al barrido ya agendado (D-20). Las clasificaciones y el rango de fechas se cambian con HU-10, y también los toma el siguiente barrido.
 - El barrido consulta Materiales/Fórmulas en páginas de 10 fórmulas aprobadas, busca patentes candidatas, reutiliza el motor de coincidencias de HU-02 y registra cada resultado con origen `BARRIDO_AUTOMATICO` y usuario `SISTEMA`. Un fallo por fórmula la deja `NO_PROCESADO` y no detiene el barrido.
 - `@SchedulerLock` con ShedLock evita dos ejecuciones concurrentes aunque haya varias réplicas. Si el proceso se reinicia con un barrido `EN_CURSO`, el recuperador lo marca `FALLIDO` al arrancar.

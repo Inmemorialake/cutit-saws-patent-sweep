@@ -79,6 +79,7 @@ patentsweep:
     retraso-inicial: ${BARRIDO_RETRASO_INICIAL:30s}
   materiales:
     url-base: ${MATERIALES_URL:http://apis-simuladas:8080}
+    api-key: ${MATERIALES_API_KEY:}
     ruta-dictamen: ${MATERIALES_DICTAMEN_PATH:/formulas/{codigo}/dictamen-patente}
   fuente-patentes:
     url-base: ${FUENTE_PATENTES_URL:http://apis-simuladas:8080}

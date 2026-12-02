@@ -32,6 +32,21 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- HU-03: los rechazos HTTP de Materiales al recibir un dictamen conservan el mensaje y `X-Trace-Id` remotos en los
+  logs y en el estado de la evaluación, para identificar la causa del rechazo sin exponerla en respuestas públicas.
+- HU-03: los nombres de campos del dictamen fijan explícitamente el camelCase del contrato de Materiales.
+- Integración con el detalle de Materiales: se mapean `formulaId`, los campos `sku`/`nombre` de los componentes y sus
+  cantidades/unidades para que la búsqueda manual pueda persistir la fórmula recibida.
+- Integración con Materiales: el listado aprobado usa el endpoint real
+  `GET /formulas/aprobadas?pagina={n}&tamanoPagina=50`, en lugar de
+  `GET /formulas?estado=APROBADA&pagina={n}`.
+- Las llamadas a Materiales pueden autenticarse con `X-API-Key`; la clave se configura mediante
+  `MATERIALES_API_KEY` y se propaga desde `.env` al contenedor de la API.
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
 - HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
   barrido automático: `HORAS` de 1 a 720, `DIAS` de 1 a 30 o `SEMANAS` de 1 a 4. Responde 200/400/401/403/500
   con los mensajes del PB.
