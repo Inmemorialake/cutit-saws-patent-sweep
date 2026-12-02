@@ -1,6 +1,6 @@
 # Cómo ejecutar y probar la API Patent Sweep
 
-Backend Patent Sweep, versión `v1.0.0-beta.1` (alcance actual: Sprint 1; ver [`docs/progress.md`](../docs/progress.md)).
+Backend Patent Sweep, versión `v1.0.0-beta.6` (alcance actual: Sprint 2 y HU-08 del Sprint 3; ver [`docs/progress.md`](../docs/progress.md)).
 Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 
 ---
@@ -10,12 +10,15 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Funcionalidad | Qué hace | Endpoint |
 |---|---|---|
 | Iniciar sesión | Valida un usuario existente y devuelve un JWT Bearer | `POST /api/v1/auth/login` |
-| Interfaz web | Login, «Patentes > Búsqueda Manual» y «Patentes > Estado de Barrido» | `http://localhost:8085/` |
+| Interfaz web | Login y menú lateral con «Búsqueda Manual», «Estado de Barrido», «Historial de Patentes», «Gestión de Conflictos» y «Configuración de Barrido» | `http://localhost:8085/` |
 | Buscar conflictos (HU-02) | Ejecuta una búsqueda manual para una fórmula; requiere rol `ADMINISTRADOR` | `POST /api/v1/patentes/busqueda` |
+| Evaluar una fórmula (HU-03) | Recibe la solicitud de Materiales/Fórmulas con un ticket único, responde 202 y envía el dictamen en segundo plano; roles `SERVICIO` o `ADMINISTRADOR` | `POST /api/v1/patentes/evaluar-formula` |
 | Ficha de un conflicto (HU-08) | Muestra la patente en conflicto, el estado y, si aplica, los datos del descarte; en la web se abre al hacer clic en una fila de conflictos | `GET /api/v1/patentes/conflictos/{conflictoId}` |
 | Descartar un conflicto (HU-09) | Marca un conflicto `DETECTADO` como falso positivo, de forma permanente; requiere rol `ADMINISTRADOR` | `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` |
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
-| Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
+| Historial de auditoría (HU-05) | Eventos de revisión de una fórmula, 20 por página y del más reciente al más antiguo; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/historial/{formulaId}?pagina=1` |
+| Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros y orden opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
+| Criterios de búsqueda (HU-10) | Cambia las clasificaciones IPC/CPC y el rango de fechas que usan los siguientes barridos, búsquedas y evaluaciones; requiere rol `ADMINISTRADOR` | `PUT /api/v1/patentes/configuracion/criterios-busqueda` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
 | Operación | Health check público; Prometheus consulta métricas por el puerto interno de management | `GET /actuator/health`; `http://api-patent-sweep:9091/actuator/prometheus` (solo red Docker) |
 | Monitoreo | Tableros de la API y del servidor en Grafana | `http://localhost:3000` |
@@ -24,7 +27,8 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06 y HU-10 a HU-12. El acceso a los
+**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06 (frecuencia del barrido), HU-11
+(consulta de los criterios) y HU-12 (notificaciones). El acceso a los
 endpoints protegidos requiere un JWT obtenido mediante el login.
 
 ---
@@ -178,6 +182,60 @@ Tome un `conflictoId` de `alertasActivas` en el estado de `form-001` (después d
 | Sin token / usuario `SERVICIO` | **401** / **403** |
 
 Después de descartar los dos conflictos de `form-001`, su estado pasa a **`LIBRE`** con `alertasActivas: []`.
+
+### `POST /api/v1/patentes/evaluar-formula`
+
+Lo llama Materiales/Fórmulas con la cuenta `SERVICIO` (también lo acepta `ADMINISTRADOR`). Responde de inmediato y la
+evaluación sigue en segundo plano: registra conflictos e historial (origen `EVALUACION_AUTOMATICA`) y envía el dictamen a
+`POST /formulas/{formulaId}/dictamen-patente` del Materiales simulado. El ticket no se puede repetir.
+
+| Cuerpo | Resultado esperado |
+|---|---|
+| `{"formulaId":"form-004","ticketEvaluacionId":"tck-101"}` (ticket nuevo) | **202** «Evaluación recibida y en proceso» |
+| El mismo ticket otra vez | **409** «La evaluación para este ticket ya fue recibida» |
+| `{"formulaId":"abc","ticketEvaluacionId":"tck-101"}` | **400** «El código de la fórmula es obligatorio y debe tener el formato form-NNN» |
+| `{"formulaId":"form-004","ticketEvaluacionId":"ticket-1"}` | **400** «El ticketEvaluacionId es obligatorio y debe tener el formato tck-NNN» |
+| Sin token | **401** |
+
+### `GET /api/v1/patentes/historial/{formulaId}?pagina={n}`
+
+| Petición | Resultado esperado |
+|---|---|
+| `form-001`, `pagina=1` (después de buscarla) | **200** con `eventos` (`fechaEvento`, `tipoOrigen`, `resultado`, `usuarioResponsable`) |
+| `form-001`, `pagina=999` | **200** con `eventos: []` |
+| `pagina=0` o `formulaId` = `abc` | **400** |
+| `form-999` | **404** «La fórmula consultada no fue encontrada» |
+| Usuario `SERVICIO` | **403** |
+
+### `GET /api/v1/patentes/conflictos`
+
+Parámetros opcionales: `estadoConflicto` (`DETECTADO` o `DESCARTADO`), `formulaId`, `pagina` (desde 1), `ordenarPor`
+(`fechaDeteccion`, `conflictoId` o `version`) y `direccion` (`desc` o `asc`).
+
+| Petición | Resultado esperado |
+|---|---|
+| Sin parámetros | **200** «Listado de conflictos obtenido correctamente», del más reciente al más antiguo |
+| `?formulaId=form-001&estadoConflicto=DETECTADO` | **200** solo con los conflictos vigentes de `form-001` |
+| `?pagina=9999` | **200** con `conflictos: []` y «No se encontraron conflictos con los filtros aplicados» |
+| `?estadoConflicto=ABIERTO` | **400** «El estado de conflicto indicado no es válido» |
+| `?formulaId=form-999` | **404** «La fórmula consultada no fue encontrada» |
+
+### `PUT /api/v1/patentes/configuracion/criterios-busqueda`
+
+Cambia la configuración activa: los siguientes barridos, búsquedas y evaluaciones usan los criterios nuevos. El
+catálogo trae `B27B 17/00`, `B24D 3/00`, `B23D 61/00`, `C22C 38/00`, `C22C 19/07` y `B22F 3/00`.
+
+| Cuerpo | Resultado esperado |
+|---|---|
+| `{"clasificaciones":["B27B 17/00","B24D 3/00"],"rangoFechaRelativo":{"cantidad":5,"unidad":"ANOS"}}` (valores iniciales) | **200** con los criterios, `fechaVigencia` y «Configuración de criterios de búsqueda actualizada correctamente» |
+| `{"clasificaciones":[]}` | **400** «Debe especificarse al menos una clasificación de patente» |
+| 21 clasificaciones | **400** «No se pueden especificar más de 20 clasificaciones» |
+| `["B27B 17/00","b27b 17/00"]` | **400** «Las clasificaciones deben tener máximo 15 caracteres y no pueden repetirse» |
+| `["Z99Z 99/99"]` | **400** «Clasificación de patente no reconocida» |
+| `"rangoFechaRelativo":{"cantidad":0,"unidad":"DIAS"}` | **400** «El rango de fechas no es válido. Indique cantidad y unidad (MESES o ANOS)» |
+| Usuario `SERVICIO` | **403** |
+
+La colección de Postman de [`docs/postman/`](../docs/postman/README.md) automatiza todos estos casos.
 
 Todos los errores vienen en formato ProblemDetail con un `traceId`, que también aparece en el log
 (`docker compose logs api-patent-sweep`).

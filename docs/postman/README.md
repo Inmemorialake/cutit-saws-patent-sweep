@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 33 peticiones con pruebas: salud, login, HU-02, HU-04, HU-05, HU-08, HU-09 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 51 peticiones con pruebas: salud, login, HU-02, HU-03, HU-04, HU-05, HU-07, HU-08, HU-09, HU-10 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
@@ -23,6 +23,14 @@
   conflictos (unicidad por fórmula + patente).
 - **Estado con alertas (form-001)** espera que antes se haya ejecutado la búsqueda de `form-001` o un barrido.
 - Las búsquedas manuales exigen rol `ADMINISTRADOR`; con una cuenta `SERVICIO` responden 403.
+- **HU-03 Evaluación automática** genera un ticket `tck-NNN` aleatorio en cada ejecución. Solo hay 1000 posibles: si
+  sale uno ya usado, la primera petición responde 409 (la prueba lo acepta) y basta con volver a ejecutarla. La
+  evaluación corre en segundo plano y envía el dictamen al Materiales simulado.
+- **HU-07 Gestión de conflictos** acepta cualquier rol autenticado; con la base vacía las consultas responden 200 con
+  la lista vacía.
+- **HU-10 Criterios de búsqueda** cambia la configuración activa del entorno: la petición válida guarda los valores
+  iniciales (`B27B 17/00`, `B24D 3/00` y 5 años), así que también sirve para restaurarlos. Las inválidas no cambian
+  nada. Solo `ADMINISTRADOR`.
 - **HU-09 Descarte de conflictos** es **irreversible**: toma la primera alerta activa de `form-001` y la descarta.
   Los mocks dejan 2 conflictos en `form-001`, así que tras dos ejecuciones «Descartar» responde 409 (la prueba lo
   acepta). No corra esta carpeta contra producción salvo que quiera descartar esos conflictos; para volver a

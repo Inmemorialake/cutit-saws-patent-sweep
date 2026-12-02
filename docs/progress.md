@@ -87,10 +87,30 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       PB en `ListadoConflictosExceptionHandler` y vista **Patentes > Gestión de Conflictos** en `static/`. Pruebas
       de servicio, controlador, mapper e integración (esta última necesita Docker). Documentación en
       `docs/HU/HU-07.md`; decisiones D-15, D-16 y D-17.
+- [x] **Sprint 2 — HU-10: criterios de búsqueda** (rama `dtaborda`, #57): `PUT /api/v1/patentes/configuracion/criterios-busqueda`
+  (solo `ADMINISTRADOR`) guarda una nueva configuración activa con 1 a 20 clasificaciones IPC/CPC únicas,
+  normalizadas, de hasta 15 caracteres y presentes en el catálogo `clasificacion_patente`, y un rango de fecha
+  relativo opcional (`MESES`/`ANOS`). Conserva la frecuencia vigente, deja auditoría en el log con `traceId` y
+  responde 200/400/401/403/500 con los mensajes del PB. Barrido (HU-01), búsqueda (HU-02) y evaluación (HU-03)
+  leen `criteriosVigentes()` en cada ejecución. Vista **Configuración de Barrido > Criterios de búsqueda** con
+  chips y toast. Detalle en `docs/HU/HU-10.md`.
 - [x] **Reparación de la GUI tras la fusión de HU-10 (#57)**: `index.html` vuelve a tener las vistas de HU-02, HU-04,
   HU-05, HU-07 y HU-10, los modales de HU-08 y HU-09 una sola vez y fuera de `<main>`, y `irA` recorre todas las
   vistas sin fallar si alguna falta. Verificado con Chrome headless: login, menú, Configuración, Gestión de
   Conflictos, ficha, descarte, toast, 404 y «Volver a Conflictos», sin errores de JavaScript.
+
+- [x] **Cierre del Sprint 2 (`v1.0.0-beta.6`)**: PR #59 a `main` y despliegue del 2026-12-02. `mvn clean verify`
+  pasa con 364 pruebas (con Docker), JaCoCo y Checkstyle en verde. Se completan `docs/HU/HU-03.md` y `HU-05.md`,
+  la colección de Postman (51 peticiones: se suman HU-03, HU-07 y HU-10), `GUIA_EJECUCION.md`, `README.md`,
+  `AGENTS.md` y el `CHANGELOG.md` de la versión.
+
+## Sprint 3 (pendiente)
+
+- [x] HU-08 — ficha del conflicto (adelantada; ver arriba).
+- [ ] HU-06 — cambiar la frecuencia del barrido desde la API/GUI (hoy se edita la fila activa de `configuracion`).
+- [ ] HU-11 — consultar los criterios de búsqueda vigentes (`ConfiguracionService.criteriosVigentes()` ya existe).
+- [ ] HU-12 — notificación automática ante un conflicto (`ConflictoDetectadoEvent` ya se publica; faltan los
+      listeners; `Notificacion` y su repositorio ya existen).
 
 ## Cómo reanudar en otra sesión
 
