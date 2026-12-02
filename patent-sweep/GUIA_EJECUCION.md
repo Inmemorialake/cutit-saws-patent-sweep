@@ -12,6 +12,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Iniciar sesión | Valida un usuario existente y devuelve un JWT Bearer | `POST /api/v1/auth/login` |
 | Interfaz web | Login, «Patentes > Búsqueda Manual» y «Patentes > Estado de Barrido» | `http://localhost:8085/` |
 | Buscar conflictos (HU-02) | Ejecuta una búsqueda manual para una fórmula; requiere rol `ADMINISTRADOR` | `POST /api/v1/patentes/busqueda` |
+| Ficha de un conflicto (HU-08) | Muestra la patente en conflicto, el estado y, si aplica, los datos del descarte; en la web se abre al hacer clic en una fila de conflictos | `GET /api/v1/patentes/conflictos/{conflictoId}` |
 | Descartar un conflicto (HU-09) | Marca un conflicto `DETECTADO` como falso positivo, de forma permanente; requiere rol `ADMINISTRADOR` | `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` |
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
@@ -22,7 +23,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06 a HU-08 y HU-10 a HU-12. La GUI del descarte (HU-09) espera la ficha del conflicto de HU-08. El acceso a los
+**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06, HU-07 y HU-10 a HU-12. El acceso a los
 endpoints protegidos requiere un JWT obtenido mediante el login.
 
 ---
@@ -148,6 +149,17 @@ con conflicto y 1 sin conflicto. `MocksDelRepositorioIntegracionTest` lo comprue
 | `form-001` (después de buscarla) | **200** `CONFLICTO_DETECTADO` con `alertasActivas` |
 | `form-004` (después de buscarla) | **200** `LIBRE` con `alertasActivas: []` |
 | `abc` | **400** «El identificador de la fórmula no es válido» |
+
+### `GET /api/v1/patentes/conflictos/{conflictoId}`
+
+| `conflictoId` | Resultado esperado |
+|---|---|
+| Uno de `alertasActivas` de `form-001` | **200** con la ficha de la patente; datos del descarte en `null` mientras esté `DETECTADO` |
+| `12345` | **400** «El identificador del conflicto no es válido» |
+| `999999` | **404** «El conflicto consultado no fue encontrado» |
+
+En la web, la ficha se abre al hacer clic en una fila de los resultados de la búsqueda manual o de las alertas
+activas. Con rol `ADMINISTRADOR` y el conflicto `DETECTADO` aparece el botón «Descartar Conflicto».
 
 ### `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte`
 

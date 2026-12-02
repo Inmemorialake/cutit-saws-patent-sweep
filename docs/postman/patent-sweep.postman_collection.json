@@ -856,6 +856,149 @@
       ]
     },
     {
+      "name": "HU-08 Ficha del conflicto",
+      "description": "GET /api/v1/patentes/conflictos/{conflictoId} — cualquier rol autenticado. Lee la ficha de la base de Patent Sweep, sin consultar la fuente externa.",
+      "item": [
+        {
+          "name": "Tomar un conflicto de form-001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const alertas = pm.response.json().alertasActivas || [];",
+                  "if (alertas.length > 0) pm.collectionVariables.set(\"conflictoId\", alertas[0].conflictoId);",
+                  "pm.test(\"Hay un conflictoId para consultar\", () => pm.expect(pm.collectionVariables.get(\"conflictoId\")).to.match(/^\\d{6}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/estado/form-001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "estado",
+                "form-001"
+              ]
+            },
+            "description": "Toma la primera alerta activa de form-001. Requiere haber ejecutado antes la búsqueda de form-001 o un barrido."
+          }
+        },
+        {
+          "name": "Ficha del conflicto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.conflictoId).to.eql(pm.collectionVariables.get(\"conflictoId\")); pm.expect(j.formulaId).to.eql(\"form-001\"); pm.expect(j.patenteId).to.match(/^PAT-\\d{6}$/); pm.expect(j.tituloPatente.length).to.be.at.most(60); pm.expect(j.estadoPatente).to.be.oneOf([\"CONCEDIDA\", \"EN_TRAMITE\", \"EXPIRADA\"]); pm.expect(j.reivindicaciones).to.be.an(\"array\"); pm.expect(j.mensaje).to.eql(\"Detalle de la patente obtenido correctamente\"); });",
+                  "pm.test(\"Fechas en el formato del PB\", () => { pm.expect(j.fechaDeteccion).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/); if (j.fechaSolicitud) pm.expect(j.fechaSolicitud).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4}$/); });",
+                  "pm.test(\"Datos del descarte solo si está DESCARTADO\", () => { if (j.estadoConflicto === \"DETECTADO\") { pm.expect(j.motivoDescarte).to.eql(null); pm.expect(j.usuarioDescarte).to.eql(null); pm.expect(j.fechaDescarte).to.eql(null); } else { pm.expect(j.motivoDescarte).to.be.a(\"string\"); } });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos/{{conflictoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos",
+                "{{conflictoId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Identificador inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El identificador del conflicto no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos/12345",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos",
+                "12345"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Conflicto inexistente (999999) → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El conflicto consultado no fue encontrado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos",
+                "999999"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
       "name": "HU-09 Descarte de conflictos",
       "description": "PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte — solo rol ADMINISTRADOR. El descarte es PERMANENTE: cada ejecución consume un conflicto DETECTADO de form-001 (hay 2 en los mocks). Cuando ya no quedan, «Descartar» responde 409; no corra esta carpeta en producción salvo que quiera descartar esos conflictos.",
       "item": [
