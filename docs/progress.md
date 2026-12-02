@@ -69,7 +69,10 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   Bloqueo de fila para descartes simultáneos (200 + 409), rollback ante fallo de la base y mensajes del PB para
   400/404/409/500. Sin migración. Detalle en `docs/HU/HU-09.md`. `mvn clean verify` pasa con 263 pruebas,
   cobertura y Checkstyle en verde.
-- [ ] **HU-09 — GUI del descarte**: modal, toast y ficha actualizada; espera la ficha de HU-08.
+- [x] **HU-09 — GUI del descarte**: modal `<dialog>` con motivo, contador, «Confirmar Descarte»/«Cancelar»,
+  errores de la API y toast verde; se abre con `abrirDescarte(conflictoId, alTerminar)`.
+- [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
+  `abrirDescarte` y repintar la ficha en `alTerminar`.
 
 ## Cómo reanudar en otra sesión
 

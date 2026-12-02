@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 17 peticiones con pruebas: salud, login, HU-02, HU-04 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 29 peticiones con pruebas: salud, login, HU-02, HU-04, HU-05, HU-09 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
@@ -23,3 +23,7 @@
   conflictos (unicidad por fórmula + patente).
 - **Estado con alertas (form-001)** espera que antes se haya ejecutado la búsqueda de `form-001` o un barrido.
 - Las búsquedas manuales exigen rol `ADMINISTRADOR`; con una cuenta `SERVICIO` responden 403.
+- **HU-09 Descarte de conflictos** es **irreversible**: toma la primera alerta activa de `form-001` y la descarta.
+  Los mocks dejan 2 conflictos en `form-001`, así que tras dos ejecuciones «Descartar» responde 409 (la prueba lo
+  acepta). No corra esta carpeta contra producción salvo que quiera descartar esos conflictos; para volver a
+  empezar en local, recree la base con `docker compose down -v`.
