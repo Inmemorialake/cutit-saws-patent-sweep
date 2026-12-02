@@ -235,6 +235,9 @@
     document
       .querySelectorAll(".nav-btn")
       .forEach((b) => b.classList.toggle("activo", b.dataset.vista === vista));
+    // Ruta de navegación: «Patentes > <opción elegida en el menú lateral>».
+    const opcion = document.querySelector(`.nav-btn[data-vista="${vista}"]`);
+    $("miga-actual").textContent = opcion ? opcion.textContent.trim() : "";
     const entrada = {
       busqueda: "busqueda-formula",
       historial: "historial-formula",

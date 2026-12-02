@@ -9,6 +9,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cambiado
+
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
+
 ### Añadido
 
 - HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
