@@ -7,6 +7,7 @@ import co.edu.univalle.patentsweep.controller.dto.ConflictoResumenDTO;
 import co.edu.univalle.patentsweep.controller.dto.ListadoConflictosResponseDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
@@ -50,11 +51,13 @@ public class ConflictoMapper {
     }
 
     /** Fila del listado consolidado (HU-07): incluye la fórmula y el código de la patente. */
-    public ConflictoListadoDTO aFilaDeListado(Conflicto conflicto) {
+    public ConflictoListadoDTO aFilaDeListado(Conflicto conflicto, Map<String, String> ultimasVersiones) {
+        String version = conflicto.getVersionFormula();
         return new ConflictoListadoDTO(
                 String.format("%06d", conflicto.getConflictoId()),
                 conflicto.getFormulaId(),
-                conflicto.getVersionFormula(),
+                version,
+                version != null && version.equals(ultimasVersiones.get(conflicto.getFormulaId())),
                 conflicto.getPatente().getCodigoPatente(),
                 cortarTitulo(conflicto.getPatente().getTitulo()),
                 conflicto.getEstado(),
@@ -62,8 +65,11 @@ public class ConflictoMapper {
     }
 
     /** Una página vacía (filtros sin resultados o página fuera de rango) lleva el mensaje del PB, no un error. */
-    public ListadoConflictosResponseDTO aRespuestaDeListado(Page<Conflicto> resultado, int pagina) {
-        List<ConflictoListadoDTO> filas = resultado.getContent().stream().map(this::aFilaDeListado).toList();
+    public ListadoConflictosResponseDTO aRespuestaDeListado(Page<Conflicto> resultado, int pagina,
+                                                            Map<String, String> ultimasVersiones) {
+        List<ConflictoListadoDTO> filas = resultado.getContent().stream()
+                .map(conflicto -> aFilaDeListado(conflicto, ultimasVersiones))
+                .toList();
         return new ListadoConflictosResponseDTO(pagina, resultado.getTotalPages(), resultado.getTotalElements(),
                 filas, filas.isEmpty() ? MENSAJE_LISTADO_VACIO : MENSAJE_LISTADO);
     }

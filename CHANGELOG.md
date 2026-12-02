@@ -11,6 +11,9 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
 - GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
   ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
 
