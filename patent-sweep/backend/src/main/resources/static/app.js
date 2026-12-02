@@ -280,7 +280,9 @@
     document
         .querySelectorAll(".nav-btn")
         .forEach((b) => b.classList.toggle("activo", b.dataset.vista === vista));
-
+    // Ruta de navegación: «Patentes > <opción elegida en el menú lateral>».
+    const opcion = document.querySelector(`.nav-btn[data-vista="${vista}"]`);
+    $("miga-actual").textContent = opcion ? opcion.textContent.trim() : "";
     if (vista === "conflictos") return abrirConflictos();
     if (vista === "busqueda") $("busqueda-formula").focus();
     else if (vista === "historial") $("historial-formula").focus();
@@ -698,6 +700,8 @@
   /* ---------- HU-07: Gestión de conflictos ---------- */
   const MSG_FILTRO_FORMULA = "El identificador de la fórmula no es válido";
   let filtrosConflictos = {}; // filtros aplicados: la paginación los conserva
+  const ORDEN_INICIAL = { ordenarPor: "fechaDeteccion", direccion: "desc" };
+  let ordenConflictos = { ...ORDEN_INICIAL }; // columna y sentido; se cambia desde las cabeceras
 
   /* El filtro de fórmula es opcional: vacío es válido ("" ), un valor con formato incorrecto devuelve null. */
   function validarFiltroFormula(input, errorEl) {
@@ -714,6 +718,7 @@
     $("form-conflictos").reset();
     $("conflictos-error-campo").hidden = true;
     $("conflictos-filtro-formula").setAttribute("aria-invalid", "false");
+    ordenConflictos = { ...ORDEN_INICIAL };
     cargarConflictos(1, {});
   }
 
@@ -725,6 +730,14 @@
     if (filtros.estadoConflicto)
       params.set("estadoConflicto", filtros.estadoConflicto);
     if (filtros.formulaId) params.set("formulaId", filtros.formulaId);
+    const { ordenarPor, direccion } = ordenConflictos;
+    if (
+      ordenarPor !== ORDEN_INICIAL.ordenarPor ||
+      direccion !== ORDEN_INICIAL.direccion
+    ) {
+      params.set("ordenarPor", ordenarPor);
+      params.set("direccion", direccion);
+    }
     if (pagina > 1 || params.size > 0) params.set("pagina", String(pagina));
     const consulta = params.toString();
 
@@ -752,6 +765,34 @@
   function limpiarFiltrosConflictos() {
     abrirConflictos();
     $("conflictos-filtro-estado").focus();
+  }
+
+  /* Cabecera de la tabla; si la columna ordena, es un botón que alterna descendente y ascendente. */
+  function cabecera(titulo, campo) {
+    if (!campo) return el("th", { scope: "col" }, titulo);
+    const activa = ordenConflictos.ordenarPor === campo;
+    const ascendente = activa && ordenConflictos.direccion === "asc";
+    const boton = el(
+      "button",
+      { type: "button", class: "th-orden", title: "Ordenar por " + titulo },
+      titulo + (activa ? (ascendente ? " ▲" : " ▼") : " ↕"),
+    );
+    boton.addEventListener("click", () => {
+      const descendenteActiva = activa && ordenConflictos.direccion === "desc";
+      ordenConflictos = {
+        ordenarPor: campo,
+        direccion: descendenteActiva ? "asc" : "desc",
+      };
+      cargarConflictos(1, filtrosConflictos);
+    });
+    return el(
+      "th",
+      {
+        scope: "col",
+        "aria-sort": activa ? (ascendente ? "ascending" : "descending") : null,
+      },
+      boton,
+    );
   }
 
   /* Criterio 3.5: tabla Conflicto, Fórmula, Versión, Patente, Estado y Fecha; cada fila lleva al detalle (HU-08). */
@@ -782,13 +823,14 @@
         `${r.totalConflictos} conflicto(s) · página ${r.pagina} de ${r.totalPaginas}`,
       ),
     );
+    // [título, columna de orden]; sin columna, la cabecera no ordena.
     const cols = [
-      "Conflicto",
-      "Fórmula",
-      "Versión",
-      "Patente",
-      "Estado",
-      "Fecha de detección",
+      ["Conflicto", "conflictoId"],
+      ["Fórmula"],
+      ["Versión", "version"],
+      ["Patente"],
+      ["Estado"],
+      ["Fecha de detección", "fechaDeteccion"],
     ];
     const filas = lista.map((c) => {
       const [texto, clase] = ESTADOS_CONFLICTO[c.estadoConflicto] || [
@@ -800,7 +842,14 @@
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
         el("td", {}, c.formulaId),
-        el("td", {}, c.versionFormula || "—"),
+        el(
+          "td",
+          {},
+          insignia(c.versionFormula || "—", c.esUltimaVersion ? "ok" : "gris"),
+          c.esUltimaVersion
+            ? el("span", { class: "nota-version" }, " (última revisión)")
+            : "",
+        ),
         el(
           "td",
           { class: "ancho" },
@@ -826,7 +875,7 @@
           el(
             "thead",
             {},
-            el("tr", {}, ...cols.map((c) => el("th", { scope: "col" }, c))),
+            el("tr", {}, ...cols.map(([titulo, campo]) => cabecera(titulo, campo))),
           ),
           el("tbody", {}, ...filas),
         ),

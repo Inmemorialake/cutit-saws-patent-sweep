@@ -123,6 +123,24 @@ class ListadoConflictosIntegracionTest extends IntegracionBase {
         mockMvc.perform(get(RUTA_LISTADO)).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("200: ordena por conflictoId ascendente y por versión, con la última revisada marcada")
+    void deberiaOrdenarPorColumna() throws Exception {
+        jdbc.update("UPDATE conflicto SET version_formula = '10' WHERE formula_id = 'form-001' AND patente_id = "
+                + "(SELECT patente_id FROM patente WHERE codigo_patente = 'PAT-100002')");
+
+        listar("?ordenarPor=conflictoId&direccion=asc").andExpect(status().isOk())
+                .andExpect(jsonPath("$.conflictos[0].formulaId").value("form-001"));
+        listar("?ordenarPor=version&direccion=desc").andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalConflictos").value(4))
+                .andExpect(jsonPath("$.conflictos[0].versionFormula").value("10"))
+                .andExpect(jsonPath("$.conflictos[0].esUltimaVersion").value(false))
+                .andExpect(jsonPath("$.conflictos[1].versionFormula").value("1"))
+                .andExpect(jsonPath("$.conflictos[1].esUltimaVersion").value(true));
+        listar("?ordenarPor=version&direccion=asc").andExpect(status().isOk())
+                .andExpect(jsonPath("$.conflictos[3].versionFormula").value("10"));
+    }
+
     private ResultActions listar(String consulta) throws Exception {
         return mockMvc.perform(get(RUTA_LISTADO + consulta)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenAdministrador()));
