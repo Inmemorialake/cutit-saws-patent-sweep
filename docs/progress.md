@@ -1,4 +1,4 @@
-# Progreso del Sprint 1
+# Progreso de los sprints
 
 Fuente de verdad para saber qué está implementado. Antes de continuar, leer `AGENTS.md`, este archivo y
 `git status --short --branch`. Ramas de trabajo: `jmarin` / `dtaborda` / `vyuan`.
@@ -46,6 +46,15 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       fórmula no tiene alertas activas». HU-01 (criterio 1.1): el barrido omitido queda en la tabla `barrido`
       con estado `OMITIDO` (sin migración: la columna es `VARCHAR`). Se agrega `docs/HU/HU-04.md` y ADR-012 pasa a
       «Aceptada».
+- [x] **Sprint 2 — HU-03: evaluación automática de patente**: recibe solicitudes con ticket único, responde 202 y
+  procesa la evaluación en segundo plano; consulta Materiales y la fuente de patentes, registra conflictos e
+  historial, y envía el dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo sigue el contrato confirmado
+  por Materiales: `ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo` (el `formulaId` se envía en la ruta). Ante timeout/5xx del dictamen reintenta hasta 3 veces, con 5 s
+  entre intentos; los 4xx no se reintentan. Estados terminales: `COMPLETADA`, `FALLIDA` o `PENDIENTE_DE_ENVIO`;
+  los fallos durante la evaluación no envían dictamen y quedan en el historial como `FALLO_TECNICO`.
+  `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 197 pruebas, JaCoCo (umbrales de `service` y
+  `exception`) y Checkstyle en verde; incluye la integración PostgreSQL/Testcontainers + WireMock.
 
 ## Cómo reanudar en otra sesión
 
