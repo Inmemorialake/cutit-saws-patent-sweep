@@ -9,7 +9,7 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-### Cambiado
+### Añadido
 
 - HU-03: los rechazos HTTP de Materiales al recibir un dictamen conservan el mensaje y `X-Trace-Id` remotos en los
   logs y en el estado de la evaluación, para identificar la causa del rechazo sin exponerla en respuestas públicas.
@@ -26,9 +26,39 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   (`esUltimaVersion`).
 - GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
   ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
+- HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
+  barrido automático: `HORAS` de 1 a 720, `DIAS` de 1 a 30 o `SEMANAS` de 1 a 4. Responde 200/400/401/403/500
+  con los mensajes del PB.
+  - Guarda una nueva configuración activa que conserva las clasificaciones y el rango de HU-10.
+  - Registra quién hizo el cambio, la fecha, el valor anterior y el nuevo.
+  - El planificador la usa desde la ejecución que sigue al barrido ya agendado (D-20).
+- HU-06: bloque «Frecuencia» en Configuración de Barrido de la GUI, con validación en el navegador y toasts.
+- Pruebas `FrecuenciaBarridoServiceTest`, `FrecuenciaControllerTest` y `FrecuenciaBarridoIntegracionTest`, y
+  carpeta HU-06 en la colección de Postman.
+
+---
+
+## [1.0.0-beta.6] — 2026-12-02 · Sprint 2
+
+Cierra el Sprint 2 (HU-03, HU-05, HU-07, HU-09 y HU-10) e incluye HU-08, adelantada del Sprint 3. Desplegada en
+producción con el PR #59.
 
 ### Añadido
 
+- HU-03 completada: recepción asíncrona con ticket único, evaluación de fórmula, registro de conflictos e
+  historial, y envío del dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo usa el contrato confirmado
+  por Materiales (`ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
+- HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
+  mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
+- HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
+  calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
+- HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
+  fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
+  `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
+  Materiales/Fórmulas (5 s sin reintentos) y responde 200/400/401/403/404/500/503 con los mensajes del PB;
+  una fórmula sin eventos o una página fuera de rango devuelve 200 con `eventos: []`. Solo `ADMINISTRADOR`.
+  La GUI incorpora **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente.
 - HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
   `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
   rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
@@ -47,28 +77,25 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI abre el modal
   de descarte desde la ficha de HU-08, muestra un toast verde y recarga la ficha con el estado `DESCARTADO`.
   Postman, README y la guía de ejecución incluyen los casos del descarte.
-- HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
-  fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
-  `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
-  Materiales/Fórmulas (5 s sin reintentos) y responde 200/400/401/403/404/500/503 con los mensajes del PB;
-  una fórmula sin eventos o una página fuera de rango devuelve 200 con `eventos: []`. Solo `ADMINISTRADOR`.
-  La GUI incorpora **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente.
-- HU-03 completada: recepción asíncrona con ticket único, evaluación de fórmula, registro de conflictos e
-  historial, y envío del dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo usa el contrato confirmado
-  por Materiales (`ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
-  `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
-- HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
-  mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
-- HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
-  calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
 - HU-10: `PUT /api/v1/patentes/configuracion/criterios-busqueda` permite al `ADMINISTRADOR` configurar y
-    actualizar las clasificaciones IPC/CPC (1 a 20 códigos únicos, normalizados y de hasta 15 caracteres) y el
-    rango de fecha relativo opcional (`cantidad` positiva y unidad `MESES` o `ANOS`) para futuros barridos,
-    búsquedas y evaluaciones, devolviendo los criterios vigentes, `fechaVigencia` y mensaje de confirmación
-    (200/400/401/403/500 con `ProblemDetail` y `traceId`). Incluye documentación OpenAPI/Swagger en
-    `ConfiguracionController`, vista **Configuración de Barrido > Criterios de búsqueda** en la GUI (`index.html`,
-    `estilos.css`, `app.js`) con gestión de chips, validación y notificaciones toast, además de la integración
-    con los avances de `develop` y pruebas (`MaterialesClientTest`).
+  actualizar las clasificaciones IPC/CPC (1 a 20 códigos únicos, normalizados y de hasta 15 caracteres) y el
+  rango de fecha relativo opcional (`cantidad` positiva y unidad `MESES` o `ANOS`) para futuros barridos,
+  búsquedas y evaluaciones, devolviendo los criterios vigentes, `fechaVigencia` y mensaje de confirmación
+  (200/400/401/403/500 con `ProblemDetail` y `traceId`). Incluye documentación OpenAPI/Swagger en
+  `ConfiguracionController`, vista **Configuración de Barrido > Criterios de búsqueda** en la GUI (`index.html`,
+  `estilos.css`, `app.js`) con gestión de chips, validación y notificaciones toast, además de la integración
+  con los avances de `develop` y pruebas (`MaterialesClientTest`).
+- Documentación del cierre: `docs/HU/HU-03.md` y `HU-05.md`; la colección de Postman pasa a 51 peticiones con las
+  carpetas de HU-03, HU-07 y HU-10; `GUIA_EJECUCION.md`, `README.md`, `AGENTS.md` y `docs/progress.md` describen el
+  estado del Sprint 2 y lo pendiente del Sprint 3 (HU-06, HU-11 y HU-12).
+
+### Cambiado
+
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
 
 ### Corregido
 
@@ -325,7 +352,8 @@ conservan; el código Java se recupera desde `5d13af5`.
 
 ---
 
-[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.5...HEAD
+[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.6...HEAD
+[1.0.0-beta.6]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.2...v1.0.0-beta.3

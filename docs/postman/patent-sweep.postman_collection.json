@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "45ac1049-67f8-41f7-a465-9a24cb9c9566",
-    "name": "Patent Sweep API — Sprint 1",
-    "description": "Pruebas de la API de Patent Sweep (HU-00, HU-01, HU-02, HU-04).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
+    "name": "Patent Sweep API — Sprint 3",
+    "description": "Pruebas de la API de Patent Sweep (HU-00 a HU-10).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -23,6 +23,10 @@
     },
     {
       "key": "conflictoId",
+      "value": ""
+    },
+    {
+      "key": "ticketEvaluacionId",
       "value": ""
     }
   ],
@@ -476,6 +480,211 @@
       ]
     },
     {
+      "name": "HU-03 Evaluación automática",
+      "description": "POST /api/v1/patentes/evaluar-formula — roles SERVICIO o ADMINISTRADOR. Responde 202 y evalúa en segundo plano; el dictamen se envía a Materiales/Fórmulas (simulado con WireMock). El ticket (tck-NNN) es único: un ticket repetido responde 409.",
+      "item": [
+        {
+          "name": "Solicitar evaluación (form-004) → 202",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set(\"ticketEvaluacionId\", \"tck-\" + String(n).padStart(3, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 409) {",
+                  "    pm.test(\"Ticket ya usado: vuelva a ejecutar para generar otro\", () => pm.expect(pm.response.json().detail).to.eql(\"La evaluación para este ticket ya fue recibida\"));",
+                  "} else {",
+                  "    pm.test(\"Responde 202\", () => pm.response.to.have.status(202));",
+                  "    const j = pm.response.json();",
+                  "    pm.test(\"Contrato del PB\", () => { pm.expect(j.formulaId).to.eql(\"form-004\"); pm.expect(j.ticketEvaluacionId).to.eql(pm.collectionVariables.get(\"ticketEvaluacionId\")); pm.expect(j.mensaje).to.eql(\"Evaluación recibida y en proceso\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/evaluar-formula",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "evaluar-formula"
+              ]
+            },
+            "description": "Genera un ticket aleatorio tck-NNN y lo guarda en `ticketEvaluacionId`. Como solo hay 1000 tickets posibles, si ya se usó responde 409: vuelva a ejecutarla.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formulaId\": \"form-004\",\n  \"ticketEvaluacionId\": \"{{ticketEvaluacionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repetir el mismo ticket → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La evaluación para este ticket ya fue recibida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/evaluar-formula",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "evaluar-formula"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formulaId\": \"form-004\",\n  \"ticketEvaluacionId\": \"{{ticketEvaluacionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fórmula con formato inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El código de la fórmula es obligatorio y debe tener el formato form-NNN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/evaluar-formula",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "evaluar-formula"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formulaId\": \"abc\",\n  \"ticketEvaluacionId\": \"tck-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ticket con formato inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El ticketEvaluacionId es obligatorio y debe tener el formato tck-NNN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/evaluar-formula",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "evaluar-formula"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formulaId\": \"form-004\",\n  \"ticketEvaluacionId\": \"ticket-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "HU-04 Estado de barrido",
       "description": "GET /api/v1/patentes/estado/{formulaId} — cualquier rol autenticado.",
       "item": [
@@ -847,6 +1056,668 @@
                 {
                   "key": "pagina",
                   "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-06 Frecuencia del barrido",
+      "description": "PUT /api/v1/patentes/configuracion/frecuencia — solo ADMINISTRADOR. Cambia cada cuánto corre el barrido automático (HORAS 1–720, DIAS 1–30, SEMANAS 1–4). La última petición vuelve a dejar la frecuencia inicial (1 DIAS), así que se puede correr en cualquier entorno; las inválidas no cambian nada.",
+      "item": [
+        {
+          "name": "Guardar 12 HORAS → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.valorFrecuencia).to.eql(12); pm.expect(j.unidadTiempo).to.eql(\"HORAS\"); pm.expect(j.mensaje).to.eql(\"Frecuencia de barrido actualizada correctamente\"); });",
+                  "pm.test(\"fechaActualizacion en el formato del PB\", () => pm.expect(j.fechaActualizacion).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12,\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin frecuencia → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia es obligatoria\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Frecuencia decimal → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia debe ser un número entero positivo\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12.5,\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin unidad → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La unidad de tiempo es obligatoria\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unidad no reconocida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La unidad de tiempo debe ser HORAS, DIAS o SEMANAS\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12,\n  \"unidadTiempo\": \"MINUTOS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fuera de rango (31 DIAS) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia ingresada no es válida. Debe estar entre 1 hora y 30 días\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 31,\n  \"unidadTiempo\": \"DIAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Restaurar la frecuencia inicial (1 DIAS) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.valorFrecuencia).to.eql(1); pm.expect(j.unidadTiempo).to.eql(\"DIAS\"); pm.expect(j.mensaje).to.eql(\"Frecuencia de barrido actualizada correctamente\"); });",
+                  "pm.test(\"fechaActualizacion en el formato del PB\", () => pm.expect(j.fechaActualizacion).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 1,\n  \"unidadTiempo\": \"DIAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-07 Gestión de conflictos",
+      "description": "GET /api/v1/patentes/conflictos — cualquier rol autenticado. Páginas de 20, del más reciente al más antiguo, con los filtros opcionales estadoConflicto y formulaId y el orden ordenarPor/direccion.",
+      "item": [
+        {
+          "name": "Listado sin filtros (página 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.pagina).to.eql(1); pm.expect(j.conflictos).to.be.an(\"array\"); pm.expect(j.conflictos.length).to.be.at.most(20); pm.expect(j.mensaje).to.be.oneOf([\"Listado de conflictos obtenido correctamente\", \"No se encontraron conflictos con los filtros aplicados\"]); });",
+                  "pm.test(\"Del más reciente al más antiguo\", () => { const f = j.conflictos.map(c => { const [d, h] = c.fechaDeteccion.split(\" \"); const [dd, mm, aa] = d.split(\"/\"); return `${aa}${mm}${dd}${h}`; }); pm.expect(f).to.eql([...f].sort().reverse()); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Filtro por fórmula y estado (form-001, DETECTADO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.pagina).to.eql(1); pm.expect(j.conflictos).to.be.an(\"array\"); pm.expect(j.conflictos.length).to.be.at.most(20); pm.expect(j.mensaje).to.be.oneOf([\"Listado de conflictos obtenido correctamente\", \"No se encontraron conflictos con los filtros aplicados\"]); });",
+                  "pm.test(\"Todos cumplen los filtros\", () => j.conflictos.forEach(c => { pm.expect(c.formulaId).to.eql(\"form-001\"); pm.expect(c.estadoConflicto).to.eql(\"DETECTADO\"); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?formulaId=form-001&estadoConflicto=DETECTADO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "formulaId",
+                  "value": "form-001"
+                },
+                {
+                  "key": "estadoConflicto",
+                  "value": "DETECTADO"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Orden por conflicto ascendente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().conflictos.map(c => c.conflictoId);",
+                  "pm.test(\"Ordenado por conflictoId ascendente\", () => pm.expect(ids).to.eql([...ids].sort()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?ordenarPor=conflictoId&direccion=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "ordenarPor",
+                  "value": "conflictoId"
+                },
+                {
+                  "key": "direccion",
+                  "value": "asc"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Página fuera de rango → 200 vacía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Lista vacía y mensaje del PB\", () => { pm.expect(j.conflictos).to.eql([]); pm.expect(j.mensaje).to.eql(\"No se encontraron conflictos con los filtros aplicados\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?pagina=9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "9999"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Estado inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El estado de conflicto indicado no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?estadoConflicto=ABIERTO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "estadoConflicto",
+                  "value": "ABIERTO"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Fórmula con formato inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El identificador de la fórmula no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?formulaId=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "formulaId",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Página inválida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El número de página no es válido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?pagina=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Fórmula inexistente (form-999) → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La fórmula consultada no fue encontrada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/conflictos?formulaId=form-999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "conflictos"
+              ],
+              "query": [
+                {
+                  "key": "formulaId",
+                  "value": "form-999"
                 }
               ]
             },
@@ -1321,6 +2192,296 @@
             "body": {
               "mode": "raw",
               "raw": "{\"motivoDescarte\": \"La patente protege una aleación con titanio, que la fórmula no usa.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-10 Criterios de búsqueda",
+      "description": "PUT /api/v1/patentes/configuracion/criterios-busqueda — solo ADMINISTRADOR. Cambia los criterios que usan los siguientes barridos, búsquedas y evaluaciones. La petición válida vuelve a dejar los valores iniciales (B27B 17/00, B24D 3/00 y 5 años), así que se puede correr en cualquier entorno; las inválidas no cambian nada.",
+      "item": [
+        {
+          "name": "Guardar los criterios iniciales → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.clasificaciones).to.eql([\"B27B 17/00\", \"B24D 3/00\"]); pm.expect(j.rangoFechaRelativo).to.eql({ cantidad: 5, unidad: \"ANOS\" }); pm.expect(j.mensaje).to.eql(\"Configuración de criterios de búsqueda actualizada correctamente\"); });",
+                  "pm.test(\"fechaVigencia en el formato del PB\", () => pm.expect(j.fechaVigencia).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": [\n    \"B27B 17/00\",\n    \"B24D 3/00\"\n  ],\n  \"rangoFechaRelativo\": {\n    \"cantidad\": 5,\n    \"unidad\": \"ANOS\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin clasificaciones → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"Debe especificarse al menos una clasificación de patente\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Más de 20 clasificaciones → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"No se pueden especificar más de 20 clasificaciones\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": [\n    \"A01B 1/00\",\n    \"A01B 2/00\",\n    \"A01B 3/00\",\n    \"A01B 4/00\",\n    \"A01B 5/00\",\n    \"A01B 6/00\",\n    \"A01B 7/00\",\n    \"A01B 8/00\",\n    \"A01B 9/00\",\n    \"A01B 10/00\",\n    \"A01B 11/00\",\n    \"A01B 12/00\",\n    \"A01B 13/00\",\n    \"A01B 14/00\",\n    \"A01B 15/00\",\n    \"A01B 16/00\",\n    \"A01B 17/00\",\n    \"A01B 18/00\",\n    \"A01B 19/00\",\n    \"A01B 20/00\",\n    \"A01B 21/00\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Clasificaciones repetidas → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"Las clasificaciones deben tener máximo 15 caracteres y no pueden repetirse\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": [\n    \"B27B 17/00\",\n    \"b27b 17/00\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Clasificación no reconocida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"Clasificación de patente no reconocida\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": [\n    \"Z99Z 99/99\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rango de fechas inválido → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"El rango de fechas no es válido. Indique cantidad y unidad (MESES o ANOS)\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clasificaciones\": [\n    \"B27B 17/00\"\n  ],\n  \"rangoFechaRelativo\": {\n    \"cantidad\": 0,\n    \"unidad\": \"DIAS\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
