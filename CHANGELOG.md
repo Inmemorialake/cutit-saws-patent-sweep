@@ -11,6 +11,12 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
+  `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
+  rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
+  verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
+  con filtros, tabla (incluye la versión de la fórmula evaluada), paginación y «Limpiar filtros». Ver
+  `docs/HU/HU-07.md`.
 - HU-09: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` descarta un conflicto `DETECTADO` como falso
   positivo y guarda el motivo (10 a 500 caracteres), el usuario del token y la fecha. El descarte es permanente
   para la pareja fórmula-patente y el conflicto deja de contar como alerta activa en HU-04. Responde

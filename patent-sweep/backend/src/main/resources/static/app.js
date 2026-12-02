@@ -27,6 +27,10 @@
     NO_PROCESADO: ["No procesado", "neutro"],
   };
   const ESTADOS_PATENTE = { CONCEDIDA: "ok", SOLICITADA: "alerta" };
+  const ESTADOS_CONFLICTO = {
+    DETECTADO: ["Detectado", "error"],
+    DESCARTADO: ["Descartado", "neutro"],
+  };
 
   const $ = (id) => document.getElementById(id);
 
@@ -226,7 +230,7 @@
 
   function irA(vista) {
     $("aviso-global").hidden = true;
-    for (const v of ["busqueda", "historial", "estado"])
+    for (const v of ["busqueda", "historial", "estado", "conflictos"])
       $("pantalla-" + v).hidden = v !== vista;
     document
       .querySelectorAll(".nav-btn")
@@ -236,6 +240,7 @@
       historial: "historial-formula",
       estado: "estado-formula",
     }[vista];
+    if (vista === "conflictos") return abrirConflictos();
     if (entrada) $(entrada).focus();
   }
 
@@ -247,12 +252,15 @@
       "historial-resultado",
       "estado-estado",
       "estado-resultado",
+      "conflictos-estado",
+      "conflictos-resultado",
     ])
       $(id).replaceChildren();
     for (const id of [
       "busqueda-error-campo",
       "historial-error-campo",
       "estado-error-campo",
+      "conflictos-error-campo",
     ])
       $(id).hidden = true;
     $("aviso-global").hidden = true;
@@ -620,6 +628,179 @@
       boton.disabled = false;
     }
   });
+
+  /* ---------- HU-07: Gestión de conflictos ---------- */
+  const MSG_FILTRO_FORMULA = "El identificador de la fórmula no es válido";
+  let filtrosConflictos = {}; // filtros aplicados: la paginación los conserva
+
+  /* El filtro de fórmula es opcional: vacío es válido ("" ), un valor con formato incorrecto devuelve null. */
+  function validarFiltroFormula(input, errorEl) {
+    const valor = input.value.trim();
+    const ok = valor === "" || FORMATO_FORMULA.test(valor);
+    input.setAttribute("aria-invalid", String(!ok));
+    errorEl.hidden = ok;
+    errorEl.textContent = ok ? "" : MSG_FILTRO_FORMULA;
+    return ok ? valor : null;
+  }
+
+  /* Criterio 1: al abrir el panel se consulta el listado sin filtros. */
+  function abrirConflictos() {
+    $("form-conflictos").reset();
+    $("conflictos-error-campo").hidden = true;
+    $("conflictos-filtro-formula").setAttribute("aria-invalid", "false");
+    cargarConflictos(1, {});
+  }
+
+  async function cargarConflictos(pagina, filtros) {
+    const estado = $("conflictos-estado"),
+      salida = $("conflictos-resultado"),
+      boton = $("conflictos-boton");
+    const params = new URLSearchParams();
+    if (filtros.estadoConflicto)
+      params.set("estadoConflicto", filtros.estadoConflicto);
+    if (filtros.formulaId) params.set("formulaId", filtros.formulaId);
+    if (pagina > 1 || params.size > 0) params.set("pagina", String(pagina));
+    const consulta = params.toString();
+
+    salida.replaceChildren();
+    boton.disabled = true;
+    cargando(estado, "Consultando conflictos…");
+    try {
+      const r = await llamar(
+        "/patentes/conflictos" + (consulta ? "?" + consulta : ""),
+      );
+      estado.replaceChildren();
+      filtrosConflictos = filtros;
+      pintarConflictos(r, salida);
+    } catch (e) {
+      if (e.estado === 401) return;
+      const d = describirError(e);
+      const caja = el("div");
+      estado.replaceChildren(caja);
+      mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  function limpiarFiltrosConflictos() {
+    abrirConflictos();
+    $("conflictos-filtro-estado").focus();
+  }
+
+  /* Criterio 3.5: tabla Conflicto, Fórmula, Versión, Patente, Estado y Fecha; cada fila lleva al detalle (HU-08). */
+  function pintarConflictos(r, salida) {
+    const lista = r.conflictos || [];
+    if (lista.length === 0) {
+      const caja = el("div");
+      salida.append(caja);
+      mostrarAviso(
+        caja,
+        "info",
+        "Sin conflictos",
+        r.mensaje || "No se encontraron conflictos con los filtros aplicados",
+      );
+      const limpiar = el(
+        "button",
+        { type: "button", class: "secundario" },
+        "Limpiar filtros",
+      );
+      limpiar.addEventListener("click", limpiarFiltrosConflictos);
+      salida.append(limpiar);
+      return;
+    }
+    salida.append(
+      el(
+        "p",
+        { class: "resumen" },
+        `${r.totalConflictos} conflicto(s) · página ${r.pagina} de ${r.totalPaginas}`,
+      ),
+    );
+    const cols = [
+      "Conflicto",
+      "Fórmula",
+      "Versión",
+      "Patente",
+      "Estado",
+      "Fecha de detección",
+    ];
+    const filas = lista.map((c) => {
+      const [texto, clase] = ESTADOS_CONFLICTO[c.estadoConflicto] || [
+        c.estadoConflicto || "—",
+        "neutro",
+      ];
+      const fila = el(
+        "tr",
+        { class: "fila-clic" },
+        el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
+        el("td", {}, c.formulaId),
+        el("td", {}, c.versionFormula || "—"),
+        el(
+          "td",
+          { class: "ancho" },
+          el("div", {}, c.patenteId),
+          el("small", { class: "suave" }, c.tituloPatente),
+        ),
+        el("td", {}, insignia(texto, clase)),
+        el("td", {}, c.fechaDeteccion || "—"),
+      );
+      // HU-08 (detalle) aún no existe: el destino es provisional, igual que en HU-02 y HU-04.
+      fila.addEventListener("click", () => {
+        location.hash = "#conflicto/" + c.conflictoId;
+      });
+      return fila;
+    });
+    salida.append(
+      el(
+        "div",
+        { class: "tabla-wrap" },
+        el(
+          "table",
+          {},
+          el(
+            "thead",
+            {},
+            el("tr", {}, ...cols.map((c) => el("th", { scope: "col" }, c))),
+          ),
+          el("tbody", {}, ...filas),
+        ),
+      ),
+    );
+
+    const anterior = el("button", { type: "button", class: "secundario" }, "Anterior");
+    const siguiente = el("button", { type: "button", class: "secundario" }, "Siguiente");
+    anterior.disabled = r.pagina <= 1;
+    siguiente.disabled = r.pagina >= r.totalPaginas;
+    anterior.addEventListener("click", () =>
+      cargarConflictos(r.pagina - 1, filtrosConflictos),
+    );
+    siguiente.addEventListener("click", () =>
+      cargarConflictos(r.pagina + 1, filtrosConflictos),
+    );
+    salida.append(
+      el(
+        "div",
+        { class: "paginacion" },
+        anterior,
+        el("span", {}, `Página ${r.pagina} de ${r.totalPaginas}`),
+        siguiente,
+      ),
+    );
+  }
+
+  $("form-conflictos").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const formulaId = validarFiltroFormula(
+      $("conflictos-filtro-formula"),
+      $("conflictos-error-campo"),
+    );
+    if (formulaId === null) return;
+    cargarConflictos(1, {
+      estadoConflicto: $("conflictos-filtro-estado").value,
+      formulaId,
+    });
+  });
+  $("conflictos-limpiar").addEventListener("click", limpiarFiltrosConflictos);
 
   /* ---------- HU-09: descarte de un conflicto como falso positivo ---------- */
   const MOTIVO_MINIMO = 10;
