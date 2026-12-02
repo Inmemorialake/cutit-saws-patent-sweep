@@ -17,12 +17,17 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
   con filtros, tabla (incluye la versión de la fórmula evaluada), paginación y «Limpiar filtros». Ver
   `docs/HU/HU-07.md`.
+- HU-08 (adelantada del Sprint 3): `GET /api/v1/patentes/conflictos/{conflictoId}` devuelve la ficha técnica de
+  la patente en conflicto desde la base de Patent Sweep (sin consultar la fuente externa), con reivindicaciones
+  como arreglo y los datos del descarte solo si el conflicto está `DESCARTADO`. Responde 200/400/401/404/500 con
+  los mensajes del PB. La GUI abre la ficha en un modal desde cualquier fila de conflictos (`#conflicto/{id}`),
+  con «Cerrar», «Descartar Conflicto» y «Volver a Conflictos».
 - HU-09: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` descarta un conflicto `DETECTADO` como falso
   positivo y guarda el motivo (10 a 500 caracteres), el usuario del token y la fecha. El descarte es permanente
   para la pareja fórmula-patente y el conflicto deja de contar como alerta activa en HU-04. Responde
   200/400/401/403/404/409/500 con los mensajes del PB; dos descartes simultáneos se serializan con bloqueo de
-  fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI trae el modal
-  de descarte y el toast de éxito (`abrirDescarte(conflictoId, alTerminar)`), listos para la ficha de HU-08.
+  fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI abre el modal
+  de descarte desde la ficha de HU-08, muestra un toast verde y recarga la ficha con el estado `DESCARTADO`.
   Postman, README y la guía de ejecución incluyen los casos del descarte.
 - HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
   fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,

@@ -525,6 +525,28 @@ textarea {
 }
 .toast-cerrar:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.08);
+/* ---------- HU-08: ficha del conflicto ---------- */
+.dialogo-ancho {
+  width: min(48rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+}
+.ficha-seccion {
+  margin-top: 1rem;
+}
+.ficha-seccion h3 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
+  color: var(--suave);
+}
+.reivindicaciones {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+tr:has(.enlace-conflicto) {
+  cursor: pointer;
+}
+tr:has(.enlace-conflicto):hover td {
+  background: var(--info-bg);
 }
 
 /* HU-07: listado de conflictos */

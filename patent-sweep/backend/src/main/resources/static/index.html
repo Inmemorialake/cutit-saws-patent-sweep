@@ -215,6 +215,39 @@
           <button type="button" id="cfg-limpiar-btn" class="secundario">
             Limpiar
           </button>
+    <!-- HU-08: ficha técnica de la patente en conflicto (solo lectura). Se abre con la ruta #conflicto/{conflictoId}. -->
+    <dialog id="ficha-dialogo" class="dialogo dialogo-ancho" aria-labelledby="ficha-titulo">
+      <h2 id="ficha-titulo">Ficha de la patente en conflicto</h2>
+      <div id="ficha-estado" role="status" aria-live="polite"></div>
+      <div id="ficha-contenido"></div>
+      <div class="acciones">
+        <button type="button" class="secundario" id="ficha-volver" hidden>Volver a Conflictos</button>
+        <button type="button" class="secundario" id="ficha-cerrar">Cerrar</button>
+        <button type="button" id="ficha-descartar" hidden>Descartar Conflicto</button>
+      </div>
+    </dialog>
+
+    <!-- HU-09: modal de descarte. Lo abre abrirDescarte(conflictoId, alTerminar) desde la ficha de HU-08. -->
+    <dialog id="descarte-dialogo" class="dialogo" aria-labelledby="descarte-titulo">
+      <form id="descarte-form" method="dialog" novalidate>
+        <h2 id="descarte-titulo">Descartar Conflicto</h2>
+        <p class="sub">
+          Conflicto <strong id="descarte-conflicto"></strong>. El descarte es permanente y no puede revertirse.
+        </p>
+        <label for="descarte-motivo">Motivo de descarte</label>
+        <textarea
+          id="descarte-motivo"
+          rows="5"
+          maxlength="500"
+          required
+          aria-describedby="descarte-contador descarte-error-campo"
+        ></textarea>
+        <small class="contador" id="descarte-contador">0 / 500</small>
+        <p class="error-campo" id="descarte-error-campo" hidden></p>
+        <div id="descarte-estado" role="status" aria-live="polite"></div>
+        <div class="acciones">
+          <button type="button" class="secundario" id="descarte-cancelar">Cancelar</button>
+          <button type="submit" id="descarte-confirmar">Confirmar Descarte</button>
         </div>
       </form>
 

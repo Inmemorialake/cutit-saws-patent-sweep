@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 29 peticiones con pruebas: salud, login, HU-02, HU-04, HU-05, HU-09 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 33 peticiones con pruebas: salud, login, HU-02, HU-04, HU-05, HU-08, HU-09 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
