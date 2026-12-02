@@ -16,13 +16,19 @@ import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
 import co.edu.univalle.patentsweep.integration.MaterialesClient;
 import co.edu.univalle.patentsweep.model.Conflicto;
+import co.edu.univalle.patentsweep.model.RevisionFormula;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
 import co.edu.univalle.patentsweep.repository.ConflictoRepository;
+import co.edu.univalle.patentsweep.repository.RevisionFormulaRepository;
+import co.edu.univalle.patentsweep.service.ListadoConflictosService.CampoOrden;
+import co.edu.univalle.patentsweep.service.ListadoConflictosService.Orden;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +53,8 @@ class ListadoConflictosServiceTest {
     private ConflictoRepository conflictoRepository;
     @Mock
     private MaterialesClient materialesClient;
+    @Mock
+    private RevisionFormulaRepository revisionRepository;
 
     @InjectMocks
     private ListadoConflictosService servicio;
@@ -59,7 +67,7 @@ class ListadoConflictosServiceTest {
         when(conflictoRepository.findAll(anySpecification(), any(Pageable.class))).thenReturn(esperada);
 
         // Act
-        Page<Conflicto> resultado = servicio.listar(null, null, 1);
+        Page<Conflicto> resultado = servicio.listar(null, null, 1, Orden.PREDETERMINADO);
 
         // Assert
         assertThat(resultado).isSameAs(esperada);
@@ -78,7 +86,7 @@ class ListadoConflictosServiceTest {
         when(conflictoRepository.findAll(anySpecification(), any(Pageable.class))).thenReturn(Page.empty());
 
         // Act
-        servicio.listar(null, null, 3);
+        servicio.listar(null, null, 3, Orden.PREDETERMINADO);
 
         // Assert
         assertThat(capturarPaginacion().getPageNumber()).isEqualTo(2);
@@ -91,7 +99,7 @@ class ListadoConflictosServiceTest {
         when(conflictoRepository.findAll(anySpecification(), any(Pageable.class))).thenReturn(Page.empty());
 
         // Act
-        servicio.listar(null, "form-001", 1);
+        servicio.listar(null, "form-001", 1, Orden.PREDETERMINADO);
 
         // Assert
         verify(materialesClient).verificarFormula("form-001");
@@ -105,7 +113,7 @@ class ListadoConflictosServiceTest {
         when(materialesClient.verificarFormula("form-404")).thenThrow(new FormulaNoEncontradaException());
 
         // Act / Assert
-        assertThatThrownBy(() -> servicio.listar(null, "form-404", 1))
+        assertThatThrownBy(() -> servicio.listar(null, "form-404", 1, Orden.PREDETERMINADO))
                 .isInstanceOf(FormulaNoEncontradaException.class);
         verify(conflictoRepository, never()).findAll(anySpecification(), any(Pageable.class));
     }
@@ -117,7 +125,7 @@ class ListadoConflictosServiceTest {
         when(materialesClient.verificarFormula("form-001")).thenThrow(new ServicioNoDisponibleException("timeout"));
 
         // Act / Assert
-        assertThatThrownBy(() -> servicio.listar(null, "form-001", 1))
+        assertThatThrownBy(() -> servicio.listar(null, "form-001", 1, Orden.PREDETERMINADO))
                 .isInstanceOf(ServicioNoDisponibleException.class);
         verify(conflictoRepository, never()).findAll(anySpecification(), any(Pageable.class));
     }
@@ -131,24 +139,92 @@ class ListadoConflictosServiceTest {
         Path<Object> ruta = rutaSimulada();
 
         // Act: sin filtros, solo estado, solo fórmula y ambos
-        servicio.listar(null, null, 1);
+        servicio.listar(null, null, 1, Orden.PREDETERMINADO);
         evaluar(capturarFiltro(), constructor, ruta);
         verify(constructor, never()).equal(any(), any(Object.class));
 
-        servicio.listar(EstadoConflicto.DESCARTADO, null, 1);
+        servicio.listar(EstadoConflicto.DESCARTADO, null, 1, Orden.PREDETERMINADO);
         evaluar(capturarFiltro(), constructor, ruta);
         verify(constructor).equal(ruta, EstadoConflicto.DESCARTADO);
         verify(constructor, never()).equal(ruta, "form-001");
 
-        servicio.listar(null, "form-001", 1);
+        servicio.listar(null, "form-001", 1, Orden.PREDETERMINADO);
         evaluar(capturarFiltro(), constructor, ruta);
         verify(constructor).equal(ruta, "form-001");
 
-        servicio.listar(EstadoConflicto.DETECTADO, "form-001", 1);
+        servicio.listar(EstadoConflicto.DETECTADO, "form-001", 1, Orden.PREDETERMINADO);
         evaluar(capturarFiltro(), constructor, ruta);
 
         // Assert
         verify(constructor).equal(ruta, EstadoConflicto.DETECTADO);
+    }
+
+    @Test
+    @DisplayName("Ordena por id o por fecha en el sentido pedido; por versión lo hace la especificación")
+    void deberiaOrdenarSegunLaColumnaPedida() {
+        when(conflictoRepository.findAll(anySpecification(), any(Pageable.class))).thenReturn(Page.empty());
+
+        servicio.listar(null, null, 1, new Orden(CampoOrden.CONFLICTO_ID, true));
+        assertThat(capturarPaginacion().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "conflictoId"));
+        clearInvocations(conflictoRepository);
+
+        servicio.listar(null, null, 1, new Orden(CampoOrden.FECHA_DETECCION, true));
+        assertThat(capturarPaginacion().getSort().getOrderFor("fechaDeteccion").isAscending()).isTrue();
+        clearInvocations(conflictoRepository);
+
+        servicio.listar(null, null, 1, new Orden(CampoOrden.VERSION, false));
+        assertThat(capturarPaginacion().getSort().isUnsorted()).isTrue();
+    }
+
+    @Test
+    @DisplayName("El orden por versión se aplica a la consulta de filas, no a la de conteo, en ambos sentidos")
+    void deberiaOrdenarPorVersionSoloLasFilas() {
+        when(conflictoRepository.findAll(anySpecification(), any(Pageable.class))).thenReturn(Page.empty());
+        for (boolean ascendente : new boolean[] {true, false}) {
+            servicio.listar(null, null, 1, new Orden(CampoOrden.VERSION, ascendente));
+            Specification<Conflicto> filtro = capturarFiltro();
+
+            CriteriaQuery<?> filas = consultaDe(Conflicto.class);
+            evaluarConsulta(filtro, filas);
+            verify(filas).orderBy(any(), any(), any());
+
+            for (Class<?> tipoConteo : List.of(Long.class, long.class)) {
+                CriteriaQuery<?> conteo = consultaDe(tipoConteo);
+                evaluarConsulta(filtro, conteo);
+                verify(conteo, never()).orderBy(any(), any(), any());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("La última versión de cada fórmula sale de su revisión más reciente; sin versión, no figura")
+    void deberiaObtenerLasUltimasVersiones() {
+        when(revisionRepository.findFirstByFormulaIdOrderByFechaRevisionDescRevisionIdDesc("form-001"))
+                .thenReturn(Optional.of(RevisionFormula.builder().versionFormula("3").build()));
+        when(revisionRepository.findFirstByFormulaIdOrderByFechaRevisionDescRevisionIdDesc("form-002"))
+                .thenReturn(Optional.of(new RevisionFormula()));
+        List<Conflicto> conflictos = List.of(Conflicto.builder().formulaId("form-001").build(),
+                Conflicto.builder().formulaId("form-001").build(),
+                Conflicto.builder().formulaId("form-002").build());
+
+        Map<String, String> versiones = servicio.ultimasVersiones(conflictos);
+
+        assertThat(versiones).containsExactly(Map.entry("form-001", "3"));
+        verify(revisionRepository).findFirstByFormulaIdOrderByFechaRevisionDescRevisionIdDesc("form-001");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static CriteriaQuery<Object> consultaDe(Class<?> tipo) {
+        CriteriaQuery<Object> consulta = mock(CriteriaQuery.class);
+        doReturn(tipo).when(consulta).getResultType();
+        return consulta;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void evaluarConsulta(Specification<Conflicto> filtro, CriteriaQuery<?> consulta) {
+        Root<Conflicto> raiz = mock(Root.class);
+        doReturn(mock(Path.class)).when(raiz).get(anyString());
+        filtro.toPredicate(raiz, consulta, mock(CriteriaBuilder.class));
     }
 
     private Pageable capturarPaginacion() {

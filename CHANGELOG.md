@@ -9,6 +9,14 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Cambiado
+
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
+
 ### Añadido
 
 - HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
@@ -54,6 +62,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Corregido
 
+- GUI: al fusionar HU-10 (#57), `index.html` perdió la vista y el botón de **Gestión de Conflictos** (HU-07), dejó
+  sin cerrar el formulario de **Configuración de Barrido** y duplicó el modal de descarte, con los modales de HU-08
+  y HU-09 dentro de ese formulario. `app.js` se detenía al cargar (`TypeError` por `form-conflictos` inexistente)
+  y la página quedaba en blanco. Se restauran las cinco vistas, un solo modal de cada tipo fuera de `<main>` y la
+  carga del listado al entrar a Gestión de Conflictos.
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a
   `BusquedaController` le faltaba `@SecurityRequirement`. También se documenta la respuesta 500.
 

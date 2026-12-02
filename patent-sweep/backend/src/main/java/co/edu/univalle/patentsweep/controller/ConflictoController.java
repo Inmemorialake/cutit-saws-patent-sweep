@@ -5,6 +5,8 @@ import co.edu.univalle.patentsweep.controller.dto.ListadoConflictosResponseDTO;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
 import co.edu.univalle.patentsweep.service.ListadoConflictosService;
+import co.edu.univalle.patentsweep.service.ListadoConflictosService.CampoOrden;
+import co.edu.univalle.patentsweep.service.ListadoConflictosService.Orden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -29,6 +31,8 @@ public class ConflictoController {
     static final String MENSAJE_ESTADO = "El estado de conflicto indicado no es válido";
     static final String MENSAJE_FORMULA = "El identificador de la fórmula no es válido";
     static final String MENSAJE_PAGINA = "El número de página no es válido";
+    static final String MENSAJE_ORDEN = "El criterio de orden no es válido";
+    static final String MENSAJE_DIRECCION = "La dirección de orden no es válida";
 
     private final ListadoConflictosService listadoConflictosService;
     private final ConflictoMapper mapper;
@@ -38,7 +42,7 @@ public class ConflictoController {
         this.mapper = mapper;
     }
 
-    /** GET /api/v1/patentes/conflictos: lista paginada (20 por página) con filtros opcionales (200, 400, 404, 503, 500). */
+    /** GET /api/v1/patentes/conflictos: lista paginada (20 por página), con filtros y orden opcionales. */
     @GetMapping("/conflictos")
     @Operation(summary = "Listar los conflictos de patentes detectados",
             description = "Devuelve el listado consolidado de conflictos, del más reciente al más antiguo, en páginas "
@@ -62,12 +66,29 @@ public class ConflictoController {
             @Parameter(description = "Número de página, entero desde 1 (por defecto 1)", example = "1")
             @RequestParam(defaultValue = "1")
             @Pattern(regexp = "^[1-9]\\d{0,6}$", message = MENSAJE_PAGINA)
-            String pagina) {
+            String pagina,
+            @Parameter(description = "Columna de orden: fechaDeteccion (por defecto), conflictoId o version")
+            @RequestParam(required = false)
+            @Pattern(regexp = "^(fechaDeteccion|conflictoId|version)?$", message = MENSAJE_ORDEN)
+            String ordenarPor,
+            @Parameter(description = "Sentido del orden: desc (por defecto) o asc")
+            @RequestParam(required = false)
+            @Pattern(regexp = "^(asc|desc)?$", message = MENSAJE_DIRECCION)
+            String direccion) {
         // Los parámetros llegan como texto para devolver siempre los mensajes del PB, incluso con "abc" o "0".
         EstadoConflicto estado = vacioANulo(estadoConflicto) == null ? null : EstadoConflicto.valueOf(estadoConflicto);
         int numeroPagina = Integer.parseInt(pagina);
-        var resultado = listadoConflictosService.listar(estado, vacioANulo(formulaId), numeroPagina);
-        return ResponseEntity.ok(mapper.aRespuestaDeListado(resultado, numeroPagina));
+        var orden = new Orden(campoDeOrden(ordenarPor), "asc".equals(direccion));
+        var resultado = listadoConflictosService.listar(estado, vacioANulo(formulaId), numeroPagina, orden);
+        var ultimasVersiones = listadoConflictosService.ultimasVersiones(resultado.getContent());
+        return ResponseEntity.ok(mapper.aRespuestaDeListado(resultado, numeroPagina, ultimasVersiones));
+    }
+
+    private static CampoOrden campoDeOrden(String ordenarPor) {
+        if ("conflictoId".equals(ordenarPor)) {
+            return CampoOrden.CONFLICTO_ID;
+        }
+        return "version".equals(ordenarPor) ? CampoOrden.VERSION : CampoOrden.FECHA_DETECCION;
     }
 
     /** Un filtro enviado vacío (por ejemplo, {@code ?formulaId=}) equivale a no enviarlo. */

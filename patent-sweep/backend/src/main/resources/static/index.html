@@ -1,220 +1,276 @@
 <!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Patent Sweep</title>
-  <link rel="stylesheet" href="estilos.css" />
-</head>
-<body>
-<!-- LOGIN -->
-<main id="vista-login" class="centrado" hidden>
-  <section class="tarjeta tarjeta-login">
-    <h1>Patent Sweep</h1>
-    <p class="sub">Inicie sesión para continuar</p>
-    <form id="form-login" novalidate>
-      <label for="login-usuario">Usuario</label>
-      <input
-              id="login-usuario"
-              name="username"
-              type="text"
-              autocomplete="username"
-              required
-      />
-      <label for="login-clave">Contraseña</label>
-      <input
-              id="login-clave"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-      />
-      <button type="submit" id="login-boton">Ingresar</button>
-    </form>
-    <div id="login-aviso" class="aviso" role="alert" hidden></div>
-  </section>
-</main>
-
-<!-- APLICACIÓN -->
-<div id="vista-app" hidden>
-  <header class="barra">
-    <strong class="marca">Patent Sweep</strong>
-    <nav aria-label="Navegación principal">
-      <button
-              type="button"
-              class="nav-btn"
-              data-vista="busqueda"
-              data-roles="ADMINISTRADOR"
-      >
-        Patentes &gt; Búsqueda Manual
-      </button>
-      <button
-              type="button"
-              class="nav-btn"
-              data-vista="historial"
-              data-roles="ADMINISTRADOR"
-      >
-        Patentes &gt; Historial de Patentes
-      </button>
-      <button type="button" class="nav-btn" data-vista="estado">
-        Patentes &gt; Estado de Barrido
-      </button>
-      <button
-              type="button"
-              class="nav-btn"
-              data-vista="configuracion"
-              data-roles="ADMINISTRADOR"
-      >
-        Patentes &gt; Configuración de Barrido
-      </button>
-    </nav>
-    <div class="sesion">
-      <span id="sesion-info"></span>
-      <button type="button" id="btn-salir" class="secundario">Salir</button>
-    </div>
-  </header>
-
-  <main class="contenido">
-    <div id="aviso-global" class="aviso" role="alert" hidden></div>
-
-    <!-- HU-02 -->
-    <section id="pantalla-busqueda" hidden>
-      <h2>Búsqueda manual de conflictos</h2>
-      <form id="form-busqueda" class="fila-form" novalidate>
-        <div>
-          <label for="busqueda-formula">Código de fórmula</label>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patent Sweep</title>
+    <link rel="stylesheet" href="estilos.css" />
+  </head>
+  <body>
+    <!-- LOGIN -->
+    <main id="vista-login" class="centrado" hidden>
+      <section class="tarjeta tarjeta-login">
+        <h1>Patent Sweep</h1>
+        <p class="sub">Inicie sesión para continuar</p>
+        <form id="form-login" novalidate>
+          <label for="login-usuario">Usuario</label>
           <input
-                  id="busqueda-formula"
-                  type="text"
-                  placeholder="form-001"
-                  maxlength="8"
-                  autocomplete="off"
-                  required
+            id="login-usuario"
+            name="username"
+            type="text"
+            autocomplete="username"
+            required
           />
-        </div>
-        <button type="submit" id="busqueda-boton">Buscar Coincidencias</button>
-      </form>
-      <p class="error-campo" id="busqueda-error-campo" hidden></p>
-      <div id="busqueda-estado" role="status" aria-live="polite"></div>
-      <div id="busqueda-resultado"></div>
-    </section>
-
-    <!-- HU-05 -->
-    <section id="pantalla-historial" hidden>
-      <h2>Historial de auditoría de patentes</h2>
-      <form id="form-historial" class="fila-form" novalidate>
-        <div>
-          <label for="historial-formula">Código de fórmula</label>
+          <label for="login-clave">Contraseña</label>
           <input
-                  id="historial-formula"
-                  type="text"
-                  placeholder="form-001"
-                  maxlength="8"
-                  autocomplete="off"
-                  required
+            id="login-clave"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
           />
-        </div>
-        <button type="submit" id="historial-boton">Consultar Historial</button>
-      </form>
-      <p class="error-campo" id="historial-error-campo" hidden></p>
-      <div id="historial-estado" role="status" aria-live="polite"></div>
-      <div id="historial-resultado"></div>
-    </section>
+          <button type="submit" id="login-boton">Ingresar</button>
+        </form>
+        <div id="login-aviso" class="aviso" role="alert" hidden></div>
+      </section>
+    </main>
 
-    <!-- HU-04 -->
-    <section id="pantalla-estado" hidden>
-      <h2>Estado de barrido de la fórmula</h2>
-      <form id="form-estado" class="fila-form" novalidate>
-        <div>
-          <label for="estado-formula">Código de fórmula</label>
-          <input
-                  id="estado-formula"
-                  type="text"
-                  placeholder="form-001"
-                  maxlength="8"
-                  autocomplete="off"
-                  required
-          />
-        </div>
-        <button type="submit" id="estado-boton">Ver Estado de Barrido</button>
-      </form>
-      <p class="error-campo" id="estado-error-campo" hidden></p>
-      <div id="estado-estado" role="status" aria-live="polite"></div>
-      <div id="estado-resultado"></div>
-    </section>
+    <!-- APLICACIÓN -->
+    <div id="vista-app" class="app" hidden>
+      <aside class="lateral">
+        <strong class="marca">Patent Sweep</strong>
+        <nav class="menu" aria-label="Menú principal">
+          <span class="menu-grupo">Patentes</span>
+          <button
+            type="button"
+            class="nav-btn"
+            data-vista="busqueda"
+            data-roles="ADMINISTRADOR"
+          >
+            Búsqueda Manual
+          </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-vista="historial"
+            data-roles="ADMINISTRADOR"
+          >
+            Historial de Patentes
+          </button>
+          <button type="button" class="nav-btn" data-vista="estado">
+            Estado de Barrido
+          </button>
+          <button type="button" class="nav-btn" data-vista="conflictos">
+            Gestión de Conflictos
+          </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-vista="configuracion"
+            data-roles="ADMINISTRADOR"
+          >
+            Configuración de Barrido
+          </button>
+        </nav>
+      </aside>
 
-    <!-- HU-10 -->
-    <section id="pantalla-configuracion" hidden>
-      <p class="migas-seccion">
-        Patentes &gt; Configuración de Barrido &gt; Criterios de búsqueda
-      </p>
-      <h2>Criterios de búsqueda</h2>
-      <p class="sub">
-        Configure entre 1 y 20 clasificaciones IPC/CPC sin repetir y, opcionalmente, el rango de fecha relativo.
-      </p>
-
-      <form id="form-configuracion" class="tarjeta form-config" novalidate>
-        <div class="bloque-cfg">
-          <label for="cfg-clasificacion-input">
-            Clasificaciones IPC/CPC (máx. 15 caracteres cada una)
-          </label>
-          <div class="fila-agregar">
-            <input
-                    id="cfg-clasificacion-input"
-                    type="text"
-                    placeholder="Ej. B27B 17/00"
-                    maxlength="25"
-                    autocomplete="off"
-            />
-            <button type="button" id="cfg-agregar-btn" class="secundario">
-              Agregar
-            </button>
+      <div class="principal">
+        <header class="barra">
+          <nav aria-label="Ruta de navegación">
+            <ol class="migas">
+              <li>Patentes</li>
+              <li id="miga-actual" aria-current="page"></li>
+            </ol>
+          </nav>
+          <div class="sesion">
+            <span id="sesion-info"></span>
+            <button type="button" id="btn-salir" class="secundario">Salir</button>
           </div>
-          <p class="error-campo" id="cfg-error-campo" hidden></p>
-          <div
-                  id="cfg-lista-clasificaciones"
-                  class="chips-clasificaciones"
-          ></div>
-          <small id="cfg-contador" class="contador-cfg">
-            0 / 20 clasificaciones
-          </small>
-        </div>
+        </header>
 
-        <div class="bloque-cfg">
-          <label class="check-rango">
-            <input id="cfg-usar-rango" type="checkbox" />
-            <span>Definir rango de fecha relativo (opcional)</span>
-          </label>
+      <main class="contenido">
+        <div id="aviso-global" class="aviso" role="alert" hidden></div>
 
-          <div id="cfg-campos-rango" class="fila-rango" hidden>
+        <!-- HU-02 -->
+        <section id="pantalla-busqueda" hidden>
+          <h2>Búsqueda manual de conflictos</h2>
+          <form id="form-busqueda" class="fila-form" novalidate>
             <div>
-              <label for="cfg-rango-cantidad">Cantidad</label>
+              <label for="busqueda-formula">Código de fórmula</label>
               <input
-                      id="cfg-rango-cantidad"
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="Ej. 5"
+                id="busqueda-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+                required
               />
             </div>
+            <button type="submit" id="busqueda-boton">Buscar Coincidencias</button>
+          </form>
+          <p class="error-campo" id="busqueda-error-campo" hidden></p>
+          <div id="busqueda-estado" role="status" aria-live="polite"></div>
+          <div id="busqueda-resultado"></div>
+        </section>
+
+        <!-- HU-05 -->
+        <section id="pantalla-historial" hidden>
+          <h2>Historial de auditoría de patentes</h2>
+          <form id="form-historial" class="fila-form" novalidate>
             <div>
-              <label for="cfg-rango-unidad">Unidad</label>
-              <select id="cfg-rango-unidad">
-                <option value="">Seleccione…</option>
-                <option value="MESES">MESES</option>
-                <option value="ANOS">ANOS</option>
+              <label for="historial-formula">Código de fórmula</label>
+              <input
+                id="historial-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button type="submit" id="historial-boton">Consultar Historial</button>
+          </form>
+          <p class="error-campo" id="historial-error-campo" hidden></p>
+          <div id="historial-estado" role="status" aria-live="polite"></div>
+          <div id="historial-resultado"></div>
+        </section>
+
+        <!-- HU-04 -->
+        <section id="pantalla-estado" hidden>
+          <h2>Estado de barrido de la fórmula</h2>
+          <form id="form-estado" class="fila-form" novalidate>
+            <div>
+              <label for="estado-formula">Código de fórmula</label>
+              <input
+                id="estado-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button type="submit" id="estado-boton">Ver Estado de Barrido</button>
+          </form>
+          <p class="error-campo" id="estado-error-campo" hidden></p>
+          <div id="estado-estado" role="status" aria-live="polite"></div>
+          <div id="estado-resultado"></div>
+        </section>
+
+        <!-- HU-07 -->
+        <section id="pantalla-conflictos" hidden>
+          <h2>Gestión de conflictos</h2>
+          <form id="form-conflictos" class="fila-form" novalidate>
+            <div>
+              <label for="conflictos-filtro-estado">Estado del conflicto</label>
+              <select id="conflictos-filtro-estado">
+                <option value="">Todos</option>
+                <option value="DETECTADO">Detectado</option>
+                <option value="DESCARTADO">Descartado</option>
               </select>
             </div>
-          </div>
-        </div>
+            <div>
+              <label for="conflictos-filtro-formula">Código de fórmula</label>
+              <input
+                id="conflictos-filtro-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+              />
+            </div>
+            <button type="submit" id="conflictos-boton">Aplicar filtros</button>
+            <button type="button" id="conflictos-limpiar" class="secundario">
+              Limpiar filtros
+            </button>
+          </form>
+          <p class="error-campo" id="conflictos-error-campo" hidden></p>
+          <div id="conflictos-estado" role="status" aria-live="polite"></div>
+          <div id="conflictos-resultado"></div>
+        </section>
 
-        <div class="acciones-cfg">
-          <button type="submit" id="cfg-guardar-btn">
-            Actualizar Criterios
-          </button>
-          <button type="button" id="cfg-limpiar-btn" class="secundario">
-            Limpiar
-          </button>
+        <!-- HU-10 -->
+        <section id="pantalla-configuracion" hidden>
+          <p class="migas-seccion">
+            Patentes &gt; Configuración de Barrido &gt; Criterios de búsqueda
+          </p>
+          <h2>Criterios de búsqueda</h2>
+          <p class="sub">
+            Configure entre 1 y 20 clasificaciones IPC/CPC sin repetir y, opcionalmente, el rango de fecha relativo.
+          </p>
+
+          <form id="form-configuracion" class="tarjeta form-config" novalidate>
+            <div class="bloque-cfg">
+              <label for="cfg-clasificacion-input">
+                Clasificaciones IPC/CPC (máx. 15 caracteres cada una)
+              </label>
+              <div class="fila-agregar">
+                <input
+                        id="cfg-clasificacion-input"
+                        type="text"
+                        placeholder="Ej. B27B 17/00"
+                        maxlength="25"
+                        autocomplete="off"
+                />
+                <button type="button" id="cfg-agregar-btn" class="secundario">
+                  Agregar
+                </button>
+              </div>
+              <p class="error-campo" id="cfg-error-campo" hidden></p>
+              <div
+                      id="cfg-lista-clasificaciones"
+                      class="chips-clasificaciones"
+              ></div>
+              <small id="cfg-contador" class="contador-cfg">
+                0 / 20 clasificaciones
+              </small>
+            </div>
+
+            <div class="bloque-cfg">
+              <label class="check-rango">
+                <input id="cfg-usar-rango" type="checkbox" />
+                <span>Definir rango de fecha relativo (opcional)</span>
+              </label>
+
+              <div id="cfg-campos-rango" class="fila-rango" hidden>
+                <div>
+                  <label for="cfg-rango-cantidad">Cantidad</label>
+                  <input
+                          id="cfg-rango-cantidad"
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder="Ej. 5"
+                  />
+                </div>
+                <div>
+                  <label for="cfg-rango-unidad">Unidad</label>
+                  <select id="cfg-rango-unidad">
+                    <option value="">Seleccione…</option>
+                    <option value="MESES">MESES</option>
+                    <option value="ANOS">ANOS</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="acciones-cfg">
+              <button type="submit" id="cfg-guardar-btn">
+                Actualizar Criterios
+              </button>
+              <button type="button" id="cfg-limpiar-btn" class="secundario">
+                Limpiar
+              </button>
+            </div>
+          </form>
+
+          <div id="cfg-estado" role="status" aria-live="polite"></div>
+          <div id="cfg-resultado"></div>
+        </section>
+      </main>
+      </div>
+    </div>
+
     <!-- HU-08: ficha técnica de la patente en conflicto (solo lectura). Se abre con la ruta #conflicto/{conflictoId}. -->
     <dialog id="ficha-dialogo" class="dialogo dialogo-ancho" aria-labelledby="ficha-titulo">
       <h2 id="ficha-titulo">Ficha de la patente en conflicto</h2>
@@ -250,46 +306,16 @@
           <button type="submit" id="descarte-confirmar">Confirmar Descarte</button>
         </div>
       </form>
+    </dialog>
 
-      <div id="cfg-estado" role="status" aria-live="polite"></div>
-      <div id="cfg-resultado"></div>
-    </section>
-  </main>
-</div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div
+      id="toast-contenedor"
+      class="toast-contenedor"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
 
-<!-- HU-09: modal de descarte. Lo abre abrirDescarte(conflictoId, alTerminar) desde la ficha de HU-08. -->
-<dialog id="descarte-dialogo" class="dialogo" aria-labelledby="descarte-titulo">
-  <form id="descarte-form" method="dialog" novalidate>
-    <h2 id="descarte-titulo">Descartar Conflicto</h2>
-    <p class="sub">
-      Conflicto <strong id="descarte-conflicto"></strong>. El descarte es permanente y no puede revertirse.
-    </p>
-    <label for="descarte-motivo">Motivo de descarte</label>
-    <textarea
-            id="descarte-motivo"
-            rows="5"
-            maxlength="500"
-            required
-            aria-describedby="descarte-contador descarte-error-campo"
-    ></textarea>
-    <small class="contador" id="descarte-contador">0 / 500</small>
-    <p class="error-campo" id="descarte-error-campo" hidden></p>
-    <div id="descarte-estado" role="status" aria-live="polite"></div>
-    <div class="acciones">
-      <button type="button" class="secundario" id="descarte-cancelar">Cancelar</button>
-      <button type="submit" id="descarte-confirmar">Confirmar Descarte</button>
-    </div>
-  </form>
-</dialog>
-
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<div
-        id="toast-contenedor"
-        class="toast-contenedor"
-        aria-live="polite"
-        aria-atomic="true"
-></div>
-
-<script src="app.js"></script>
-</body>
+    <script src="app.js"></script>
+  </body>
 </html>

@@ -9,6 +9,7 @@ import co.edu.univalle.patentsweep.model.Patente;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -28,12 +29,15 @@ class ListadoConflictosMapperTest {
         Conflicto conflicto = conflicto(100007L, "T".repeat(80), EstadoConflicto.DESCARTADO);
 
         // Act
-        ConflictoListadoDTO fila = mapper.aFilaDeListado(conflicto);
+        ConflictoListadoDTO fila = mapper.aFilaDeListado(conflicto, Map.of("form-002", "3"));
 
         // Assert
         assertThat(fila.conflictoId()).isEqualTo("100007");
         assertThat(fila.formulaId()).isEqualTo("form-002");
         assertThat(fila.versionFormula()).isEqualTo("3");
+        assertThat(fila.esUltimaVersion()).isTrue();
+        assertThat(mapper.aFilaDeListado(conflicto, Map.of("form-002", "4")).esUltimaVersion()).isFalse();
+        assertThat(mapper.aFilaDeListado(conflicto, Map.of()).esUltimaVersion()).isFalse();
         assertThat(fila.patenteId()).isEqualTo("PAT-998822");
         assertThat(fila.tituloPatente()).hasSize(60);
         assertThat(fila.estadoConflicto()).isEqualTo(EstadoConflicto.DESCARTADO);
@@ -48,7 +52,7 @@ class ListadoConflictosMapperTest {
                 PageRequest.of(0, 20), 27);
 
         // Act
-        ListadoConflictosResponseDTO respuesta = mapper.aRespuestaDeListado(pagina, 1);
+        ListadoConflictosResponseDTO respuesta = mapper.aRespuestaDeListado(pagina, 1, Map.of());
 
         // Assert
         assertThat(respuesta.pagina()).isEqualTo(1);
@@ -65,7 +69,7 @@ class ListadoConflictosMapperTest {
         var pagina = new PageImpl<Conflicto>(List.of(), PageRequest.of(4, 20), 27);
 
         // Act
-        ListadoConflictosResponseDTO respuesta = mapper.aRespuestaDeListado(pagina, 5);
+        ListadoConflictosResponseDTO respuesta = mapper.aRespuestaDeListado(pagina, 5, Map.of());
 
         // Assert
         assertThat(respuesta.conflictos()).isEmpty();
