@@ -2,14 +2,14 @@ package co.edu.univalle.patentsweep.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
@@ -28,11 +28,12 @@ import org.mockito.Mockito;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 class MaterialesClientTest {
 
@@ -248,6 +249,34 @@ class MaterialesClientTest {
         assertThat(formulas).hasSize(23);
         assertThat(formulas.get(0).codigo()).isEqualTo("form-001");
         assertThat(formulas.get(22).codigo()).isEqualTo("form-023");
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Detiene el listado si la respuesta tiene cuerpo vacío o null")
+    void deberiaDetenerElListadoCuandoLaRespuestaEsNull() {
+        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+
+        List<FormulaResumenDTO> formulas = cliente.listarAprobadas();
+
+        assertThat(formulas).isEmpty();
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Traduce RestClientException genérica al listar a error de integración")
+    void deberiaTraducirRestClientExceptionGenericaAlListar() {
+        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(solicitud -> {
+                    throw new RestClientException("Fallo genérico de cliente");
+                });
+
+        assertThatThrownBy(() -> cliente.listarAprobadas())
+                .isInstanceOf(IntegracionExternaException.class)
+                .hasMessage("Respuesta ilegible de Materiales/Fórmulas");
         servidor.verify();
     }
 

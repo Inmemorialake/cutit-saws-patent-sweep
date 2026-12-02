@@ -1,0 +1,16 @@
+{
+  "priority": 0,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": { "contains": "Disco de corte liviano" },
+      "fechaSolicitudDesde": { "matches": "2026-(0[7-9]|1[0-2])-\\d{2}" }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": []
+  }
+}

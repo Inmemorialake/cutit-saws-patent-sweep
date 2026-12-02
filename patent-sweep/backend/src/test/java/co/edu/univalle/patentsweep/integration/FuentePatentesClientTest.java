@@ -167,4 +167,20 @@ class FuentePatentesClientTest {
         assertThatThrownBy(() -> cliente.buscarPatentes(null, null, null))
                 .isInstanceOf(IntegracionExternaException.class);
     }
+
+    @Test
+    @DisplayName("Con términos vacíos omite el parámetro terminos")
+    void deberiaOmitirTerminosVacios() {
+        // Arrange
+        servidor.expect(requestToUriTemplate(RUTA))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        // Act
+        List<PatenteExternaDTO> patentes = cliente.buscarPatentes(List.of(), List.of(), null);
+
+        // Assert
+        assertThat(patentes).isEmpty();
+        servidor.verify();
+    }
 }

@@ -2,18 +2,24 @@ package co.edu.univalle.patentsweep.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
+import io.github.resilience4j.timelimiter.TimeLimiter;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -25,6 +31,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -143,6 +150,57 @@ class ResilientExternalCallExecutorTest {
     }
 
     @Test
+    @DisplayName("Traduce la cancelación directa del futuro en servicio no disponible")
+    void deberiaTraducirLaCancelacionDirectaDelFuturo() {
+        integracionExecutor = Executors.newFixedThreadPool(1);
+        resilienceScheduler = Executors.newScheduledThreadPool(1);
+
+        RetryRegistry retryRegistry = RetryRegistry.ofDefaults();
+        TimeLimiterConfig config = TimeLimiterConfig.custom()
+                .timeoutDuration(Duration.ofSeconds(5))
+                .cancelRunningFuture(false)
+                .build();
+
+        TimeLimiterRegistry baseRegistry = TimeLimiterRegistry.ofDefaults();
+        TimeLimiter timeLimiterBase = baseRegistry.timeLimiter("materiales", config);
+        TimeLimiter timeLimiterCancelable = mock(TimeLimiter.class);
+        when(timeLimiterCancelable.getName()).thenReturn(timeLimiterBase.getName());
+        when(timeLimiterCancelable.getTimeLimiterConfig()).thenReturn(timeLimiterBase.getTimeLimiterConfig());
+        when(timeLimiterCancelable.executeCompletionStage(any(), any())).thenAnswer(invocation -> {
+            ScheduledExecutorService schedulerArg = invocation.getArgument(0);
+            @SuppressWarnings("unchecked")
+            Supplier<CompletionStage<Object>> supplierArg = invocation.getArgument(1);
+            CompletableFuture<Object> futuro = timeLimiterBase
+                    .executeCompletionStage(schedulerArg, supplierArg)
+                    .toCompletableFuture();
+            schedulerArg.schedule(() -> futuro.cancel(false), 30, TimeUnit.MILLISECONDS);
+            return futuro;
+        });
+
+        TimeLimiterRegistry timeLimiterRegistry = mock(TimeLimiterRegistry.class);
+        when(timeLimiterRegistry.timeLimiter("materiales")).thenReturn(timeLimiterCancelable);
+
+        ResilientExternalCallExecutor executor = new ResilientExternalCallExecutor(
+                retryRegistry,
+                CircuitBreakerRegistry.ofDefaults(),
+                timeLimiterRegistry,
+                integracionExecutor,
+                resilienceScheduler
+        );
+
+        assertThatThrownBy(() -> executor.ejecutarMateriales(() -> {
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return "ok";
+        }))
+                .isInstanceOf(ServicioNoDisponibleException.class)
+                .hasMessageContaining("canceló la consulta");
+    }
+
+    @Test
     @DisplayName("Propaga los errores de ejecución")
     void deberiaPropagarUnErrorDeEjecucion() {
         ResilientExternalCallExecutor executor = crearExecutor(Duration.ofSeconds(2), Duration.ofMillis(10));
@@ -169,7 +227,7 @@ class ResilientExternalCallExecutorTest {
     @DisplayName("Conserva una CompletionException sin causa")
     void deberiaPropagarUnaCompletionExceptionSinCausa() {
         ResilientExternalCallExecutor executor = crearExecutor(Duration.ofSeconds(2), Duration.ofMillis(10));
-        CompletionException esperada = new CompletionException((Throwable) null);
+        CompletionException esperada = new CompletionException(null);
 
         assertThatThrownBy(() -> executor.ejecutarFuentePatentes(() -> {
             throw esperada;

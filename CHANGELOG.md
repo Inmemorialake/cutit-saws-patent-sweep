@@ -43,6 +43,14 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
 - HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
   calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
+- HU-10: `PUT /api/v1/patentes/configuracion/criterios-busqueda` permite al `ADMINISTRADOR` configurar y
+    actualizar las clasificaciones IPC/CPC (1 a 20 códigos únicos, normalizados y de hasta 15 caracteres) y el
+    rango de fecha relativo opcional (`cantidad` positiva y unidad `MESES` o `ANOS`) para futuros barridos,
+    búsquedas y evaluaciones, devolviendo los criterios vigentes, `fechaVigencia` y mensaje de confirmación
+    (200/400/401/403/500 con `ProblemDetail` y `traceId`). Incluye documentación OpenAPI/Swagger en
+    `ConfiguracionController`, vista **Configuración de Barrido > Criterios de búsqueda** en la GUI (`index.html`,
+    `estilos.css`, `app.js`) con gestión de chips, validación y notificaciones toast, además de la integración
+    con los avances de `develop` y pruebas (`MaterialesClientTest`).
 
 ### Corregido
 

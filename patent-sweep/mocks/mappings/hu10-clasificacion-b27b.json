@@ -1,0 +1,43 @@
+{
+  "priority": 0,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": { "contains": "Ripit 5000" },
+      "clasificaciones": { "contains": "B27B 17/00" }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-100001",
+        "tituloPatente": "Aleación de hierro, cobalto y níquel para cadenas de corte",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "15/03/2025",
+        "fechaConcesion": "20/01/2026",
+        "fechaVencimiento": "15/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Composición metálica con hierro, cobalto y níquel para cadenas de motosierra.",
+        "reivindicaciones": ["Reivindicación 1: Aleación con hierro, cobalto y níquel."],
+        "clasificaciones": ["B27B 17/00", "C22C"]
+      },
+      {
+        "patenteId": "PAT-100002",
+        "tituloPatente": "Cuchilla reforzada con hierro y cobalto",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/05/2025",
+        "fechaConcesion": "11/02/2026",
+        "fechaVencimiento": "10/05/2045",
+        "jurisdiccion": "CO",
+        "resumen": "Cuchilla de corte fabricada con hierro y cobalto.",
+        "reivindicaciones": ["Reivindicación 1: Cuchilla con base de hierro y cobalto."],
+        "clasificaciones": ["B27B 17/00"]
+      }
+    ]
+  }
+}

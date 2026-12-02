@@ -25,6 +25,7 @@ import co.edu.univalle.patentsweep.service.event.ConflictoDetectadoEvent;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -168,8 +169,8 @@ class ConflictoServiceTest {
     @DisplayName("la patente externa se persiste con todos sus datos")
     void deberiaConvertirLaPatenteExterna() {
         PatenteExternaDTO externa = new PatenteExternaDTO("PAT-998822", "Aleación", "Cadena",
-                EstadoVigenciaPatente.CONCEDIDA, java.time.LocalDate.of(2020, 1, 1),
-                java.time.LocalDate.of(2024, 3, 20), java.time.LocalDate.of(2040, 3, 20),
+                EstadoVigenciaPatente.CONCEDIDA, LocalDate.of(2020, 1, 1),
+                LocalDate.of(2024, 3, 20), LocalDate.of(2040, 3, 20),
                 "US", "Resumen", List.of("R1", "R2"), List.of("B27B 17/00"));
         Patente guardada = Patente.builder().patenteId(7L).codigoPatente("PAT-998822").titulo("Aleación").build();
         when(patenteRepository.findByCodigoPatente("PAT-998822")).thenReturn(Optional.empty());
@@ -187,6 +188,28 @@ class ConflictoServiceTest {
         assertThat(captor.getValue().getReivindicaciones()).isEqualTo("R1\nR2");
         assertThat(captor.getValue().getFuente()).isEqualTo("FUENTE_EXTERNA");
         assertThat(captor.getValue().getEstadoVigencia()).isEqualTo(EstadoVigenciaPatente.CONCEDIDA);
+    }
+
+    @Test
+    @DisplayName("deja reivindicaciones en null cuando la patente externa no trae reivindicaciones")
+    void deberiaDejarReivindicacionesNulasCuandoSonNulas() {
+        PatenteExternaDTO externaSinReivindicaciones = new PatenteExternaDTO(
+                "PAT-998822", "Aleación", "Cadena", EstadoVigenciaPatente.CONCEDIDA,
+                null, null, null, "US", "Resumen", null, List.of("B27B 17/00"));
+        Patente guardada = Patente.builder().patenteId(8L).codigoPatente("PAT-998822").titulo("Aleación").build();
+        when(patenteRepository.findByCodigoPatente("PAT-998822")).thenReturn(Optional.empty());
+        when(patenteRepository.save(any(Patente.class))).thenReturn(guardada);
+        when(conflictoRepository.countByFormulaIdAndEstado("form-001", EstadoConflicto.DETECTADO)).thenReturn(0L);
+        when(historialService.registrar(eq("form-001"), eq("2"), eq("ingeniera"),
+                eq(OrigenRevision.BUSQUEDA_MANUAL), eq(ResultadoRevision.CON_CONFLICTO),
+                anyMap(), isNull(), any())).thenReturn(revision());
+        when(conflictoRepository.save(any(Conflicto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        servicio.registrarNuevos(formula("2"), "ingeniera", List.of(externaSinReivindicaciones), Map.of());
+
+        ArgumentCaptor<Patente> captor = ArgumentCaptor.forClass(Patente.class);
+        verify(patenteRepository).save(captor.capture());
+        assertThat(captor.getValue().getReivindicaciones()).isNull();
     }
 
     private static FormulaExternaDTO formula(String version) {

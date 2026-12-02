@@ -57,6 +57,7 @@ public class BarridoService {
     private static final String MENSAJE_MATERIALES = "No se pudo comunicar con el servicio de Materiales/Fórmulas";
     private static final String MENSAJE_FUENTE = "No se pudo comunicar con la fuente externa de patentes";
     private static final List<String> CLASIFICACIONES_INICIALES = List.of("B27B 17/00", "B24D 3/00");
+    private static final long RANGO_ANOS_POR_DEFECTO = 5L;
 
     private final BarridoRepository barridoRepository;
     private final MaterialesClient materialesClient;
@@ -145,86 +146,88 @@ public class BarridoService {
             return finalizar(barrido, 0, 0, 0, 0, 0, MENSAJE_SIN_FORMULAS);
         }
 
-        Configuracion configuracion;
-        try {
-            configuracion = configuracionService.criteriosVigentes();
-        } catch (ConfiguracionNoEncontradaException excepcion) {
-            LOG.warn("No hay configuración vigente; se aplican los criterios iniciales de HU-01/HU-10");
-            configuracion = criteriosIniciales();
-        }
-
+        Configuracion configuracion = obtenerConfiguracionEfectiva();
         List<String> clasificaciones = Optional.ofNullable(configuracion.getClasificaciones())
                 .orElse(CLASIFICACIONES_INICIALES);
         LocalDate fechaDesde = fechaDesde(configuracion);
-        int procesadas = 0;
-        int conConflicto = 0;
-        int sinConflicto = 0;
-        int noProcesadas = 0;
-        int omitidas = 0;
-
+        AcumuladorBarrido acumulador = new AcumuladorBarrido();
         for (FormulaResumenDTO resumen : formulas) {
-            String formulaId = resumen.codigo();
-            FormulaExternaDTO formula;
-            try {
-                formula = materialesClient.obtenerFormula(formulaId);
-            } catch (RuntimeException excepcion) {
-                LOG.error("No se pudo obtener el detalle de {}: {}", formulaId, excepcion.getMessage());
-                registrarFallo(formulaId, SIN_VERSION, Map.of("formula", formulaId), excepcion.getMessage());
-                noProcesadas++;
-                continue;
-            }
-            if (formula.estaDescontinuada()) {
-                // El PB no la pide en el barrido: se omite sin marcarla como fallo técnico (C-9).
-                LOG.info("Se omite {}: la fórmula está DESCONTINUADA", formulaId);
-                omitidas++;
-                continue;
-            }
-
-            List<String> terminos = motorCoincidencias.terminosDeBusqueda(formula);
-            List<PatenteExternaDTO> candidatas;
-            try {
-                candidatas = fuentePatentes.buscarPatentes(terminos, clasificaciones, fechaDesde);
-            } catch (RuntimeException excepcion) {
-                LOG.error("{} (fórmula {}): {}", MENSAJE_FUENTE, formulaId, excepcion.getMessage());
-                registrarFallo(formulaId, formula.versionRegistrada(),
-                        parametros(formula, terminos, clasificaciones, fechaDesde, List.of()), excepcion.getMessage());
-                noProcesadas++;
-                continue;
-            }
-
-            Map<String, Object> parametros =
-                    parametros(formula, terminos, clasificaciones, fechaDesde, candidatas);
-            List<Conflicto> conflictos;
-            try {
-                List<PatenteExternaDTO> coincidencias = motorCoincidencias.filtrarConflictos(formula, candidatas);
-                conflictos = conflictoService.registrarNuevos(formula, USUARIO_SISTEMA,
-                        OrigenRevision.BARRIDO_AUTOMATICO, coincidencias, parametros);
-            } catch (RuntimeException excepcion) {
-                LOG.error("No se pudo registrar el resultado de {}: {}", formulaId, excepcion.getMessage());
-                registrarFallo(formulaId, formula.versionRegistrada(), parametros, excepcion.getMessage());
-                noProcesadas++;
-                continue;
-            }
-
-            procesadas++;
-            if (conflictos.isEmpty()) {
-                sinConflicto++;
-                registrarMetrica("sin_conflicto");
-            } else {
-                conConflicto++;
-                registrarMetrica("con_conflicto");
-            }
-            try {
-                estadoFormulaService.recalcular(formulaId);
-            } catch (RuntimeException excepcion) {
-                LOG.debug("No se pudo recalcular el estado de {}: {}", formulaId, excepcion.getMessage());
-            }
+            procesarFormula(resumen.codigo(), clasificaciones, fechaDesde, acumulador);
         }
 
         LOG.info("Barrido finalizado: {} procesadas, {} no procesadas",
-                procesadas, noProcesadas);
-        return finalizar(barrido, formulas.size() - omitidas, procesadas, conConflicto, sinConflicto,
-                noProcesadas, MENSAJE_COMPLETADO);
+                acumulador.procesadas, acumulador.noProcesadas);
+        return finalizar(
+                barrido,
+                formulas.size() - acumulador.omitidas,
+                acumulador.procesadas,
+                acumulador.conConflicto,
+                acumulador.sinConflicto,
+                acumulador.noProcesadas,
+                MENSAJE_COMPLETADO);
+    }
+
+    private Configuracion obtenerConfiguracionEfectiva() {
+        try {
+            return configuracionService.criteriosVigentes();
+        } catch (ConfiguracionNoEncontradaException excepcion) {
+            LOG.warn("No hay configuración vigente; se aplican los criterios iniciales de HU-01/HU-10");
+            return criteriosIniciales();
+        }
+    }
+
+    private void procesarFormula(String formulaId, List<String> clasificaciones,
+                                 LocalDate fechaDesde, AcumuladorBarrido acumulador) {
+        FormulaExternaDTO formula;
+        try {
+            formula = materialesClient.obtenerFormula(formulaId);
+        } catch (RuntimeException excepcion) {
+            LOG.error("No se pudo obtener el detalle de {}: {}", formulaId, excepcion.getMessage());
+            registrarFallo(formulaId, SIN_VERSION, Map.of("formula", formulaId), excepcion.getMessage());
+            acumulador.noProcesadas++;
+            return;
+        }
+        if (formula.estaDescontinuada()) {
+            // El PB no la pide en el barrido: se omite sin marcarla como fallo técnico (C-9).
+            LOG.info("Se omite {}: la fórmula está DESCONTINUADA", formulaId);
+            acumulador.omitidas++;
+            return;
+        }
+
+        List<String> terminos = motorCoincidencias.terminosDeBusqueda(formula);
+        List<PatenteExternaDTO> candidatas;
+        try {
+            candidatas = fuentePatentes.buscarPatentes(terminos, clasificaciones, fechaDesde);
+        } catch (RuntimeException excepcion) {
+            LOG.error("{} (fórmula {}): {}", MENSAJE_FUENTE, formulaId, excepcion.getMessage());
+            registrarFallo(formulaId, formula.versionRegistrada(),
+                    parametros(formula, terminos, clasificaciones, fechaDesde, List.of()), excepcion.getMessage());
+            acumulador.noProcesadas++;
+            return;
+        }
+
+        Map<String, Object> parametros = parametros(formula, terminos, clasificaciones, fechaDesde, candidatas);
+        List<Conflicto> conflictos;
+        try {
+            List<PatenteExternaDTO> coincidencias = motorCoincidencias.filtrarConflictos(formula, candidatas);
+            conflictos = conflictoService.registrarNuevos(formula, USUARIO_SISTEMA,
+                    OrigenRevision.BARRIDO_AUTOMATICO, coincidencias, parametros);
+        } catch (RuntimeException excepcion) {
+            LOG.error("No se pudo registrar el resultado de {}: {}", formulaId, excepcion.getMessage());
+            registrarFallo(formulaId, formula.versionRegistrada(), parametros, excepcion.getMessage());
+            acumulador.noProcesadas++;
+            return;
+        }
+
+        acumulador.procesadas++;
+        if (conflictos.isEmpty()) {
+            acumulador.sinConflicto++;
+            registrarMetrica("sin_conflicto");
+        } else {
+            acumulador.conConflicto++;
+            registrarMetrica("con_conflicto");
+        }
+        recalcularEstadoSeguro(formulaId);
     }
 
     private Configuracion criteriosIniciales() {
@@ -232,7 +235,7 @@ public class BarridoService {
                 .frecuenciaValor(1)
                 .frecuenciaUnidad("DIAS")
                 .frecuenciaHoras(24)
-                .rangoCantidad(5)
+                .rangoCantidad((int) RANGO_ANOS_POR_DEFECTO)
                 .rangoUnidad("ANOS")
                 .clasificaciones(CLASIFICACIONES_INICIALES)
                 .activa(true)
@@ -241,21 +244,24 @@ public class BarridoService {
     }
 
     private LocalDate fechaDesde(Configuracion configuracion) {
-        long cantidad = Optional.ofNullable(configuracion.getRangoCantidad()).orElse(5);
+        long cantidad = Optional.ofNullable(configuracion.getRangoCantidad())
+                .map(Integer::longValue)
+                .orElse(RANGO_ANOS_POR_DEFECTO);
         String unidad = Optional.ofNullable(configuracion.getRangoUnidad())
-                .orElse("ANOS").toUpperCase(Locale.ROOT);
+                .map(u -> u.trim().toUpperCase(Locale.ROOT))
+                .orElse("ANOS");
         LocalDate hoy = LocalDate.now(reloj);
         return switch (unidad) {
             case "DIAS" -> hoy.minusDays(cantidad);
             case "MESES" -> hoy.minusMonths(cantidad);
             case "ANOS" -> hoy.minusYears(cantidad);
-            default -> hoy.minusYears(5);
+            default -> hoy.minusYears(RANGO_ANOS_POR_DEFECTO);
         };
     }
 
     private static Map<String, Object> parametros(FormulaExternaDTO formula, List<String> terminos,
-                                                   List<String> clasificaciones, LocalDate fechaDesde,
-                                                   List<PatenteExternaDTO> candidatas) {
+                                                  List<String> clasificaciones, LocalDate fechaDesde,
+                                                  List<PatenteExternaDTO> candidatas) {
         Map<String, Object> parametros = new LinkedHashMap<>();
         parametros.put("fotoFormula", formula);
         parametros.put("terminos", terminos);
@@ -267,17 +273,25 @@ public class BarridoService {
 
     private void registrarFallo(String formulaId, String version, Map<String, Object> parametros, String mensaje) {
         registrarMetrica("no_procesado");
+        registrarHistorialSeguro(formulaId, version, parametros, mensaje);
+        recalcularEstadoSeguro(formulaId);
+    }
+
+    private void registrarHistorialSeguro(String formulaId, String version,
+                                          Map<String, Object> parametros, String mensaje) {
         try {
             historialService.registrar(formulaId, version, USUARIO_SISTEMA, OrigenRevision.BARRIDO_AUTOMATICO,
                     ResultadoRevision.FALLO_TECNICO, parametros, mensaje, LocalDateTime.now(reloj));
         } catch (RuntimeException excepcion) {
             LOG.error("No se pudo registrar el fallo técnico de {}: {}", formulaId, excepcion.getMessage());
         }
+    }
+
+    private void recalcularEstadoSeguro(String formulaId) {
         try {
             estadoFormulaService.recalcular(formulaId);
         } catch (RuntimeException excepcion) {
-            LOG.debug("No se pudo recalcular el estado de {} tras el fallo: {}",
-                    formulaId, excepcion.getMessage());
+            LOG.debug("No se pudo recalcular el estado de {}: {}", formulaId, excepcion.getMessage());
         }
     }
 
@@ -292,10 +306,7 @@ public class BarridoService {
     /** Métricas para ver en Grafana cuándo corre cada barrido y cómo terminó (ADR-010). */
     private Barrido registrarEjecucion(Barrido barrido) {
         contadorEjecuciones(barrido.getEstado()).increment();
-        AtomicLong marca = ultimaEjecucion.get(barrido.getEstado());
-        if (marca != null) {
-            marca.set(Instant.now(reloj).getEpochSecond());
-        }
+        ultimaEjecucion.get(barrido.getEstado()).set(Instant.now(reloj).getEpochSecond());
         return barrido;
     }
 
@@ -356,5 +367,13 @@ public class BarridoService {
         barrido.setEstado(EstadoBarrido.FALLIDO);
         barrido.setFechaFin(LocalDateTime.now(reloj));
         return barridoRepository.save(barrido);
+    }
+
+    private static final class AcumuladorBarrido {
+        private int procesadas;
+        private int conConflicto;
+        private int sinConflicto;
+        private int noProcesadas;
+        private int omitidas;
     }
 }

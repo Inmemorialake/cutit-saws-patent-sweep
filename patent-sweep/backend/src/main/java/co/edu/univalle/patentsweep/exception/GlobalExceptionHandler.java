@@ -100,6 +100,17 @@ public class GlobalExceptionHandler {
                 "No tiene permisos para realizar esta operación");
     }
 
+    @ExceptionHandler(CriteriosBusquedaInvalidosException.class)
+    public ResponseEntity<ProblemDetail> manejarCriteriosInvalidos(CriteriosBusquedaInvalidosException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());
+    }
+
+    @ExceptionHandler(PersistenciaConfiguracionException.class)
+    public ResponseEntity<ProblemDetail> manejarFalloPersistenciaConfiguracion(PersistenciaConfiguracionException ex) {
+        log.error("Error al persistir configuración de criterios de búsqueda: {}", ex.getMessage(), ex);
+        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> manejarErrorInterno(Exception ex) {
         log.error("Error interno no controlado", ex);
