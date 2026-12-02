@@ -2,10 +2,10 @@
   "priority": 1,
   "request": {
     "method": "GET",
-    "urlPath": "/formulas",
+    "urlPath": "/formulas/aprobadas",
     "queryParameters": {
-      "estado": { "equalTo": "APROBADA" },
-      "pagina": { "equalTo": "1" }
+      "pagina": { "equalTo": "1" },
+      "tamanoPagina": { "equalTo": "50" }
     }
   },
   "response": {
