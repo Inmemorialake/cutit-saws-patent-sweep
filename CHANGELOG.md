@@ -11,10 +11,12 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
-- HU-03 (paso 5): envío del dictamen de evaluación a Materiales/Fórmulas con ruta configurable, reintentos para
-  timeout/5xx y estados `COMPLETADA`, `FALLIDA` o `PENDIENTE_DE_ENVIO`. El cuerpo incluye el contrato del PB y
-  datos complementarios de fórmula, versión, conteo de patentes, fecha y `traceId`.
-- Mock WireMock e integración de HU-03 para verificar el dictamen enviado con los conflictos vigentes.
+- HU-03 completada: recepción asíncrona con ticket único, evaluación de fórmula, registro de conflictos e
+  historial, y envío del dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo usa el contrato confirmado
+  por Materiales (`ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
+- HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
+  mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
 
 ### Corregido
 
