@@ -11,6 +11,12 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- HU-09: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` descarta un conflicto `DETECTADO` como falso
+  positivo y guarda el motivo (10 a 500 caracteres), el usuario del token y la fecha. El descarte es permanente
+  para la pareja fórmula-patente y el conflicto deja de contar como alerta activa en HU-04. Responde
+  200/400/401/403/404/409/500 con los mensajes del PB; dos descartes simultáneos se serializan con bloqueo de
+  fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI queda pendiente
+  de la ficha de HU-08.
 - HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
   fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
   `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
