@@ -180,6 +180,7 @@ nav {
   display: flex;
   gap: 0.75rem;
   align-items: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
 }
 .fila-form > div {
@@ -194,6 +195,7 @@ nav {
   color: var(--error);
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
+  text-align: center;
 }
 
 .aviso {
