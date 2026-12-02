@@ -30,6 +30,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
 - HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
   mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
+- HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
+  calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
 
 ### Corregido
 

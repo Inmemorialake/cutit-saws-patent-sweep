@@ -42,11 +42,8 @@ public class EstadoFormulaService {
 
     /** Estado calculado y fecha de la última revisión (nula si la fórmula no se ha revisado o falló). */
     public record EstadoCalculado(EstadoFormula estado, LocalDateTime fechaUltimaRevision,
-                                  List<Conflicto> alertasActivas) {
-
-        public EstadoCalculado(EstadoFormula estado, LocalDateTime fechaUltimaRevision) {
-            this(estado, fechaUltimaRevision, List.of());
-        }
+                                  List<Conflicto> alertasActivas, String nombreFormula,
+                                  String explicacionEstado) {
     }
 
     /** Alias usado por HU-02 y HU-01: recalcula el estado vigente sin persistirlo. */
@@ -71,15 +68,32 @@ public class EstadoFormulaService {
         List<Conflicto> vigentes = conflictoRepository
                 .findByFormulaIdAndEstadoOrderByFechaDeteccionDesc(formulaId, EstadoConflicto.DETECTADO);
         if (!vigentes.isEmpty()) {
-            return new EstadoCalculado(EstadoFormula.CONFLICTO_DETECTADO, fecha, vigentes);
+            return crearResultado(formula, EstadoFormula.CONFLICTO_DETECTADO, fecha, vigentes);
         }
         if (evaluacionRepository.existsByFormulaIdAndEstadoIn(formulaId, EVALUACIONES_ABIERTAS)) {
-            return new EstadoCalculado(EstadoFormula.PENDIENTE_REVISION, fecha);
+            return crearResultado(formula, EstadoFormula.PENDIENTE_REVISION, fecha, List.of());
         }
         if (ultima.isEmpty() || ultima.get().getResultado() == ResultadoRevision.FALLO_TECNICO
                 || !formula.versionRegistrada().equals(ultima.get().getVersionFormula())) {
-            return new EstadoCalculado(EstadoFormula.NO_PROCESADO, null);
+            return crearResultado(formula, EstadoFormula.NO_PROCESADO, null, List.of());
         }
-        return new EstadoCalculado(EstadoFormula.LIBRE, fecha);
+        return crearResultado(formula, EstadoFormula.LIBRE, fecha, List.of());
+    }
+
+    private static EstadoCalculado crearResultado(FormulaExternaDTO formula, EstadoFormula estado,
+                                                   LocalDateTime fecha, List<Conflicto> alertas) {
+        return new EstadoCalculado(estado, fecha, alertas, formula.nombre(), explicarEstado(estado, alertas.size()));
+    }
+
+    private static String explicarEstado(EstadoFormula estado, int cantidadAlertas) {
+        return switch (estado) {
+            case CONFLICTO_DETECTADO -> cantidadAlertas == 1
+                    ? "Se detectó 1 coincidencia con una patente; revisa la alerta activa antes de continuar."
+                    : "Se detectaron " + cantidadAlertas
+                            + " coincidencias con patentes; revisa las alertas activas antes de continuar.";
+            case PENDIENTE_REVISION -> "La evaluación de patentes está en proceso o pendiente de envío.";
+            case NO_PROCESADO -> "No hay una revisión exitosa aplicable a la versión vigente de esta fórmula.";
+            case LIBRE -> "La revisión vigente no detecta conflictos de patente activos.";
+        };
     }
 }
