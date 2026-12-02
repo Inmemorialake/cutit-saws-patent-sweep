@@ -40,7 +40,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfig {
 
     private static final String[] RUTAS_PUBLICAS = {
-        "/", "/index.html", "/estilos.css", "/app.js", "/favicon.svg", "/favicon.ico", "/fuentes/**",
+        "/", "/index.html", "/estilos.css", "/app.js", "/tema.js", "/favicon.svg", "/favicon.ico", "/fuentes/**",
         "/api/v1/auth/login",
         "/actuator/health",
         "/swagger-ui.html",

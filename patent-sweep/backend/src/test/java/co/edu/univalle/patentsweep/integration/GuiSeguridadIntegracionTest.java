@@ -40,9 +40,11 @@ class GuiSeguridadIntegracionTest extends IntegracionBase {
     }
 
     @Test
-    @DisplayName("el favicon es público")
-    void deberiaServirElFaviconSinToken() throws Exception {
+    @DisplayName("el favicon, el script del tema y la fuente son públicos")
+    void deberiaServirLosRecursosDeLaGuiSinToken() throws Exception {
         mockMvc.perform(get("/favicon.svg")).andExpect(status().isOk());
+        mockMvc.perform(get("/tema.js")).andExpect(status().isOk());
+        mockMvc.perform(get("/fuentes/atkinson-hyperlegible-next-latin.woff2")).andExpect(status().isOk());
     }
 
     @Test

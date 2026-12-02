@@ -489,6 +489,18 @@
 
   $("btn-salir").addEventListener("click", () => cerrarSesion());
 
+  /* Selector de tema: los botones reflejan la preferencia con aria-pressed; tema.js aplica y guarda la elección. */
+  const botonesTema = document.querySelectorAll("[data-tema-opcion]");
+  function pintarSelectorTema() {
+    const elegida = window.PatentSweepTema ? window.PatentSweepTema.preferencia() : "sistema";
+    botonesTema.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.temaOpcion === elegida)));
+  }
+  botonesTema.forEach((b) =>
+    b.addEventListener("click", () => window.PatentSweepTema && window.PatentSweepTema.elegir(b.dataset.temaOpcion)),
+  );
+  document.addEventListener("tema-cambiado", pintarSelectorTema);
+  pintarSelectorTema();
+
   /* «Saltar al contenido» (WCAG 2.4.1): mueve el foco sin tocar la URL, que el enrutador usa para las vistas. En el
      login lleva al formulario, porque el contenido de la aplicación está oculto. */
   document.querySelector(".saltar").addEventListener("click", (ev) => {

@@ -27,6 +27,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 - Nuevo sistema visual de la GUI («acero templado»): degradado de templado en la barra superior, que hace un barrido
   mientras hay consultas en curso; profundidad en tres niveles; tipografía Atkinson Hyperlegible Next alojada en el
   servidor; micro-animaciones que respetan `prefers-reduced-motion`; silueta de disco de sierra en el ingreso.
+- Selector de tema (Claro, Oscuro y Sistema) al pie del menú. La elección se recuerda, «Sistema» sigue a
+  `prefers-color-scheme` en vivo y el tema se aplica antes de pintar, sin destellos.
 
 ### Añadido
 

@@ -66,37 +66,36 @@
 
   --disco-login: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420' fill='none' stroke='%239AA5B4' stroke-width='1.5'%3E%3Cpath d='M410.0 210.0 L393.1 227.9 L407.5 241.3 L388.1 256.3 L400.2 271.8 L378.6 283.6 L388.2 300.8 L365.0 309.1 L371.8 327.6 L347.6 332.1 L351.4 351.4 L326.8 352.1 L327.6 371.8 L303.2 368.7 L300.8 388.2 L277.2 381.3 L271.8 400.2 L249.6 389.7 L241.3 407.5 L221.0 393.7 L210.0 410.0 L192.1 393.1 L178.7 407.5 L163.7 388.1 L148.2 400.2 L136.4 378.6 L119.2 388.2 L110.9 365.0 L92.4 371.8 L87.9 347.6 L68.6 351.4 L67.9 326.8 L48.2 327.6 L51.3 303.2 L31.8 300.8 L38.7 277.2 L19.8 271.8 L30.3 249.6 L12.5 241.3 L26.3 221.0 L10.0 210.0 L26.9 192.1 L12.5 178.7 L31.9 163.7 L19.8 148.2 L41.4 136.4 L31.8 119.2 L55.0 110.9 L48.2 92.4 L72.4 87.9 L68.6 68.6 L93.2 67.9 L92.4 48.2 L116.8 51.3 L119.2 31.8 L142.8 38.7 L148.2 19.8 L170.4 30.3 L178.7 12.5 L199.0 26.3 L210.0 10.0 L227.9 26.9 L241.3 12.5 L256.3 31.9 L271.8 19.8 L283.6 41.4 L300.8 31.8 L309.1 55.0 L327.6 48.2 L332.1 72.4 L351.4 68.6 L352.1 93.2 L371.8 92.4 L368.7 116.8 L388.2 119.2 L381.3 142.8 L400.2 148.2 L389.7 170.4 L407.5 178.7 L393.7 199.0Z'/%3E%3Ccircle cx='210' cy='210' r='150'/%3E%3Ccircle cx='210' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Ccircle cx='210' cy='210' r='34'/%3E%3Ccircle cx='210' cy='210' r='14'/%3E%3C/svg%3E");
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --fondo: #0e131a;
-    --superficie: #161d27;
-    --elevada: #1d2532;
-    --texto: #e7ebf0;
-    --suave: #a0abb8;
-    --borde: #2a3442;
-    --borde-control: #7e8a99;
-    --primario: #93a6ff;
-    --primario-osc: #b0beff;
-    --sobre-primario: #0e131a;
-    --foco: #93a6ff;
-    --halo-foco: rgb(147 166 255 / 28%);
-    --info-bg: #1b2440;
-    --error: #ff8a80;
-    --error-bg: #3a1d1b;
-    --ok: #4ade80;
-    --ok-bg: #12301f;
-    --alerta: #fbbf24;
-    --alerta-bg: #33290f;
-    --templado: linear-gradient(90deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
-    --templado-vertical: linear-gradient(180deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
-    --templado-barrido: linear-gradient(90deg, #e8b84f, #d07a3c, #a160d0, #93a6ff, #a160d0, #d07a3c, #e8b84f);
-    --sombra-1: 0 1px 2px rgb(0 0 0 / 40%);
-    --sombra-2: 0 2px 4px rgb(0 0 0 / 35%), 0 14px 30px -8px rgb(0 0 0 / 55%);
-    --sombra-3: 0 4px 10px rgb(0 0 0 / 40%), 0 32px 64px -16px rgb(0 0 0 / 70%);
-    --brillo-boton: inset 0 1px 0 rgb(255 255 255 / 25%);
-    --disco-login: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420' fill='none' stroke='%233A4757' stroke-width='1.5'%3E%3Cpath d='M410.0 210.0 L393.1 227.9 L407.5 241.3 L388.1 256.3 L400.2 271.8 L378.6 283.6 L388.2 300.8 L365.0 309.1 L371.8 327.6 L347.6 332.1 L351.4 351.4 L326.8 352.1 L327.6 371.8 L303.2 368.7 L300.8 388.2 L277.2 381.3 L271.8 400.2 L249.6 389.7 L241.3 407.5 L221.0 393.7 L210.0 410.0 L192.1 393.1 L178.7 407.5 L163.7 388.1 L148.2 400.2 L136.4 378.6 L119.2 388.2 L110.9 365.0 L92.4 371.8 L87.9 347.6 L68.6 351.4 L67.9 326.8 L48.2 327.6 L51.3 303.2 L31.8 300.8 L38.7 277.2 L19.8 271.8 L30.3 249.6 L12.5 241.3 L26.3 221.0 L10.0 210.0 L26.9 192.1 L12.5 178.7 L31.9 163.7 L19.8 148.2 L41.4 136.4 L31.8 119.2 L55.0 110.9 L48.2 92.4 L72.4 87.9 L68.6 68.6 L93.2 67.9 L92.4 48.2 L116.8 51.3 L119.2 31.8 L142.8 38.7 L148.2 19.8 L170.4 30.3 L178.7 12.5 L199.0 26.3 L210.0 10.0 L227.9 26.9 L241.3 12.5 L256.3 31.9 L271.8 19.8 L283.6 41.4 L300.8 31.8 L309.1 55.0 L327.6 48.2 L332.1 72.4 L351.4 68.6 L352.1 93.2 L371.8 92.4 L368.7 116.8 L388.2 119.2 L381.3 142.8 L400.2 148.2 L389.7 170.4 L407.5 178.7 L393.7 199.0Z'/%3E%3Ccircle cx='210' cy='210' r='150'/%3E%3Ccircle cx='210' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Ccircle cx='210' cy='210' r='34'/%3E%3Ccircle cx='210' cy='210' r='14'/%3E%3C/svg%3E");
-  }
+/* Tema oscuro: lo aplica tema.js según la elección del usuario o, con «Sistema», según prefers-color-scheme. */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #0e131a;
+  --superficie: #161d27;
+  --elevada: #1d2532;
+  --texto: #e7ebf0;
+  --suave: #a0abb8;
+  --borde: #2a3442;
+  --borde-control: #7e8a99;
+  --primario: #93a6ff;
+  --primario-osc: #b0beff;
+  --sobre-primario: #0e131a;
+  --foco: #93a6ff;
+  --halo-foco: rgb(147 166 255 / 28%);
+  --info-bg: #1b2440;
+  --error: #ff8a80;
+  --error-bg: #3a1d1b;
+  --ok: #4ade80;
+  --ok-bg: #12301f;
+  --alerta: #fbbf24;
+  --alerta-bg: #33290f;
+  --templado: linear-gradient(90deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
+  --templado-vertical: linear-gradient(180deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
+  --templado-barrido: linear-gradient(90deg, #e8b84f, #d07a3c, #a160d0, #93a6ff, #a160d0, #d07a3c, #e8b84f);
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --sombra-2: 0 2px 4px rgb(0 0 0 / 35%), 0 14px 30px -8px rgb(0 0 0 / 55%);
+  --sombra-3: 0 4px 10px rgb(0 0 0 / 40%), 0 32px 64px -16px rgb(0 0 0 / 70%);
+  --brillo-boton: inset 0 1px 0 rgb(255 255 255 / 25%);
+  --disco-login: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420' fill='none' stroke='%233A4757' stroke-width='1.5'%3E%3Cpath d='M410.0 210.0 L393.1 227.9 L407.5 241.3 L388.1 256.3 L400.2 271.8 L378.6 283.6 L388.2 300.8 L365.0 309.1 L371.8 327.6 L347.6 332.1 L351.4 351.4 L326.8 352.1 L327.6 371.8 L303.2 368.7 L300.8 388.2 L277.2 381.3 L271.8 400.2 L249.6 389.7 L241.3 407.5 L221.0 393.7 L210.0 410.0 L192.1 393.1 L178.7 407.5 L163.7 388.1 L148.2 400.2 L136.4 378.6 L119.2 388.2 L110.9 365.0 L92.4 371.8 L87.9 347.6 L68.6 351.4 L67.9 326.8 L48.2 327.6 L51.3 303.2 L31.8 300.8 L38.7 277.2 L19.8 271.8 L30.3 249.6 L12.5 241.3 L26.3 221.0 L10.0 210.0 L26.9 192.1 L12.5 178.7 L31.9 163.7 L19.8 148.2 L41.4 136.4 L31.8 119.2 L55.0 110.9 L48.2 92.4 L72.4 87.9 L68.6 68.6 L93.2 67.9 L92.4 48.2 L116.8 51.3 L119.2 31.8 L142.8 38.7 L148.2 19.8 L170.4 30.3 L178.7 12.5 L199.0 26.3 L210.0 10.0 L227.9 26.9 L241.3 12.5 L256.3 31.9 L271.8 19.8 L283.6 41.4 L300.8 31.8 L309.1 55.0 L327.6 48.2 L332.1 72.4 L351.4 68.6 L352.1 93.2 L371.8 92.4 L368.7 116.8 L388.2 119.2 L381.3 142.8 L400.2 148.2 L389.7 170.4 L407.5 178.7 L393.7 199.0Z'/%3E%3Ccircle cx='210' cy='210' r='150'/%3E%3Ccircle cx='210' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Ccircle cx='210' cy='210' r='34'/%3E%3Ccircle cx='210' cy='210' r='14'/%3E%3C/svg%3E");
 }
 
 /* ---------- Base ---------- */
@@ -454,6 +453,64 @@ button.secundario:hover:not(:disabled) {
   transform-origin: center;
   animation: crecer-y var(--normal) var(--curva) both;
 }
+/* ---------- Selector de tema (pie del menú) ---------- */
+.tema {
+  margin-top: auto;
+  padding: 0 0.25rem;
+}
+.tema-titulo {
+  display: block;
+  margin: 0 0 0.4rem 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--suave);
+}
+.tema-opciones {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--elevada);
+}
+.tema-btn {
+  flex: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 0;
+  padding: 0.4rem 0.2rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--suave);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.tema-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tema-btn:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: none;
+  transform: none;
+}
+/* La opción elegida se marca con superficie, sombra y texto fuerte, además de aria-pressed. */
+.tema-btn[aria-pressed="true"] {
+  color: var(--texto);
+  background: var(--superficie);
+  border-color: var(--borde-control); /* ≥ 3:1 frente al grupo, en claro y oscuro (WCAG 1.4.11) */
+  box-shadow: var(--sombra-1);
+}
 .principal {
   display: flex;
   flex-direction: column;
@@ -473,10 +530,8 @@ button.secundario:hover:not(:disabled) {
   -webkit-backdrop-filter: saturate(160%) blur(12px);
   backdrop-filter: saturate(160%) blur(12px);
 }
-@media (prefers-color-scheme: dark) {
-  .barra {
-    background: rgb(14 19 26 / 80%);
-  }
+:root[data-tema="oscuro"] .barra {
+  background: rgb(14 19 26 / 80%);
 }
 /* Línea templada bajo la barra; mientras hay una consulta en curso hace un barrido. */
 .barra::after {
@@ -1130,6 +1185,25 @@ textarea {
   .nav-btn {
     width: auto;
   }
+  .tema {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0;
+  }
+  .tema-titulo {
+    margin: 0;
+  }
+  .tema-opciones {
+    flex: 1;
+    max-width: 320px;
+  }
+  .tema-btn {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: var(--objetivo-minimo);
+  }
   .nav-btn[aria-current="page"]::before {
     top: auto;
     bottom: 0;
@@ -1194,7 +1268,8 @@ textarea {
   .tabla-wrap {
     border: 1px solid CanvasText;
   }
-  .nav-btn[aria-current="page"] {
+  .nav-btn[aria-current="page"],
+  .tema-btn[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }
   .barra::after,

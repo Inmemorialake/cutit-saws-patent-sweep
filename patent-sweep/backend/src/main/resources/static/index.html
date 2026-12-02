@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>Iniciar sesión · Patent Sweep</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script src="tema.js"></script>
     <link rel="stylesheet" href="estilos.css" />
   </head>
   <body>
@@ -43,6 +44,25 @@
           <button type="button" class="nav-btn" data-vista="conflictos">Gestión de Conflictos</button>
           <button type="button" class="nav-btn" data-vista="configuracion" data-roles="ADMINISTRADOR">Configuración de Barrido</button>
         </nav>
+
+        <!-- Tema de color: claro, oscuro o el del sistema (tema.js). -->
+        <div class="tema" role="group" aria-labelledby="tema-titulo">
+          <span id="tema-titulo" class="tema-titulo">Tema</span>
+          <div class="tema-opciones">
+            <button type="button" class="tema-btn" data-tema-opcion="claro" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+              Claro
+            </button>
+            <button type="button" class="tema-btn" data-tema-opcion="oscuro" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+              Oscuro
+            </button>
+            <button type="button" class="tema-btn" data-tema-opcion="sistema" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>
+              Sistema
+            </button>
+          </div>
+        </div>
       </aside>
 
       <div class="principal">

@@ -62,6 +62,9 @@ anterior. Las comprobaciones se repitieron: axe 0 violaciones, CSP sin violacion
   (la CSP no permite fuentes externas). Cifras tabulares en tablas y detalles.
 - **Profundidad:** tres niveles de sombra teñida de grafito (formularios y tablas, avisos, diálogos) y radios por
   nivel (8, 14 y 18 px). Los colores, sombras y radios están en las variables de `:root`.
+- **Tema:** selector Claro, Oscuro y Sistema al pie del menú (`tema.js`, cargado en el `<head>` para aplicarse
+  antes de pintar). La opción elegida se marca con `aria-pressed` y un borde de 3:1 o más.
+  `herramientas/tema.mjs` comprueba las 8 transiciones.
 - **Movimiento:** solo como respuesta a una acción (entrada de la vista, resultados, apertura de diálogos, avisos,
   chips, botones). Con `prefers-reduced-motion` todo queda quieto.
 
