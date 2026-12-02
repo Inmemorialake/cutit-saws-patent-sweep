@@ -77,6 +77,7 @@ patentsweep:
     retraso-inicial: ${BARRIDO_RETRASO_INICIAL:30s}
   materiales:
     url-base: ${MATERIALES_URL:http://apis-simuladas:8080}
+    ruta-dictamen: ${MATERIALES_DICTAMEN_PATH:/formulas/{codigo}/dictamen-patente}
   fuente-patentes:
     url-base: ${FUENTE_PATENTES_URL:http://apis-simuladas:8080}
   http:
@@ -106,6 +107,11 @@ resilience4j:
         # PB HU-04: la consulta de estado verifica la fórmula una sola vez y en 5 s como máximo.
         max-attempts: 1
         wait-duration: 5s
+      materialesDictamen:
+        max-attempts: 3
+        wait-duration: 5s
+        retry-exceptions:
+          - co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException
       fuentePatentes:
         max-attempts: 3
         wait-duration: 5s
@@ -121,6 +127,10 @@ resilience4j:
       materialesVerificacion:
         timeout-duration: 5s
         cancel-running-future: true
+      materialesDictamen:
+        # 3 intentos de 20 s + 2 esperas de 5 s.
+        timeout-duration: 70s
+        cancel-running-future: true
       fuentePatentes:
         timeout-duration: 70s
         cancel-running-future: true
@@ -134,6 +144,13 @@ resilience4j:
         record-exceptions:
           - co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException
       materialesVerificacion:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        record-exceptions:
+          - co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException
+      materialesDictamen:
         sliding-window-size: 10
         minimum-number-of-calls: 5
         failure-rate-threshold: 50

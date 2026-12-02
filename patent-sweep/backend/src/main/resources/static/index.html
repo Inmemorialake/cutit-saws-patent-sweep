@@ -48,6 +48,14 @@
           >
             Patentes &gt; Búsqueda Manual
           </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-vista="historial"
+            data-roles="ADMINISTRADOR"
+          >
+            Patentes &gt; Historial de Patentes
+          </button>
           <button type="button" class="nav-btn" data-vista="estado">
             Patentes &gt; Estado de Barrido
           </button>
@@ -84,6 +92,28 @@
           <p class="error-campo" id="busqueda-error-campo" hidden></p>
           <div id="busqueda-estado" role="status" aria-live="polite"></div>
           <div id="busqueda-resultado"></div>
+        </section>
+
+        <!-- HU-05 -->
+        <section id="pantalla-historial" hidden>
+          <h2>Historial de auditoría de patentes</h2>
+          <form id="form-historial" class="fila-form" novalidate>
+            <div>
+              <label for="historial-formula">Código de fórmula</label>
+              <input
+                id="historial-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button type="submit" id="historial-boton">Consultar Historial</button>
+          </form>
+          <p class="error-campo" id="historial-error-campo" hidden></p>
+          <div id="historial-estado" role="status" aria-live="polite"></div>
+          <div id="historial-resultado"></div>
         </section>
 
         <!-- HU-04 -->
@@ -141,6 +171,33 @@
         </section>
       </main>
     </div>
+
+    <!-- HU-09: modal de descarte. Lo abre abrirDescarte(conflictoId, alTerminar) desde la ficha de HU-08. -->
+    <dialog id="descarte-dialogo" class="dialogo" aria-labelledby="descarte-titulo">
+      <form id="descarte-form" method="dialog" novalidate>
+        <h2 id="descarte-titulo">Descartar Conflicto</h2>
+        <p class="sub">
+          Conflicto <strong id="descarte-conflicto"></strong>. El descarte es permanente y no puede revertirse.
+        </p>
+        <label for="descarte-motivo">Motivo de descarte</label>
+        <textarea
+          id="descarte-motivo"
+          rows="5"
+          maxlength="500"
+          required
+          aria-describedby="descarte-contador descarte-error-campo"
+        ></textarea>
+        <small class="contador" id="descarte-contador">0 / 500</small>
+        <p class="error-campo" id="descarte-error-campo" hidden></p>
+        <div id="descarte-estado" role="status" aria-live="polite"></div>
+        <div class="acciones">
+          <button type="button" class="secundario" id="descarte-cancelar">Cancelar</button>
+          <button type="submit" id="descarte-confirmar">Confirmar Descarte</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="app.js"></script>
   </body>

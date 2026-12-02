@@ -12,6 +12,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Iniciar sesión | Valida un usuario existente y devuelve un JWT Bearer | `POST /api/v1/auth/login` |
 | Interfaz web | Login, «Patentes > Búsqueda Manual» y «Patentes > Estado de Barrido» | `http://localhost:8085/` |
 | Buscar conflictos (HU-02) | Ejecuta una búsqueda manual para una fórmula; requiere rol `ADMINISTRADOR` | `POST /api/v1/patentes/busqueda` |
+| Descartar un conflicto (HU-09) | Marca un conflicto `DETECTADO` como falso positivo, de forma permanente; requiere rol `ADMINISTRADOR` | `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` |
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
 | Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
@@ -22,7 +23,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-05 a HU-12. El acceso a los
+**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06, HU-08 y HU-10 a HU-12. La GUI del descarte (HU-09) espera la ficha del conflicto de HU-08. El acceso a los
 endpoints protegidos requiere un JWT obtenido mediante el login.
 
 ---
@@ -149,6 +150,23 @@ con conflicto y 1 sin conflicto. `MocksDelRepositorioIntegracionTest` lo comprue
 | `form-004` (después de buscarla) | **200** `LIBRE` con `alertasActivas: []` |
 | `abc` | **400** «El identificador de la fórmula no es válido» |
 
+### `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte`
+
+Tome un `conflictoId` de `alertasActivas` en el estado de `form-001` (después de buscarla). El descarte es
+**permanente**: para repetir las pruebas en local, recree la base con `docker compose down -v`.
+
+| Petición | Resultado esperado |
+|---|---|
+| Cuerpo `{"motivoDescarte":"La patente protege una aleación con titanio, que la fórmula no usa."}` | **200** `DESCARTADO`, con el usuario del token y `fechaDescarte` |
+| El mismo conflicto otra vez | **409** «El conflicto ya fue descartado previamente» |
+| `{"motivoDescarte":"corto"}` o sin cuerpo | **400** «El motivo de descarte es obligatorio y debe tener al menos 10 caracteres» |
+| Motivo de 501 caracteres | **400** «El motivo de descarte no puede superar los 500 caracteres» |
+| `conflictoId` = `12345` | **400** «El identificador del conflicto no es válido» |
+| `conflictoId` = `999999` | **404** «El conflicto consultado no fue encontrado» |
+| Sin token / usuario `SERVICIO` | **401** / **403** |
+
+Después de descartar los dos conflictos de `form-001`, su estado pasa a **`LIBRE`** con `alertasActivas: []`.
+
 Todos los errores vienen en formato ProblemDetail con un `traceId`, que también aparece en el log
 (`docker compose logs api-patent-sweep`).
 
@@ -169,6 +187,12 @@ curl -s -X POST http://localhost:8085/api/v1/patentes/busqueda \
 
 curl -s http://localhost:8085/api/v1/patentes/estado/form-001 \
   -H "Authorization: Bearer $TOKEN"
+
+# Use un conflictoId de alertasActivas. El descarte no se puede revertir.
+curl -s -X PATCH http://localhost:8085/api/v1/patentes/conflictos/<conflictoId>/descarte \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"motivoDescarte":"La patente protege una aleación con titanio, que la fórmula no usa."}'
 ```
 
 En PowerShell use `curl.exe` y escape las comillas del JSON, o use `Invoke-RestMethod`.

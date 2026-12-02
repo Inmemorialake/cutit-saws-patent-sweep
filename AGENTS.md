@@ -2,7 +2,7 @@
 
 ## Identidad y prioridad
 
-Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad del Valle). Backend Java 21 + Spring Boot 3.5.16 en `patent-sweep/backend`, paquete raíz `co.edu.univalle.patentsweep`. Versión vigente: `v1.0.0-beta.4`; Sprint 0 y Sprint 1 cerrados (HU-00, HU-01, HU-02 y HU-04), desplegada en producción el 2026-11-25.
+Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad del Valle). Backend Java 21 + Spring Boot 3.5.16 en `patent-sweep/backend`, paquete raíz `co.edu.univalle.patentsweep`. Versión vigente: `v1.0.0-beta.5`; Sprint 0 y Sprint 1 cerrados (HU-00, HU-01, HU-02 y HU-04), desplegada en producción el 2026-11-25.
 
 **Regla de oro: el estado real del proyecto manda.** Ante discrepancias, este es el orden de precedencia:
 
@@ -18,19 +18,20 @@ Sí existe:
 
 - `POST /api/v1/patentes/busqueda`: búsqueda manual (HU-02) restringida a `ADMINISTRADOR`; consulta Materiales/Fórmulas y la fuente de patentes, filtra con el motor de coincidencias, persiste conflictos/historial y devuelve 200/400/401/403/404/409/503 (D-7, ADR-009).
 - `GET /api/v1/patentes/estado/{formulaId}` (HU-04) → 200/400/401/404/500/503; devuelve `alertasActivas`, usa los mensajes del PB y verifica la fórmula en 5 s sin reintentos. El estado se calcula en cada consulta y no se persiste (ADR-003/004). El arquetipo del Sprint 0 (registro de patentes) se retiró.
+- `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` (HU-05) → 200/400/401/403/404/500/503; solo `ADMINISTRADOR`. Devuelve páginas de 20 eventos por `fechaRevision` descendente con `fechaEvento`, `tipoOrigen`, `resultado` y `usuarioResponsable` (`SISTEMA` en orígenes automáticos); verifica la fórmula en Materiales/Fórmulas en 5 s sin reintentos y responde 200 con `eventos: []` si no hay registros o la página supera el total.
 - `GET /api/v1/patentes/conflictos` (HU-07) → 200/400/401/404/500/503; lista paginada (20 por página, del más reciente al más antiguo) con los filtros opcionales `estadoConflicto` y `formulaId`; la fórmula filtrada se verifica en Materiales (5 s, sin reintentos). Cualquier usuario autenticado puede consultarlo (D-15).
 - Barrido automático (HU-01): `BarridoScheduler` con `Trigger` dinámico y ShedLock (el primero corre 30 s después de arrancar, D-14), `MaterialesClient.listarAprobadas` por páginas de 10, orquestación por fórmula con origen `BARRIDO_AUTOMATICO`, recuperación de barridos huérfanos y métricas `patentsweep.barrido.duracion` / `patentsweep.barrido.formulas{resultado}` / `patentsweep.barrido.ejecuciones{estado}` / `patentsweep.barrido.ultima.ejecucion{estado}` (D-2, D-5, D-10).
 - Errores `ProblemDetail` (RFC 9457) con `traceId`; Swagger/OpenAPI y Actuator. El health check (`SaludController`) y Swagger son públicos; Actuator corre en el puerto interno `MANAGEMENT_PUERTO` (9091) y Prometheus solo pasa sin JWT por ese puerto; en el puerto de la API las métricas exigen JWT (ADR-008, ADR-010).
 - `POST /api/v1/auth/login` autentica usuarios existentes y devuelve un JWT Bearer con expiración, username y rol; no hay registro ni administración de usuarios.
-- PostgreSQL 16 con Flyway V1–V7; entidades y repositorios mapeados para todas las tablas del esquema, con enums y excepciones propias.
+- PostgreSQL 16 con Flyway V1–V8; entidades y repositorios mapeados para todas las tablas del esquema, con enums y excepciones propias.
 - Spring Security con JWT y roles `ADMINISTRADOR`/`SERVICIO`, Resilience4j, caché Caffeine, AOP, reloj inyectable, `RestClient` y clientes funcionales para Materiales y la fuente de patentes (HU-00/HU-02, ADR-008).
-- Pruebas de JWT, usuarios, filtro, handlers, motores, clientes WireMock, controladores y servicios; `mvn clean verify` pasa con 160 pruebas (las de integración necesitan Docker), JaCoCo y Checkstyle en verde.
+- Pruebas de JWT, usuarios, filtro, handlers, motores, clientes WireMock, controladores y servicios; `mvn clean verify` pasa con 207 pruebas (las de integración necesitan Docker), JaCoCo y Checkstyle en verde.
 - Docker multi-etapa, Compose, CI y CD a EC2 por SSM (sin SSH, imagen fijada por digest de GHCR).
 - Monitoreo (ADR-010): Prometheus, Grafana con tableros provisionados (`patent-sweep/monitoring/`) y node-exporter (profile `servidor` en local). En producción Caddy es la única entrada pública (HTTPS en 80/443) y la API escucha solo en `127.0.0.1:8085`.
 
 No existe todavía:
 
-- HU-05, HU-06 y HU-08…HU-12: evaluación, auditoría, notificaciones ni configuración operativa.
+- HU-06 y HU-08…HU-12: evaluación, notificaciones y configuración operativa; el historial de HU-05 ya es de solo lectura y no incluye evaluación.
 - Registro y administración de usuarios: las cuentas iniciales se siembran desde variables de entorno y se guardan en PostgreSQL (DA-11 restaurado parcialmente, ADR-008).
 - `ConflictoDetectadoEvent` ya se publica en HU-02, pero todavía no hay listeners; el resto del código anterior se recupera desde `238806c` solo cuando una HU lo pida.
 

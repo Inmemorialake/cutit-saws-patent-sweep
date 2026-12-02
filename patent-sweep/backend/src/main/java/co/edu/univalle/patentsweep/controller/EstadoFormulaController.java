@@ -56,7 +56,9 @@ public class EstadoFormulaController {
                 resultado.estado(),
                 resultado.fechaUltimaRevision(),
                 resultado.alertasActivas().stream().map(mapper::aAlerta).toList(),
-                MENSAJE_EXITO
+                MENSAJE_EXITO,
+                resultado.nombreFormula(),
+                resultado.explicacionEstado()
         ));
     }
 }

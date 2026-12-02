@@ -7,6 +7,18 @@
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const MSG_FORMATO =
     "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
+  const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
+
+  const ORIGENES_HISTORIAL = {
+    BARRIDO_AUTOMATICO: "Barrido automático",
+    BUSQUEDA_MANUAL: "Búsqueda manual",
+    EVALUACION_AUTOMATICA: "Evaluación automática",
+  };
+  const RESULTADOS_HISTORIAL = {
+    CON_CONFLICTO: ["Con conflicto", "error"],
+    SIN_CONFLICTO: ["Sin conflicto", "ok"],
+    FALLO_TECNICO: ["Fallo técnico", "alerta"],
+  };
 
   const ESTADOS_FORMULA = {
     LIBRE: ["Libre", "ok"],
@@ -218,19 +230,26 @@
 
   function irA(vista) {
     $("aviso-global").hidden = true;
-    for (const v of ["busqueda", "estado", "conflictos"])
+    for (const v of ["busqueda", "historial", "estado", "conflictos"])
       $("pantalla-" + v).hidden = v !== vista;
     document
       .querySelectorAll(".nav-btn")
       .forEach((b) => b.classList.toggle("activo", b.dataset.vista === vista));
+    const entrada = {
+      busqueda: "busqueda-formula",
+      historial: "historial-formula",
+      estado: "estado-formula",
+    }[vista];
     if (vista === "conflictos") return abrirConflictos();
-    $(vista === "busqueda" ? "busqueda-formula" : "estado-formula").focus();
+    if (entrada) $(entrada).focus();
   }
 
   function limpiarResultados() {
     for (const id of [
       "busqueda-estado",
       "busqueda-resultado",
+      "historial-estado",
+      "historial-resultado",
       "estado-estado",
       "estado-resultado",
       "conflictos-estado",
@@ -239,6 +258,7 @@
       $(id).replaceChildren();
     for (const id of [
       "busqueda-error-campo",
+      "historial-error-campo",
       "estado-error-campo",
       "conflictos-error-campo",
     ])
@@ -289,12 +309,12 @@
     .forEach((b) => b.addEventListener("click", () => irA(b.dataset.vista)));
 
   /* ---------- Validación común del formulaId ---------- */
-  function validarFormula(input, errorEl) {
+  function validarFormula(input, errorEl, mensaje = MSG_FORMATO) {
     const valor = input.value.trim();
     const ok = FORMATO_FORMULA.test(valor);
     input.setAttribute("aria-invalid", String(!ok));
     errorEl.hidden = ok;
-    errorEl.textContent = ok ? "" : MSG_FORMATO;
+    errorEl.textContent = ok ? "" : mensaje;
     return ok ? valor : null;
   }
 
@@ -433,6 +453,128 @@
     salida.append(el("div", { class: "tabla-wrap" }, tabla));
   }
 
+  /* ---------- HU-05: Historial de auditoría ---------- */
+  $("form-historial").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const formulaId = validarFormula(
+      $("historial-formula"),
+      $("historial-error-campo"),
+      MSG_FORMATO_HISTORIAL,
+    );
+    $("historial-estado").replaceChildren();
+    $("historial-resultado").replaceChildren();
+    if (!formulaId) return;
+    await cargarHistorial(formulaId, 1);
+  });
+
+  async function cargarHistorial(formulaId, pagina) {
+    const estado = $("historial-estado"),
+      salida = $("historial-resultado"),
+      boton = $("historial-boton");
+    boton.disabled = true;
+    salida.replaceChildren();
+    cargando(estado, "Consultando historial…");
+    try {
+      const r = await llamar(
+        "/patentes/historial/" +
+          encodeURIComponent(formulaId) +
+          "?pagina=" +
+          encodeURIComponent(pagina),
+      );
+      estado.replaceChildren();
+      pintarHistorial(r, salida, formulaId);
+    } catch (e) {
+      if (e.estado === 401) return;
+      const d = describirError(e);
+      const caja = el("div");
+      estado.replaceChildren(caja);
+      mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  function pintarHistorial(r, salida, formulaId) {
+    const eventos = r.eventos || [];
+    salida.replaceChildren();
+    if (eventos.length === 0) {
+      const caja = el("div");
+      salida.append(caja);
+      return mostrarAviso(
+        caja,
+        "info",
+        "Sin registros",
+        r.mensaje ||
+          "No se encontraron registros de historial para esta fórmula",
+      );
+    }
+    if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
+    const cols = ["Fecha", "Origen", "Resultado", "Usuario"];
+    const tabla = el(
+      "table",
+      {},
+      el(
+        "thead",
+        {},
+        el("tr", {}, ...cols.map((c) => el("th", { scope: "col" }, c))),
+      ),
+      el(
+        "tbody",
+        {},
+        ...eventos.map((evento) => {
+          const [textoResultado, claseResultado] =
+            RESULTADOS_HISTORIAL[evento.resultado] || [
+              evento.resultado || "—",
+              "neutro",
+            ];
+          return el(
+            "tr",
+            {},
+            el("td", {}, evento.fechaEvento || "—"),
+            el(
+              "td",
+              {},
+              ORIGENES_HISTORIAL[evento.tipoOrigen] || evento.tipoOrigen || "—",
+            ),
+            el("td", {}, insignia(textoResultado, claseResultado)),
+            el("td", {}, evento.usuarioResponsable || "SISTEMA"),
+          );
+        }),
+      ),
+    );
+    salida.append(el("div", { class: "tabla-wrap" }, tabla));
+
+    const paginacion = el(
+      "div",
+      { class: "paginacion" },
+      el(
+        "button",
+        { type: "button", class: "secundario", "aria-label": "Página anterior" },
+        "Anterior",
+      ),
+      el(
+        "span",
+        {},
+        `Página ${r.pagina} de ${r.totalPaginas || 0} · ${r.totalEventos || 0} eventos`,
+      ),
+      el(
+        "button",
+        { type: "button", class: "secundario", "aria-label": "Página siguiente" },
+        "Siguiente",
+      ),
+    );
+    const [anterior, , siguiente] = paginacion.children;
+    anterior.disabled = r.pagina <= 1;
+    siguiente.disabled = r.pagina >= (r.totalPaginas || 0);
+    anterior.addEventListener("click", () =>
+      cargarHistorial(formulaId, r.pagina - 1),
+    );
+    siguiente.addEventListener("click", () =>
+      cargarHistorial(formulaId, r.pagina + 1),
+    );
+    salida.append(paginacion);
+  }
+
   /* ---------- HU-04: Estado de barrido ---------- */
   $("form-estado").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -463,10 +605,14 @@
           { class: "detalle tarjeta" },
           el("dt", {}, "formulaId"),
           el("dd", {}, r.formulaId),
+          el("dt", {}, "Nombre de la fórmula"),
+          el("dd", {}, r.nombreFormula || "—"),
           el("dt", {}, "estado"),
           el("dd", {}, insignia(texto, clase)),
           el("dt", {}, "fechaUltimaRevision"),
           el("dd", {}, fmtFechaHora(r.fechaUltimaRevision)),
+          el("dt", {}, "Explicación del estado"),
+          el("dd", {}, r.explicacionEstado || "—"),
           el("dt", {}, "mensaje"),
           el("dd", {}, r.mensaje || "—"),
         ),
@@ -655,6 +801,114 @@
     });
   });
   $("conflictos-limpiar").addEventListener("click", limpiarFiltrosConflictos);
+
+  /* ---------- HU-09: descarte de un conflicto como falso positivo ---------- */
+  const MOTIVO_MINIMO = 10;
+  const MOTIVO_MAXIMO = 500;
+  const MSG_MOTIVO_MINIMO =
+    "El motivo de descarte es obligatorio y debe tener al menos 10 caracteres";
+  const MSG_MOTIVO_MAXIMO =
+    "El motivo de descarte no puede superar los 500 caracteres";
+
+  let temporizadorToast = null;
+
+  /* Toast verde de éxito (PB HU-09, 3.3); reutilizable por otras vistas. */
+  function mostrarToast(mensaje) {
+    const toast = $("toast");
+    toast.textContent = mensaje;
+    toast.className = "toast ok";
+    toast.hidden = false;
+    clearTimeout(temporizadorToast);
+    temporizadorToast = setTimeout(() => (toast.hidden = true), 4000);
+  }
+
+  let descarteActual = null;
+
+  function marcarErrorMotivo(mensaje) {
+    const motivo = $("descarte-motivo");
+    const error = $("descarte-error-campo");
+    motivo.setAttribute("aria-invalid", mensaje ? "true" : "false");
+    error.textContent = mensaje || "";
+    error.hidden = !mensaje;
+  }
+
+  function validarMotivo(texto) {
+    if (texto.length < MOTIVO_MINIMO) return MSG_MOTIVO_MINIMO;
+    if (texto.length > MOTIVO_MAXIMO) return MSG_MOTIVO_MAXIMO;
+    return null;
+  }
+
+  /**
+   * Abre el modal de descarte (PB HU-09, 1). La ficha de HU-08 lo llama desde el botón «Descartar Conflicto»
+   * cuando el conflicto está DETECTADO; alTerminar(respuesta) recibe el 200 para actualizar la ficha.
+   */
+  function abrirDescarte(conflictoId, alTerminar) {
+    descarteActual = { conflictoId: String(conflictoId), alTerminar };
+    $("descarte-conflicto").textContent = descarteActual.conflictoId;
+    $("descarte-motivo").value = "";
+    $("descarte-contador").textContent = "0 / " + MOTIVO_MAXIMO;
+    $("descarte-estado").replaceChildren();
+    $("descarte-confirmar").disabled = false;
+    marcarErrorMotivo(null);
+    $("descarte-dialogo").showModal();
+    $("descarte-motivo").focus();
+  }
+
+  function cerrarDescarte() {
+    descarteActual = null;
+    $("descarte-dialogo").close();
+  }
+
+  $("descarte-motivo").addEventListener("input", (ev) => {
+    $("descarte-contador").textContent =
+      ev.target.value.length + " / " + MOTIVO_MAXIMO;
+    if ($("descarte-motivo").getAttribute("aria-invalid") === "true")
+      marcarErrorMotivo(validarMotivo(ev.target.value.trim()));
+  });
+
+  $("descarte-cancelar").addEventListener("click", cerrarDescarte);
+  $("descarte-dialogo").addEventListener("close", () => (descarteActual = null));
+
+  $("descarte-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!descarteActual) return;
+    const motivo = $("descarte-motivo").value.trim();
+    const invalido = validarMotivo(motivo);
+    marcarErrorMotivo(invalido);
+    if (invalido) {
+      $("descarte-motivo").focus();
+      return;
+    }
+
+    const { conflictoId, alTerminar } = descarteActual;
+    const boton = $("descarte-confirmar");
+    const estado = $("descarte-estado");
+    boton.disabled = true;
+    cargando(estado, "Descartando conflicto…");
+    try {
+      const r = await llamar(
+        "/patentes/conflictos/" + encodeURIComponent(conflictoId) + "/descarte",
+        { metodo: "PATCH", cuerpo: { motivoDescarte: motivo } },
+      );
+      cerrarDescarte();
+      mostrarToast(r.mensaje || "Conflicto descartado correctamente");
+      if (typeof alTerminar === "function") alTerminar(r);
+    } catch (e) {
+      if (e.estado === 401) {
+        cerrarDescarte();
+        return;
+      }
+      const d = describirError(e);
+      const caja = el("div");
+      estado.replaceChildren(caja);
+      mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  /* Punto de entrada para HU-08 y para probar el modal desde la consola: PatentSweep.abrirDescarte("100001"). */
+  window.PatentSweep = Object.freeze({ abrirDescarte });
 
   /* ---------- Arranque ---------- */
   const sesion = leerSesion();

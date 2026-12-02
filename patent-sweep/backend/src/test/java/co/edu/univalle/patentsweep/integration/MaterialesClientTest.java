@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
+import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaResumenDTO;
 import java.io.IOException;
@@ -25,6 +28,7 @@ import org.mockito.Mockito;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -47,7 +51,9 @@ class MaterialesClientTest {
                 .when(llamadas).ejecutarMateriales(Mockito.any());
         Mockito.doAnswer(invocacion -> ((Supplier<?>) invocacion.getArgument(0)).get())
                 .when(llamadas).ejecutarVerificacionMateriales(Mockito.any());
-        cliente = new MaterialesClient(constructor.build(), llamadas);
+        Mockito.doAnswer(invocacion -> ((Supplier<?>) invocacion.getArgument(0)).get())
+                .when(llamadas).ejecutarMaterialesDictamen(Mockito.any());
+        cliente = new MaterialesClient(constructor.build(), llamadas, "/formulas/{codigo}/dictamen-patente");
     }
 
     @Test
@@ -89,6 +95,63 @@ class MaterialesClientTest {
         Mockito.verify(llamadas).ejecutarVerificacionMateriales(Mockito.any());
         Mockito.verify(llamadas, Mockito.never()).ejecutarMateriales(Mockito.any());
         servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Envía el dictamen con el contrato de Materiales")
+    void deberiaEnviarElDictamenDePatente() {
+        servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("""
+                        {
+                          "ticketEvaluacionId": "tck-001",
+                          "resultado": "INFRACCION",
+                          "patentesEnConflicto": [
+                            {
+                              "conflictoId": "100001",
+                              "titulo": "Aleación de hierro"
+                            }
+                          ]
+                        }
+                        """, true))
+                .andRespond(withSuccess());
+        DictamenPatenteDTO dictamen = new DictamenPatenteDTO("tck-001", "INFRACCION",
+                List.of(new DictamenPatenteDTO.PatenteEnConflictoDTO("100001", "Aleación de hierro")));
+
+        cliente.enviarDictamen("form-001", dictamen, () -> { });
+
+        Mockito.verify(llamadas).ejecutarMaterialesDictamen(Mockito.any());
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Los rechazos HTTP 400, 404 y 409 no se traducen como fallos reintentables")
+    void deberiaTraducirLosRechazosDelDictamenSinReintento() {
+        DictamenPatenteDTO dictamen = dictamenDePrueba();
+        List<HttpStatus> estados = List.of(HttpStatus.BAD_REQUEST, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT);
+        for (int i = 0; i < estados.size(); i++) {
+            servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andRespond(withStatus(estados.get(i)));
+        }
+
+        for (HttpStatus estado : estados) {
+            assertThatThrownBy(() -> cliente.enviarDictamen("form-001", dictamen, () -> { }))
+                    .isInstanceOf(IntegracionExternaException.class)
+                    .hasMessageContaining("HTTP " + estado.value());
+        }
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Un 5xx al enviar el dictamen se traduce a fallo reintentable")
+    void deberiaTraducirElErrorDeServidorDelDictamen() {
+        servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
+                .andRespond(withServerError());
+
+        assertThatThrownBy(() -> cliente.enviarDictamen("form-001", dictamenDePrueba(), () -> { }))
+                .isInstanceOf(ServicioNoDisponibleException.class)
+                .hasMessageContaining("HTTP 500");
     }
 
     @Test
@@ -236,6 +299,26 @@ class MaterialesClientTest {
         assertThat(configuracion
                 .getProperty("resilience4j.timelimiter.instances.materialesVerificacion.timeout-duration"))
                 .isEqualTo("5s");
+    }
+
+    @Test
+    @DisplayName("El dictamen tiene ruta configurable y una política de tres intentos")
+    void deberiaLeerLaConfiguracionDelDictamen() throws IOException {
+        PropertySource<?> configuracion = new YamlPropertySourceLoader()
+                .load("application", new ClassPathResource("application.yml")).get(0);
+
+        assertThat(configuracion.getProperty("patentsweep.materiales.ruta-dictamen"))
+                .isEqualTo("${MATERIALES_DICTAMEN_PATH:/formulas/{codigo}/dictamen-patente}");
+        assertThat(configuracion.getProperty("resilience4j.retry.instances.materialesDictamen.max-attempts"))
+                .isEqualTo(3);
+        assertThat(configuracion.getProperty("resilience4j.retry.instances.materialesDictamen.wait-duration"))
+                .isEqualTo("5s");
+        assertThat(configuracion.getProperty(
+                "resilience4j.timelimiter.instances.materialesDictamen.timeout-duration")).isEqualTo("70s");
+    }
+
+    private static DictamenPatenteDTO dictamenDePrueba() {
+        return new DictamenPatenteDTO("tck-001", "SIN_INFRACCION", List.of());
     }
 
     private static String paginaJson(int cantidad, int pagina) {
