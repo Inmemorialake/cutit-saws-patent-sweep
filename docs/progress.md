@@ -112,6 +112,9 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 - [ ] HU-12 — notificación automática ante un conflicto (`ConflictoDetectadoEvent` ya se publica; faltan los
       listeners; `Notificacion` y su repositorio ya existen).
 
+Las integraciones con otros equipos (Materiales/Fórmulas y Notificaciones), sus pendientes y la guía de acceso
+para la cuenta `SERVICIO` están en [`docs/integraciones.md`](integraciones.md).
+
 ## Cómo reanudar en otra sesión
 
 ```bash
