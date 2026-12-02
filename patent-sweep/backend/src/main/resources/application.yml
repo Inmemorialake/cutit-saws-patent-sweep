@@ -64,6 +64,8 @@ logging:
 
 # Parámetros propios de Patent Sweep (P21). Restaurados por ADR-008; ningún secreto está en el código.
 patentsweep:
+  # ADR-013: fechas en hora de Colombia (UTC-5). La JVM toma la misma variable al arrancar.
+  zona-horaria: ${ZONA_HORARIA:America/Bogota}
   seguridad:
     jwt-secreto: ${JWT_SECRET}
     jwt-expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:60}

@@ -125,6 +125,10 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 - [ ] HU-12 — notificación automática ante un conflicto (`ConflictoDetectadoEvent` ya se publica; faltan los
       listeners; `Notificacion` y su repositorio ya existen).
 
+- [x] Auditoría y corrección del frontend (local, sin subir todavía): `docs/auditoria-frontend/`, ADR-013 (fechas en
+      UTC-5, migración V10) y D-22/D-23. 0 violaciones de axe en 14 estados, 408 pruebas en verde. Falta decidir el
+      estilo visual.
+
 Las integraciones con otros equipos (Materiales/Fórmulas y Notificaciones), sus pendientes y la guía de acceso
 para la cuenta `SERVICIO` están en [`docs/integraciones.md`](integraciones.md).
 

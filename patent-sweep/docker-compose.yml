@@ -27,7 +27,7 @@ services:
     # Cambiar esta etiqueta altera la configuración del servicio y obliga a "docker compose up -d" a
     # recrearlo: súbala cada vez que cambie algo en mocks/mappings.
     labels:
-      co.edu.univalle.patentsweep.mocks-version: "2026-12-01.1"
+      co.edu.univalle.patentsweep.mocks-version: "2026-12-02.1"
     volumes:
       - ./mocks/mappings:/home/wiremock/mappings:ro
     networks:
@@ -60,6 +60,8 @@ services:
       FUENTE_PATENTES_URL: ${FUENTE_PATENTES_URL}
       BARRIDO_AL_INICIAR: ${BARRIDO_AL_INICIAR:-true}
       BARRIDO_RETRASO_INICIAL: ${BARRIDO_RETRASO_INICIAL:-30s}
+      # ADR-013: hora de Colombia (UTC-5) para registrar y mostrar las fechas.
+      ZONA_HORARIA: ${ZONA_HORARIA:-America/Bogota}
     ports:
       - "${API_PUERTO}:${API_PUERTO}"
     depends_on:
