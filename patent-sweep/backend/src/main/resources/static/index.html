@@ -189,9 +189,43 @@
           <div id="conflictos-resultado"></div>
         </section>
 
-        <!-- HU-10 -->
         <section id="pantalla-configuracion" hidden>
+          <!-- HU-06 -->
           <p class="migas-seccion">
+            Patentes &gt; Configuración de Barrido &gt; Frecuencia
+          </p>
+          <h2>Frecuencia del barrido</h2>
+          <p class="sub">
+            Defina cada cuánto corre el barrido automático, entre 1 hora y 30 días. El cambio se aplica a partir de
+            la próxima programación, sin interrumpir un barrido en curso.
+          </p>
+
+          <form id="form-frecuencia" class="tarjeta form-config" novalidate>
+            <div class="fila-rango">
+              <div>
+                <label for="frec-valor">Frecuencia</label>
+                <input id="frec-valor" type="number" min="1" step="1" placeholder="Ej. 12" />
+              </div>
+              <div>
+                <label for="frec-unidad">Unidad</label>
+                <select id="frec-unidad">
+                  <option value="">Seleccione…</option>
+                  <option value="HORAS">HORAS</option>
+                  <option value="DIAS">DIAS</option>
+                  <option value="SEMANAS">SEMANAS</option>
+                </select>
+              </div>
+            </div>
+            <div class="acciones-cfg">
+              <button type="submit" id="frec-guardar-btn">Guardar Frecuencia</button>
+            </div>
+          </form>
+
+          <div id="frec-estado" role="status" aria-live="polite"></div>
+          <div id="frec-resultado"></div>
+
+          <!-- HU-10 -->
+          <p class="migas-seccion separador-cfg">
             Patentes &gt; Configuración de Barrido &gt; Criterios de búsqueda
           </p>
           <h2>Criterios de búsqueda</h2>
