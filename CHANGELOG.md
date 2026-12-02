@@ -9,6 +9,25 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Corregido
+
+- GUI: una llave sin cerrar en `estilos.css` desactivaba 16 reglas: el menú no se adaptaba en celulares, la ficha
+  medía 512 px y los encabezados de orden se veían como botones.
+- GUI: las fechas con hora se mostraban con el día y el mes intercambiados (`new Date()` leía `dd/MM` como `MM/dd`)
+  y en UTC.
+
+### Cambiado
+
+- Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
+  convierte las fechas existentes (ADR-013).
+- GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al
+  campo, un solo sistema de avisos, URL por vista, título y `<h1>` por vista, aviso de sesión por vencer,
+  rótulos en español y contraste de 3:1 o más en los controles.
+- Content-Security-Policy estricta en la GUI y favicon público.
+- Nuevo sistema visual de la GUI («acero templado»): degradado de templado en la barra superior, que hace un barrido
+  mientras hay consultas en curso; profundidad en tres niveles; tipografía Atkinson Hyperlegible Next alojada en el
+  servidor; micro-animaciones que respetan `prefers-reduced-motion`; silueta de disco de sierra en el ingreso.
+
 ### Añadido
 
 - HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
