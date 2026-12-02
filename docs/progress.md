@@ -79,6 +79,13 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 - [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
   `abrirDescarte` y repintar la ficha en `alTerminar`.
 
+- [x] **HU-07 — Listado consolidado de conflictos** (rama `vyuan-hu07`): `GET /api/v1/patentes/conflictos` con
+      filtros `estadoConflicto` y `formulaId`, 20 por página y orden por `fechaDeteccion` descendente
+      (`ListadoConflictosService`, `ConflictoController`, `ConflictoRepository` con `Specification`), mensajes del
+      PB en `ListadoConflictosExceptionHandler` y vista **Patentes > Gestión de Conflictos** en `static/`. Pruebas
+      de servicio, controlador, mapper e integración (esta última necesita Docker). Documentación en
+      `docs/HU/HU-07.md`; decisiones D-15, D-16 y D-17.
+
 ## Cómo reanudar en otra sesión
 
 ```bash

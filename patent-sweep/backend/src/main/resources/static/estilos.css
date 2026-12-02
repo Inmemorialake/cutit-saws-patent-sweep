@@ -97,6 +97,7 @@ select {
   border-radius: 6px;
 }
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 button:focus-visible {
@@ -184,6 +185,7 @@ nav {
   display: flex;
   gap: 0.75rem;
   align-items: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
 }
 .fila-form > div {
@@ -198,6 +200,7 @@ nav {
   color: var(--error);
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
+  text-align: center;
 }
 
 .aviso {
@@ -522,4 +525,27 @@ textarea {
 }
 .toast-cerrar:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.08);
+}
+
+/* HU-07: listado de conflictos */
+tr.fila-clic {
+  cursor: pointer;
+}
+tr.fila-clic:hover td {
+  background: var(--fondo);
+}
+small.suave {
+  display: block;
+  color: var(--suave);
+  font-size: 0.8rem;
+  white-space: normal;
+}
+.paginacion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.paginacion span {
+  color: var(--suave);
 }
