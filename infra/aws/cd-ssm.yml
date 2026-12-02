@@ -136,6 +136,13 @@ Resources:
                     compose logs --tail=150 api-patent-sweep >&2 || true
                     exit 1
                   }
+                  # ID completo (sha256:...) de la imagen que usa el contenedor de la API, o vacío si no hay.
+                  # Se lee con python y no con --format, porque SSM reserva la sintaxis de llaves dobles.
+                  imagen_de_la_api() {
+                    docker inspect "$(compose ps -q api-patent-sweep)" 2>/dev/null \
+                      | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["Image"])' 2>/dev/null || true
+                  }
+                  imagen_anterior="$(imagen_de_la_api)"
 
                   echo "==> Descargando imágenes y levantando servicios ($IMAGEN)"
                   compose pull || fallar "No se pudo descargar la imagen. ¿El paquete de GHCR es público? (EC2.md, sección 5)"
@@ -165,6 +172,17 @@ Resources:
                   esac
                   echo "Prueba de humo OK ($codigo en ProblemDetail)"
 
+                  # Las imágenes de la API se descargan por digest y quedan sin tag, así que «docker image prune»
+                  # no las borra y se acumulan (~420 MB por despliegue). Se conservan la actual y la anterior
+                  # (para un rollback rápido); docker rmi no borra una imagen que use un contenedor.
+                  echo "==> Limpiando imágenes antiguas de la API"
+                  imagen_actual="$(imagen_de_la_api)"
+                  for imagen in $(docker images --no-trunc -q '{{ Imagen }}' | sort -u); do
+                    case "$imagen" in
+                      "$imagen_actual"|"$imagen_anterior") ;;
+                      *) docker rmi "$imagen" > /dev/null 2>&1 && echo "Imagen antigua borrada: $imagen" || true ;;
+                    esac
+                  done
                   docker image prune -f > /dev/null
                   echo "Despliegue completado: $IMAGEN (commit $SHA)"
                   FIN_DESPLIEGUE_PATENT_SWEEP

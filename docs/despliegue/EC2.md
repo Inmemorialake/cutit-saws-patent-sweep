@@ -111,7 +111,7 @@ Con una sesión del CLI (`aws login`) en la región del proyecto:
 ```bash
 aws cloudformation deploy --stack-name patent-sweep-cd \
   --template-file infra/aws/cd-ssm.yml --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides IdInstancia=<ID_INSTANCIA>
+  --parameter-overrides IdInstancia=<ID_INSTANCIA> --tags Project=patent-sweep
 
 # Asociar el perfil a la instancia (una sola vez)
 aws ec2 associate-iam-instance-profile --instance-id <ID_INSTANCIA> \
@@ -124,7 +124,13 @@ Con la instancia encendida, a los pocos minutos aparece en *Systems Manager → 
 aws ssm describe-instance-information --query 'InstanceInformationList[].{id:InstanceId,ping:PingStatus}'
 ```
 
-> Si cambia el procedimiento de despliegue (el documento), vuelva a ejecutar el mismo `aws cloudformation deploy`.
+> Si cambia el procedimiento de despliegue (el documento), vuelva a ejecutar el mismo `aws cloudformation deploy`
+> (sin `--parameter-overrides`, conserva los valores anteriores). Incluya siempre `--tags Project=patent-sweep`:
+> sin esa opción el despliegue quita la etiqueta del proyecto a todos los recursos del stack. Con
+> `--no-execute-changeset` puede revisar los cambios antes de aplicarlos.
+>
+> Después de cada despliegue sano, el documento borra las imágenes antiguas de la API y conserva la actual y la
+> anterior. Las imágenes se descargan por digest y quedan sin tag, así que `docker image prune` no las borraba.
 > Un PR no puede cambiar lo que se ejecuta en el servidor: es intencional.
 
 ## 4. Preparar el servidor y crear el `.env`
