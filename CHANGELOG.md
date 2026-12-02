@@ -9,6 +9,18 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+
+- HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
+  barrido automático: `HORAS` de 1 a 720, `DIAS` de 1 a 30 o `SEMANAS` de 1 a 4. Responde 200/400/401/403/500
+  con los mensajes del PB.
+  - Guarda una nueva configuración activa que conserva las clasificaciones y el rango de HU-10.
+  - Registra quién hizo el cambio, la fecha, el valor anterior y el nuevo.
+  - El planificador la usa desde la ejecución que sigue al barrido ya agendado (D-20).
+- HU-06: bloque «Frecuencia» en Configuración de Barrido de la GUI, con validación en el navegador y toasts.
+- Pruebas `FrecuenciaBarridoServiceTest`, `FrecuenciaControllerTest` y `FrecuenciaBarridoIntegracionTest`, y
+  carpeta HU-06 en la colección de Postman.
+
 ---
 
 ## [1.0.0-beta.6] — 2026-12-02 · Sprint 2

@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 51 peticiones con pruebas: salud, login, HU-02, HU-03, HU-04, HU-05, HU-07, HU-08, HU-09, HU-10 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 58 peticiones con pruebas: salud, login, HU-02 a HU-10 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
@@ -28,6 +28,8 @@
   evaluación corre en segundo plano y envía el dictamen al Materiales simulado.
 - **HU-07 Gestión de conflictos** acepta cualquier rol autenticado; con la base vacía las consultas responden 200 con
   la lista vacía.
+- **HU-06 Frecuencia del barrido** cambia la frecuencia del entorno a 12 HORAS, prueba los cinco 400 del PB y termina
+  restaurando la frecuencia inicial (1 DIAS). Si se corta a la mitad, ejecute la última petición. Solo `ADMINISTRADOR`.
 - **HU-10 Criterios de búsqueda** cambia la configuración activa del entorno: la petición válida guarda los valores
   iniciales (`B27B 17/00`, `B24D 3/00` y 5 años), así que también sirve para restaurarlos. Las inválidas no cambian
   nada. Solo `ADMINISTRADOR`.

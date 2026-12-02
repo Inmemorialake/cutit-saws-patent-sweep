@@ -26,7 +26,7 @@ Esta API (**Patent Sweep**) es responsable de la **vigilancia y validación cruz
 
 ### Estado actual: Sprint 2 cerrado · `v1.0.0-beta.6`
 
-El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto), adelantada del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; HU-06, HU-11 y HU-12 siguen pendientes. Estado detallado en [`docs/progress.md`](docs/progress.md).
+El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto) y HU-06 (frecuencia del barrido) del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; HU-11 y HU-12 siguen pendientes. Estado detallado en [`docs/progress.md`](docs/progress.md).
 
 ---
 
@@ -69,6 +69,7 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 | `GET` | `/api/v1/patentes/conflictos` | 200 · 400 · 401 · 404 · 500 · 503 | Listado paginado de conflictos, con filtros opcionales por estado y fórmula y orden por columna (HU-07) |
 | `GET` | `/api/v1/patentes/conflictos/{conflictoId}` | 200 · 400 · 401 · 404 · 500 | Ficha técnica de la patente en conflicto (HU-08) |
 | `PATCH` | `/api/v1/patentes/conflictos/{conflictoId}/descarte` | 200 · 400 · 401 · 403 · 404 · 409 · 500 | Descarte permanente de un conflicto como falso positivo (HU-09, solo `ADMINISTRADOR`) |
+| `PUT` | `/api/v1/patentes/configuracion/frecuencia` | 200 · 400 · 401 · 403 · 500 | Frecuencia del barrido automático: HORAS 1–720, DIAS 1–30 o SEMANAS 1–4 (HU-06, solo `ADMINISTRADOR`) |
 | `PUT` | `/api/v1/patentes/configuracion/criterios-busqueda` | 200 · 400 · 401 · 403 · 500 | Clasificaciones IPC/CPC y rango de fechas para los siguientes barridos, búsquedas y evaluaciones (HU-10, solo `ADMINISTRADOR`) |
 | `GET` | `/actuator/health` | 200 · 503 | Salud de la API y de PostgreSQL (público) |
 | `GET` | `/swagger-ui.html` · `/v3/api-docs` | 200 | Documentación OpenAPI |
@@ -83,7 +84,7 @@ Los errores se devuelven en formato **ProblemDetail** con `traceId`.
 
 ### Barrido automático (HU-01)
 
-- El planificador lee la frecuencia de la fila activa de `configuracion` (`frecuencia_valor`, `frecuencia_unidad` y `frecuencia_horas`) en cada ciclo. Para cambiarla, actualice esa fila (o inserte una nueva activa); el nuevo intervalo aplica en la siguiente ejecución sin reiniciar. HU-06 añadirá el endpoint para cambiarla; las clasificaciones y el rango de fechas ya se cambian con HU-10, y los toma el siguiente barrido.
+- El planificador lee la frecuencia de la fila activa de `configuracion` en cada ciclo. Se cambia con `PUT /api/v1/patentes/configuracion/frecuencia` (HU-06) o desde la GUI, sin reiniciar. El nuevo intervalo rige desde la ejecución que sigue al barrido ya agendado (D-20). Las clasificaciones y el rango de fechas se cambian con HU-10, y también los toma el siguiente barrido.
 - El barrido consulta Materiales/Fórmulas en páginas de 10 fórmulas aprobadas, busca patentes candidatas, reutiliza el motor de coincidencias de HU-02 y registra cada resultado con origen `BARRIDO_AUTOMATICO` y usuario `SISTEMA`. Un fallo por fórmula la deja `NO_PROCESADO` y no detiene el barrido.
 - `@SchedulerLock` con ShedLock evita dos ejecuciones concurrentes aunque haya varias réplicas. Si el proceso se reinicia con un barrido `EN_CURSO`, el recuperador lo marca `FALLIDO` al arrancar.
 - Métricas en `/actuator/prometheus`, solo por el puerto interno de management (`MANAGEMENT_PUERTO`, ADR-010), que Prometheus recolecta y Grafana muestra en el tablero *Patent Sweep · API*: `patentsweep.barrido.duracion` (Timer) y `patentsweep.barrido.formulas{resultado="con_conflicto|sin_conflicto|no_procesado"}` (Counter), `patentsweep.barrido.ejecuciones{estado="COMPLETADO|FALLIDO|OMITIDO"}` (Counter) y `patentsweep.barrido.ultima.ejecucion{estado}` (Gauge, segundos epoch). El tablero muestra hace cuánto fue el último barrido, su estado y una barra por ejecución en 7 días. Los logs del barrido incluyen `traceId`.
