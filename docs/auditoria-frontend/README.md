@@ -33,7 +33,7 @@ variables de `:root` de `estilos.css`, así que un tema nuevo se aplica cambiand
 | Hallazgos | Cambio |
 |---|---|
 | F-01, A-01 | Se cerró la llave del CSS. El archivo se reorganizó por componentes, se quitaron los duplicados y los colores quedaron en variables. |
-| F-02, F-03 | Las fechas se formatean como texto, sin `new Date()`. El backend trabaja en America/Bogota y V10 convierte los datos existentes (ADR-013, D-22). La barra indica «Horas en UTC−5 (Colombia)». |
+| F-02, F-03 | Las fechas se formatean como texto, sin `new Date()`. El backend trabaja en America/Bogota y V10 convierte los datos existentes (ADR-013, D-22). |
 | F-04, H9 | Mensajes de error genéricos por código y «Referencia para soporte: …». |
 | F-05, A-03, A-13 | Patrón común de error: mensaje junto al campo, enlazado con `aria-describedby`, `aria-invalid` correcto, foco al campo y ayuda de formato visible. |
 | F-07, P-02 | `favicon.svg` público; `meta description` y `noindex`. |

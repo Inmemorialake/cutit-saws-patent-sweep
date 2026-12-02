@@ -28,7 +28,7 @@ local.
 3. La migración **V10** convierte las fechas ya guardadas de UTC a America/Bogota en `barrido`, `configuracion`,
    `conflicto`, `evaluacion_formula`, `notificacion`, `patente`, `revision_formula` y `usuario`. ShedLock y Flyway no
    se tocan: usan la hora del servidor de base de datos y no se muestran.
-4. La GUI reformatea las fechas como texto, sin `new Date()`, e indica «Horas en UTC−5 (Colombia)».
+4. La GUI reformatea las fechas como texto, sin `new Date()`. No muestra la zona: toda la aplicación usa la misma.
 
 ## Consecuencias
 

@@ -578,13 +578,6 @@ body.ocupado .barra::after {
   color: var(--texto);
   font-weight: 650;
 }
-.zona-horaria {
-  font-size: 0.8125rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--borde);
-  border-radius: 999px;
-  background: var(--superficie);
-}
 .contenido {
   width: 100%;
   max-width: 1040px;
