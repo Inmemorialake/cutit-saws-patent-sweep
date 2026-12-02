@@ -15,6 +15,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Ficha de un conflicto (HU-08) | Muestra la patente en conflicto, el estado y, si aplica, los datos del descarte; en la web se abre al hacer clic en una fila de conflictos | `GET /api/v1/patentes/conflictos/{conflictoId}` |
 | Descartar un conflicto (HU-09) | Marca un conflicto `DETECTADO` como falso positivo, de forma permanente; requiere rol `ADMINISTRADOR` | `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` |
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
+| Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
 | Operación | Health check público; Prometheus consulta métricas por el puerto interno de management | `GET /actuator/health`; `http://api-patent-sweep:9091/actuator/prometheus` (solo red Docker) |
 | Monitoreo | Tableros de la API y del servidor en Grafana | `http://localhost:3000` |
@@ -23,7 +24,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06, HU-07 y HU-10 a HU-12. El acceso a los
+**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06 y HU-10 a HU-12. El acceso a los
 endpoints protegidos requiere un JWT obtenido mediante el login.
 
 ---

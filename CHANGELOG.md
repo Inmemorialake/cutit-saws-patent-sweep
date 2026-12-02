@@ -11,6 +11,12 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- HU-07: `GET /api/v1/patentes/conflictos` lista los conflictos de patentes con los filtros opcionales
+  `estadoConflicto` y `formulaId`, en páginas de 20 y del más reciente al más antiguo; una página fuera de
+  rango o sin resultados responde 200 con la lista vacía y el mensaje del PB. Si se filtra por fórmula se
+  verifica en Materiales (404 y 503 según el PB). La GUI suma la vista **Patentes > Gestión de Conflictos**
+  con filtros, tabla (incluye la versión de la fórmula evaluada), paginación y «Limpiar filtros». Ver
+  `docs/HU/HU-07.md`.
 - HU-08 (adelantada del Sprint 3): `GET /api/v1/patentes/conflictos/{conflictoId}` devuelve la ficha técnica de
   la patente en conflicto desde la base de Patent Sweep (sin consultar la fuente externa), con reivindicaciones
   como arreglo y los datos del descarte solo si el conflicto está `DESCARTADO`. Responde 200/400/401/404/500 con
