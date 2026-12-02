@@ -169,6 +169,21 @@ class GlobalExceptionHandlerTest {
     private void metodoDeEjemplo(String valor) {
     }
 
+    @Test
+    @DisplayName("409 por evaluación con ticket duplicado")
+    void deberiaConvertirUnaEvaluacionDuplicada() {
+        verificar(manejador.manejarEvaluacionDuplicada(new EvaluacionDuplicadaException()),
+                HttpStatus.CONFLICT, "La evaluación para este ticket ya fue recibida");
+    }
+
+    @Test
+    @DisplayName("500 con el mensaje del PB cuando no se pudo registrar la evaluación")
+    void deberiaConvertirUnaEvaluacionNoRecibida() {
+        verificar(manejador.manejarEvaluacionNoRecibida(new EvaluacionNoRecibidaException(new RuntimeException("x"))),
+                HttpStatus.INTERNAL_SERVER_ERROR, "No fue posible recibir la solicitud de evaluación");
+    }
+
+
     private static void verificar(ResponseEntity<ProblemDetail> respuesta, HttpStatus estado, String detalle) {
         assertThat(respuesta.getStatusCode()).isEqualTo(estado);
         assertThat(respuesta.getBody()).isNotNull();

@@ -9,6 +9,30 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Añadido
+
+- HU-09: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` descarta un conflicto `DETECTADO` como falso
+  positivo y guarda el motivo (10 a 500 caracteres), el usuario del token y la fecha. El descarte es permanente
+  para la pareja fórmula-patente y el conflicto deja de contar como alerta activa en HU-04. Responde
+  200/400/401/403/404/409/500 con los mensajes del PB; dos descartes simultáneos se serializan con bloqueo de
+  fila (uno 200 y otro 409) y un fallo de la base hace rollback. Solo `ADMINISTRADOR`. La GUI trae el modal
+  de descarte y el toast de éxito (`abrirDescarte(conflictoId, alTerminar)`), listos para la ficha de HU-08.
+  Postman, README y la guía de ejecución incluyen los casos del descarte.
+- HU-05: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` devuelve el historial de auditoría de una
+  fórmula en páginas de 20 eventos, del más reciente al más antiguo, con `fechaEvento`, `tipoOrigen`,
+  `resultado` y `usuarioResponsable` (`SISTEMA` en los orígenes automáticos). Verifica la fórmula en
+  Materiales/Fórmulas (5 s sin reintentos) y responde 200/400/401/403/404/500/503 con los mensajes del PB;
+  una fórmula sin eventos o una página fuera de rango devuelve 200 con `eventos: []`. Solo `ADMINISTRADOR`.
+  La GUI incorpora **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente.
+- HU-03 completada: recepción asíncrona con ticket único, evaluación de fórmula, registro de conflictos e
+  historial, y envío del dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo usa el contrato confirmado
+  por Materiales (`ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo`); el `formulaId` se envía en la ruta. Los errores técnicos de evaluación no generan dictamen.
+- HU-03: reintentos del dictamen para timeout/5xx, estados `COMPLETADA`, `FALLIDA` y `PENDIENTE_DE_ENVIO`,
+  mapeo WireMock e integración de extremo a extremo con PostgreSQL/Testcontainers.
+- HU-04: `GET /api/v1/patentes/estado/{formulaId}` incluye el nombre de la fórmula y una explicación del estado
+  calculado. La GUI muestra ambos campos junto al identificador, las alertas activas y la fecha de revisión.
+
 ### Corregido
 
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a

@@ -1,4 +1,4 @@
-# Progreso del Sprint 1
+# Progreso de los sprints
 
 Fuente de verdad para saber qué está implementado. Antes de continuar, leer `AGENTS.md`, este archivo y
 `git status --short --branch`. Ramas de trabajo: `jmarin` / `dtaborda` / `vyuan`.
@@ -46,6 +46,38 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       fórmula no tiene alertas activas». HU-01 (criterio 1.1): el barrido omitido queda en la tabla `barrido`
       con estado `OMITIDO` (sin migración: la columna es `VARCHAR`). Se agrega `docs/HU/HU-04.md` y ADR-012 pasa a
       «Aceptada».
+- [x] **HU-05 — Historial de auditoría**: `GET /api/v1/patentes/historial/{formulaId}?pagina={n}` (solo
+      `ADMINISTRADOR`) devuelve páginas de 20 eventos por `fechaRevision` descendente, verifica la fórmula en
+      Materiales/Fórmulas en 5 s sin reintentos y usa los mensajes del PB para 400/404/503/500; sin eventos o
+      página fuera de rango responde 200 con `eventos: []`. El `usuarioResponsable` es el usuario que ejecutó
+      la `BUSQUEDA_MANUAL` y `SISTEMA` en los orígenes automáticos. Incluye `HistorialMapper`,
+      `HistorialExceptionHandler`, consulta append-only en `RevisionFormulaRepository`, pruebas unitarias,
+      `@WebMvcTest`, integración con Testcontainers/WireMock, seguridad y la vista web
+      **Patentes > Historial de Patentes** con tabla y paginación anterior/siguiente. `mvn clean verify` pasa
+      con 207 pruebas, cobertura y Checkstyle en verde.
+- [x] **Sprint 2 — HU-03: evaluación automática de patente**: recibe solicitudes con ticket único, responde 202 y
+  procesa la evaluación en segundo plano; consulta Materiales y la fuente de patentes, registra conflictos e
+  historial, y envía el dictamen a `POST /formulas/{id}/dictamen-patente`. El cuerpo sigue el contrato confirmado
+  por Materiales: `ticketEvaluacionId`, `resultado` y `patentesEnConflicto` como objetos con `conflictoId` y
+  `titulo` (el `formulaId` se envía en la ruta). Ante timeout/5xx del dictamen reintenta hasta 3 veces, con 5 s
+  entre intentos; los 4xx no se reintentan. Estados terminales: `COMPLETADA`, `FALLIDA` o `PENDIENTE_DE_ENVIO`;
+  los fallos durante la evaluación no envían dictamen y quedan en el historial como `FALLO_TECNICO`.
+  `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 197 pruebas, JaCoCo (umbrales de `service` y
+  `exception`) y Checkstyle en verde; incluye la integración PostgreSQL/Testcontainers + WireMock.
+- [x] **Sprint 2 — HU-09: descarte de un conflicto (backend)**: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte`
+  (solo `ADMINISTRADOR`) pasa el conflicto de `DETECTADO` a `DESCARTADO` con motivo, usuario del token y fecha.
+  Bloqueo de fila para descartes simultáneos (200 + 409), rollback ante fallo de la base y mensajes del PB para
+  400/404/409/500. Sin migración. Detalle en `docs/HU/HU-09.md`. `mvn clean verify` pasa con 263 pruebas,
+  cobertura y Checkstyle en verde.
+- [x] **HU-09 — GUI del descarte**: modal `<dialog>` con motivo, contador, «Confirmar Descarte»/«Cancelar»,
+  errores de la API y toast verde; se abre con `abrirDescarte(conflictoId, alTerminar)`.
+- [x] **Ajuste de HU-04 — nombre y explicación del estado**: la respuesta de
+  `GET /api/v1/patentes/estado/{formulaId}` incluye `nombreFormula` desde Materiales y `explicacionEstado` para
+  los cuatro estados; la GUI presenta ambos sin cambiar el significado del campo `mensaje`.
+  `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 263 pruebas, JaCoCo y Checkstyle en verde;
+  la sintaxis de `app.js`, Compose y la imagen Docker también se verificaron.
+- [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
+  `abrirDescarte` y repintar la ficha en `alTerminar`.
 
 ## Cómo reanudar en otra sesión
 
