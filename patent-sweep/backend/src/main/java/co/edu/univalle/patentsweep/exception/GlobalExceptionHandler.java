@@ -105,9 +105,15 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());
     }
 
+    @ExceptionHandler(FrecuenciaInvalidaException.class)
+    public ResponseEntity<ProblemDetail> manejarFrecuenciaInvalida(FrecuenciaInvalidaException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "Solicitud inválida", ex.getMessage());
+    }
+
+    /** HU-06 y HU-10, criterio 5: el detalle técnico va al log con traceId y el cliente ve el mensaje del PB. */
     @ExceptionHandler(PersistenciaConfiguracionException.class)
     public ResponseEntity<ProblemDetail> manejarFalloPersistenciaConfiguracion(PersistenciaConfiguracionException ex) {
-        log.error("Error al persistir configuración de criterios de búsqueda: {}", ex.getMessage(), ex);
+        log.error("Error al persistir la configuración del barrido: {}", ex.getMessage(), ex);
         return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", ex.getMessage());
     }
 

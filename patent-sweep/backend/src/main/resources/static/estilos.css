@@ -368,6 +368,12 @@ button.secundario:hover:not(:disabled) {
 .fila-rango label {
   margin-top: 0;
 }
+/* HU-06: separa el formulario de frecuencia del de criterios en la misma pantalla. */
+.separador-cfg {
+  margin-top: 2.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--borde);
+}
 .acciones-cfg {
   display: flex;
   flex-wrap: wrap;

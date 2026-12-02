@@ -18,6 +18,7 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
 | Historial de auditoría (HU-05) | Eventos de revisión de una fórmula, 20 por página y del más reciente al más antiguo; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/historial/{formulaId}?pagina=1` |
 | Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros y orden opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
+| Frecuencia del barrido (HU-06) | Cambia cada cuánto corre el barrido automático (entre 1 hora y 30 días); requiere rol `ADMINISTRADOR` | `PUT /api/v1/patentes/configuracion/frecuencia` |
 | Criterios de búsqueda (HU-10) | Cambia las clasificaciones IPC/CPC y el rango de fechas que usan los siguientes barridos, búsquedas y evaluaciones; requiere rol `ADMINISTRADOR` | `PUT /api/v1/patentes/configuracion/criterios-busqueda` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
 | Operación | Health check público; Prometheus consulta métricas por el puerto interno de management | `GET /actuator/health`; `http://api-patent-sweep:9091/actuator/prometheus` (solo red Docker) |
@@ -27,8 +28,8 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-06 (frecuencia del barrido), HU-11
-(consulta de los criterios) y HU-12 (notificaciones). El acceso a los
+**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-11 (consulta de los criterios) y
+HU-12 (notificaciones). El acceso a los
 endpoints protegidos requiere un JWT obtenido mediante el login.
 
 ---
@@ -219,6 +220,22 @@ Parámetros opcionales: `estadoConflicto` (`DETECTADO` o `DESCARTADO`), `formula
 | `?pagina=9999` | **200** con `conflictos: []` y «No se encontraron conflictos con los filtros aplicados» |
 | `?estadoConflicto=ABIERTO` | **400** «El estado de conflicto indicado no es válido» |
 | `?formulaId=form-999` | **404** «La fórmula consultada no fue encontrada» |
+
+### `PUT /api/v1/patentes/configuracion/frecuencia`
+
+Cambia la frecuencia del barrido automático. La configuración activa conserva los criterios de HU-10, y el nuevo
+intervalo rige desde la ejecución que sigue al barrido ya agendado.
+
+| Cuerpo | Resultado esperado |
+|---|---|
+| `{"valorFrecuencia":12,"unidadTiempo":"HORAS"}` | **200** con la frecuencia, `fechaActualizacion` y «Frecuencia de barrido actualizada correctamente» |
+| `{"unidadTiempo":"HORAS"}` | **400** «La frecuencia es obligatoria» |
+| `{"valorFrecuencia":12.5,"unidadTiempo":"HORAS"}` | **400** «La frecuencia debe ser un número entero positivo» |
+| `{"valorFrecuencia":12}` | **400** «La unidad de tiempo es obligatoria» |
+| `{"valorFrecuencia":12,"unidadTiempo":"MINUTOS"}` | **400** «La unidad de tiempo debe ser HORAS, DIAS o SEMANAS» |
+| `{"valorFrecuencia":31,"unidadTiempo":"DIAS"}` | **400** «La frecuencia ingresada no es válida. Debe estar entre 1 hora y 30 días» |
+| `{"valorFrecuencia":1,"unidadTiempo":"DIAS"}` (frecuencia inicial) | **200** |
+| Usuario `SERVICIO` | **403** |
 
 ### `PUT /api/v1/patentes/configuracion/criterios-busqueda`
 

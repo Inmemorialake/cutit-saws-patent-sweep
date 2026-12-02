@@ -115,7 +115,12 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 ## Sprint 3 (pendiente)
 
 - [x] HU-08 — ficha del conflicto (adelantada; ver arriba).
-- [ ] HU-06 — cambiar la frecuencia del barrido desde la API/GUI (hoy se edita la fila activa de `configuracion`).
+- [x] HU-06 — `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`), con `FrecuenciaController`
+      y `FrecuenciaBarridoService`. Guarda una nueva configuración activa que conserva los criterios de HU-10, y
+      la GUI suma el bloque «Frecuencia» en Configuración de Barrido. La frecuencia rige desde la ejecución que
+      sigue al barrido ya agendado (D-20), y el formulario arranca vacío hasta que exista HU-11 (D-21). Detalle en
+      `docs/HU/HU-06.md`. `mvn clean verify` pasa con 400 pruebas (con Docker), JaCoCo y Checkstyle en verde; la GUI se
+      revisó en Chrome headless (validaciones, guardado y restauración) y Newman pasa las carpetas de HU-06 y HU-10.
 - [ ] HU-11 — consultar los criterios de búsqueda vigentes (`ConfiguracionService.criteriosVigentes()` ya existe).
 - [ ] HU-12 — notificación automática ante un conflicto (`ConflictoDetectadoEvent` ya se publica; faltan los
       listeners; `Notificacion` y su repositorio ya existen).

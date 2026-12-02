@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "45ac1049-67f8-41f7-a465-9a24cb9c9566",
-    "name": "Patent Sweep API — Sprint 2",
-    "description": "Pruebas de la API de Patent Sweep (HU-00 a HU-05 y HU-07 a HU-10).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
+    "name": "Patent Sweep API — Sprint 3",
+    "description": "Pruebas de la API de Patent Sweep (HU-00 a HU-10).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1060,6 +1060,350 @@
               ]
             },
             "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-06 Frecuencia del barrido",
+      "description": "PUT /api/v1/patentes/configuracion/frecuencia — solo ADMINISTRADOR. Cambia cada cuánto corre el barrido automático (HORAS 1–720, DIAS 1–30, SEMANAS 1–4). La última petición vuelve a dejar la frecuencia inicial (1 DIAS), así que se puede correr en cualquier entorno; las inválidas no cambian nada.",
+      "item": [
+        {
+          "name": "Guardar 12 HORAS → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.valorFrecuencia).to.eql(12); pm.expect(j.unidadTiempo).to.eql(\"HORAS\"); pm.expect(j.mensaje).to.eql(\"Frecuencia de barrido actualizada correctamente\"); });",
+                  "pm.test(\"fechaActualizacion en el formato del PB\", () => pm.expect(j.fechaActualizacion).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12,\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin frecuencia → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia es obligatoria\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Frecuencia decimal → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia debe ser un número entero positivo\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12.5,\n  \"unidadTiempo\": \"HORAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sin unidad → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La unidad de tiempo es obligatoria\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unidad no reconocida → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La unidad de tiempo debe ser HORAS, DIAS o SEMANAS\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 12,\n  \"unidadTiempo\": \"MINUTOS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Fuera de rango (31 DIAS) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(pm.response.json().detail).to.eql(\"La frecuencia ingresada no es válida. Debe estar entre 1 hora y 30 días\"));",
+                  "pm.test(\"Incluye traceId\", () => pm.expect(pm.response.json().traceId).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 31,\n  \"unidadTiempo\": \"DIAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Restaurar la frecuencia inicial (1 DIAS) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Contrato del PB\", () => { pm.expect(j.valorFrecuencia).to.eql(1); pm.expect(j.unidadTiempo).to.eql(\"DIAS\"); pm.expect(j.mensaje).to.eql(\"Frecuencia de barrido actualizada correctamente\"); });",
+                  "pm.test(\"fechaActualizacion en el formato del PB\", () => pm.expect(j.fechaActualizacion).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/frecuencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "frecuencia"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valorFrecuencia\": 1,\n  \"unidadTiempo\": \"DIAS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]

@@ -20,6 +20,16 @@
   const MSG_ERROR_PERSISTENCIA =
       "No fue posible guardar la configuración de criterios de búsqueda";
 
+  /* HU-06: mensajes del PB y rango permitido por unidad (entre 1 hora y 30 días). */
+  const MSG_FRECUENCIA_OBLIGATORIA = "La frecuencia es obligatoria";
+  const MSG_FRECUENCIA_NO_ENTERA = "La frecuencia debe ser un número entero positivo";
+  const MSG_UNIDAD_OBLIGATORIA = "La unidad de tiempo es obligatoria";
+  const MSG_FRECUENCIA_FUERA_DE_RANGO =
+      "La frecuencia ingresada no es válida. Debe estar entre 1 hora y 30 días";
+  const MSG_ERROR_FRECUENCIA = "No fue posible guardar la configuración de frecuencia";
+  const MSG_FRECUENCIA_OK = "Frecuencia de barrido actualizada correctamente";
+  const MAXIMO_POR_UNIDAD = { HORAS: 720, DIAS: 30, SEMANAS: 4 };
+
   const ORIGENES_HISTORIAL = {
     BARRIDO_AUTOMATICO: "Barrido automático",
     BUSQUEDA_MANUAL: "Búsqueda manual",
@@ -287,8 +297,8 @@
     if (vista === "busqueda") $("busqueda-formula").focus();
     else if (vista === "historial") $("historial-formula").focus();
     else if (vista === "estado") $("estado-formula").focus();
-    else if (vista === "configuracion" && $("cfg-clasificacion-input"))
-      $("cfg-clasificacion-input").focus();
+    else if (vista === "configuracion" && $("frec-valor"))
+      $("frec-valor").focus();
   }
 
   function limpiarResultados() {
@@ -301,6 +311,8 @@
       "estado-resultado",
       "cfg-estado",
       "cfg-resultado",
+      "frec-estado",
+      "frec-resultado",
     ]) {
       if ($(id)) $(id).replaceChildren();
     }
@@ -916,6 +928,70 @@
     });
   });
   $("conflictos-limpiar").addEventListener("click", limpiarFiltrosConflictos);
+
+  /* ---------- HU-06: Configuración de Barrido > Frecuencia ---------- */
+  /* Valida en el cliente con los mismos mensajes del PB; el servidor vuelve a validar (criterio 4). */
+  function validarFrecuencia(rawValor, unidad) {
+    if (!rawValor) return MSG_FRECUENCIA_OBLIGATORIA;
+    const valor = Number(rawValor);
+    if (!/^\d+$/.test(rawValor) || !Number.isInteger(valor) || valor <= 0)
+      return MSG_FRECUENCIA_NO_ENTERA;
+    if (!unidad) return MSG_UNIDAD_OBLIGATORIA;
+    if (valor > MAXIMO_POR_UNIDAD[unidad]) return MSG_FRECUENCIA_FUERA_DE_RANGO;
+    return null;
+  }
+
+  if ($("form-frecuencia")) {
+    $("form-frecuencia").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const rawValor = $("frec-valor").value.trim();
+      const unidad = $("frec-unidad").value;
+      const error = validarFrecuencia(rawValor, unidad);
+      $("frec-valor").toggleAttribute("aria-invalid", Boolean(error));
+      if (error) {
+        mostrarToastHu10("alerta", error);
+        return;
+      }
+
+      const boton = $("frec-guardar-btn");
+      const estado = $("frec-estado");
+      const salida = $("frec-resultado");
+      boton.disabled = true;
+      cargando(estado, "Guardando la frecuencia del barrido…");
+      try {
+        const r = await llamar("/patentes/configuracion/frecuencia", {
+          metodo: "PUT",
+          cuerpo: { valorFrecuencia: Number(rawValor), unidadTiempo: unidad },
+        });
+        estado.replaceChildren();
+        salida.replaceChildren(
+            el(
+                "dl",
+                { class: "detalle tarjeta" },
+                el("dt", {}, "Frecuencia"),
+                el("dd", {}, `${r.valorFrecuencia} ${r.unidadTiempo}`),
+                el("dt", {}, "Fecha de actualización"),
+                el("dd", {}, r.fechaActualizacion || "—"),
+            ),
+        );
+        mostrarToastHu10("ok", r.mensaje || MSG_FRECUENCIA_OK);
+      } catch (e) {
+        if (e.estado === 401) return;
+        estado.replaceChildren();
+        salida.replaceChildren();
+        const msg = e.estado >= 500 ? MSG_ERROR_FRECUENCIA : e.message || MSG_FRECUENCIA_NO_ENTERA;
+        mostrarToastHu10(e.estado >= 500 ? "error" : "alerta", msg);
+        const d = describirError(e);
+        if (d.traceId) {
+          const caja = el("div");
+          estado.replaceChildren(caja);
+          mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+        }
+      } finally {
+        boton.disabled = false;
+      }
+    });
+  }
 
   /* ---------- HU-10: Configuración de Barrido > Criterios de búsqueda ---------- */
   let clasificacionesCfg = [];
