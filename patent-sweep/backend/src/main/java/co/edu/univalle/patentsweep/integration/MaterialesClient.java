@@ -3,10 +3,12 @@ package co.edu.univalle.patentsweep.integration;
 import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
+import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaResumenDTO;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -27,11 +29,14 @@ public class MaterialesClient {
 
     private final RestClient restClient;
     private final ResilientExternalCallExecutor llamadas;
+    private final String rutaDictamen;
 
     public MaterialesClient(@Qualifier("materialesRestClient") RestClient restClient,
-                            ResilientExternalCallExecutor llamadas) {
+                            ResilientExternalCallExecutor llamadas,
+                            @Value("${patentsweep.materiales.ruta-dictamen}") String rutaDictamen) {
         this.restClient = restClient;
         this.llamadas = llamadas;
+        this.rutaDictamen = rutaDictamen;
     }
 
     /** GET /formulas/{codigo}: detalle de una fórmula con sus componentes. */
@@ -42,6 +47,40 @@ public class MaterialesClient {
     /** Igual que {@link #obtenerFormula} pero con el límite de 5 s y sin reintentos que pide el PB en HU-04. */
     public FormulaExternaDTO verificarFormula(String formulaId) {
         return llamadas.ejecutarVerificacionMateriales(() -> obtenerFormulaRemota(formulaId));
+    }
+
+    /**
+     * Envía el dictamen a Materiales/Fórmulas. El contador se ejecuta en cada intento HTTP del Retry.
+     */
+    public void enviarDictamen(String formulaId, DictamenPatenteDTO dictamen, Runnable registrarIntento) {
+        llamadas.ejecutarMaterialesDictamen(() -> {
+            registrarIntento.run();
+            enviarDictamenRemoto(formulaId, dictamen);
+            return null;
+        });
+    }
+
+    private void enviarDictamenRemoto(String formulaId, DictamenPatenteDTO dictamen) {
+        try {
+            int codigoHttp = restClient.post()
+                    .uri(rutaDictamen, formulaId)
+                    .body(dictamen)
+                    .exchange((solicitud, respuesta) -> respuesta.getStatusCode().value());
+            if (codigoHttp == 200) {
+                return;
+            }
+            if (codigoHttp >= 500) {
+                throw new ServicioNoDisponibleException(
+                        "Materiales/Fórmulas respondió HTTP " + codigoHttp + " al recibir el dictamen");
+            }
+            throw new IntegracionExternaException(
+                    "Materiales/Fórmulas rechazó el dictamen con HTTP " + codigoHttp);
+        } catch (HttpServerErrorException | ResourceAccessException e) {
+            throw new ServicioNoDisponibleException("No se pudo comunicar con Materiales/Fórmulas al enviar el dictamen",
+                    e);
+        } catch (RestClientException e) {
+            throw new IntegracionExternaException("No se pudo interpretar la respuesta del dictamen", e);
+        }
     }
 
     private FormulaExternaDTO obtenerFormulaRemota(String formulaId) {

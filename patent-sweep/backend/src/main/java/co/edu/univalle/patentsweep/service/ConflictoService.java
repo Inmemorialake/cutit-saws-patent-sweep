@@ -96,6 +96,14 @@ public class ConflictoService {
         return conflictos;
     }
 
+
+    /** Conflictos de la fórmula que siguen en estado DETECTADO (base del dictamen de HU-03). */
+    @Transactional(readOnly = true)
+    public List<Conflicto> vigentes(String formulaId) {
+        return conflictoRepository.findByFormulaIdAndEstadoOrderByFechaDeteccionDesc(
+                formulaId, EstadoConflicto.DETECTADO);
+    }
+
     private static Patente aPatente(PatenteExternaDTO dto) {
         return Patente.builder()
                 .codigoPatente(dto.patenteId())

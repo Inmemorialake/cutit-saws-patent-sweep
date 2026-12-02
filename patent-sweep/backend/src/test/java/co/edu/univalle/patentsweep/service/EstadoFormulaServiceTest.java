@@ -15,6 +15,7 @@ import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import co.edu.univalle.patentsweep.model.RevisionFormula;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.EstadoFormula;
 import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.ConflictoRepository;
@@ -110,7 +111,7 @@ class EstadoFormulaServiceTest {
     void deberiaMarcarPendienteRevisionConUnaEvaluacionAbierta() {
         // Arrange
         when(evaluacionRepository.existsByFormulaIdAndEstadoIn("form-001",
-                List.of("EN_PROCESO", "PENDIENTE_DE_ENVIO"))).thenReturn(true);
+                List.of(EstadoEvaluacion.EN_PROCESO, EstadoEvaluacion.PENDIENTE_DE_ENVIO))).thenReturn(true);
 
         // Act
         EstadoFormulaService.EstadoCalculado resultado = servicio.consultarEstado("form-001");

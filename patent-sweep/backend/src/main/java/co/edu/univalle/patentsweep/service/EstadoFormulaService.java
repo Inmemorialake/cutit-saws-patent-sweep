@@ -5,6 +5,7 @@ import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import co.edu.univalle.patentsweep.model.RevisionFormula;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
+import co.edu.univalle.patentsweep.model.enums.EstadoEvaluacion;
 import co.edu.univalle.patentsweep.model.enums.EstadoFormula;
 import co.edu.univalle.patentsweep.model.enums.ResultadoRevision;
 import co.edu.univalle.patentsweep.repository.ConflictoRepository;
@@ -22,7 +23,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class EstadoFormulaService {
 
-    private static final List<String> EVALUACIONES_ABIERTAS = List.of("EN_PROCESO", "PENDIENTE_DE_ENVIO");
+    private static final List<EstadoEvaluacion> EVALUACIONES_ABIERTAS =
+        List.of(EstadoEvaluacion.EN_PROCESO, EstadoEvaluacion.PENDIENTE_DE_ENVIO);
 
     private final MaterialesClient materialesClient;
     private final ConflictoRepository conflictoRepository;
