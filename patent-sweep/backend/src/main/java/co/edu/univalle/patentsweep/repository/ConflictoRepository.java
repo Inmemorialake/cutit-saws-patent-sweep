@@ -44,4 +44,8 @@ public interface ConflictoRepository extends JpaRepository<Conflicto, Long>,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Conflicto c WHERE c.conflictoId = :conflictoId")
     Optional<Conflicto> buscarParaDescartar(@Param("conflictoId") Long conflictoId);
+
+    /** Ficha de HU-08: trae la patente y el usuario del descarte en la misma consulta. */
+    @EntityGraph(attributePaths = {"patente", "usuarioDescarte"})
+    Optional<Conflicto> findFichaByConflictoId(Long conflictoId);
 }

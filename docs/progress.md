@@ -76,8 +76,10 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   los cuatro estados; la GUI presenta ambos sin cambiar el significado del campo `mensaje`.
   `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 263 pruebas, JaCoCo y Checkstyle en verde;
   la sintaxis de `app.js`, Compose y la imagen Docker también se verificaron.
-- [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
-  `abrirDescarte` y repintar la ficha en `alTerminar`.
+- [x] **HU-08 — ficha de la patente en conflicto (adelantada del Sprint 3)**: `GET /api/v1/patentes/conflictos/{conflictoId}`
+  (cualquier rol autenticado) lee la ficha de la base de PS, sin consultar la fuente externa; 400/404/500 con los
+  mensajes del PB. La GUI la abre en un modal desde cualquier fila con `#conflicto/{id}` (HU-02, HU-04 y HU-07),
+  con «Cerrar», «Descartar Conflicto» (HU-09) y «Volver a Conflictos» en el 404. Detalle en `docs/HU/HU-08.md`.
 
 - [x] **HU-07 — Listado consolidado de conflictos** (rama `vyuan-hu07`): `GET /api/v1/patentes/conflictos` con
       filtros `estadoConflicto` y `formulaId`, 20 por página y orden por `fechaDeteccion` descendente

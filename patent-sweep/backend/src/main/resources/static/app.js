@@ -351,7 +351,7 @@
     }
   });
 
-  /* HU-08 (detalle del conflicto) aún no existe: el enlace queda listo con un destino provisional. */
+  /* Cada enlace abre la ficha de HU-08 en un modal (ver «HU-08: ficha técnica»). */
   function enlaceConflicto(conflictoId, texto) {
     return el(
       "a",
@@ -907,11 +907,152 @@
     }
   });
 
-  /* Punto de entrada para HU-08 y para probar el modal desde la consola: PatentSweep.abrirDescarte("100001"). */
-  window.PatentSweep = Object.freeze({ abrirDescarte });
+  /* ---------- HU-08: ficha técnica de la patente en conflicto ---------- */
+  const RUTA_FICHA = /^#conflicto\/(\d{6})$/;
+  const ESTADOS_CONFLICTO_FICHA = {
+    DETECTADO: ["Detectado", "error"],
+    DESCARTADO: ["Descartado", "neutro"],
+  };
+  const VIGENCIA_PATENTE = {
+    CONCEDIDA: ["Concedida", "ok"],
+    EN_TRAMITE: ["En trámite", "alerta"],
+    EXPIRADA: ["Expirada", "neutro"],
+  };
+
+  let fichaActual = null;
+
+  function insigniaDe(catalogo, valor) {
+    const [texto, clase] = catalogo[valor] || [valor || "—", "neutro"];
+    return insignia(texto, clase);
+  }
+
+  function seccionFicha(titulo, filas) {
+    const dl = el("dl", { class: "detalle" });
+    for (const [etiqueta, valor] of filas)
+      dl.append(el("dt", {}, etiqueta), el("dd", {}, valor ?? "—"));
+    return el("section", { class: "ficha-seccion" }, el("h3", {}, titulo), dl);
+  }
+
+  /* PB HU-08, 3.6: datos de la patente, del conflicto y, si aplica, del descarte. */
+  function pintarFicha(f) {
+    const reivindicaciones = (f.reivindicaciones || []).length
+      ? el("ul", { class: "reivindicaciones" }, ...f.reivindicaciones.map((r) => el("li", {}, r)))
+      : "—";
+    const secciones = [
+      seccionFicha("Datos de la patente", [
+        ["Patente", f.patenteId],
+        ["Título", f.tituloPatente],
+        ["Tipo de producto", f.tipoProducto],
+        ["Estado de la patente", insigniaDe(VIGENCIA_PATENTE, f.estadoPatente)],
+        ["Fecha de solicitud", fmtFecha(f.fechaSolicitud)],
+        ["Fecha de concesión", fmtFecha(f.fechaConcesion)],
+        ["Fecha de vencimiento", fmtFecha(f.fechaVencimiento)],
+        ["Jurisdicción", f.jurisdiccion],
+        ["Resumen", f.resumen],
+        ["Reivindicaciones", reivindicaciones],
+      ]),
+      seccionFicha("Datos del conflicto", [
+        ["Conflicto", f.conflictoId],
+        ["Fórmula", f.formulaId],
+        ["Estado", insigniaDe(ESTADOS_CONFLICTO_FICHA, f.estadoConflicto)],
+        ["Fecha de detección", fmtFechaHora(f.fechaDeteccion)],
+      ]),
+    ];
+    if (f.estadoConflicto === "DESCARTADO")
+      secciones.push(
+        seccionFicha("Datos del descarte", [
+          ["Motivo", f.motivoDescarte],
+          ["Usuario", f.usuarioDescarte],
+          ["Fecha", fmtFechaHora(f.fechaDescarte)],
+        ]),
+      );
+    $("ficha-contenido").replaceChildren(...secciones);
+
+    // PB HU-08, 3.6 y HU-09, 1: «Descartar Conflicto» solo si está DETECTADO (y solo un ADMINISTRADOR puede).
+    const sesion = leerSesion();
+    $("ficha-descartar").hidden = !(
+      f.estadoConflicto === "DETECTADO" && sesion && sesion.role === "ADMINISTRADOR"
+    );
+  }
+
+  async function cargarFicha(conflictoId) {
+    const estado = $("ficha-estado");
+    $("ficha-contenido").replaceChildren();
+    $("ficha-descartar").hidden = true;
+    $("ficha-volver").hidden = true;
+    cargando(estado, "Cargando la ficha de la patente…");
+    try {
+      const f = await llamar("/patentes/conflictos/" + encodeURIComponent(conflictoId));
+      if (fichaActual !== conflictoId) return; // se cerró o se abrió otra mientras cargaba
+      estado.replaceChildren();
+      pintarFicha(f);
+    } catch (e) {
+      if (e.estado === 401) {
+        cerrarFicha();
+        return;
+      }
+      const d = describirError(e);
+      const caja = el("div");
+      estado.replaceChildren(caja);
+      mostrarAviso(caja, d.tipo, d.titulo, d.detalle, d.traceId);
+      // PB HU-08, 4.2: el 404 ofrece volver al listado de conflictos (HU-07).
+      $("ficha-volver").hidden = e.estado !== 404;
+    }
+  }
+
+  function abrirFicha(conflictoId) {
+    if (!leerSesion()) return;
+    fichaActual = conflictoId;
+    const dialogo = $("ficha-dialogo");
+    if (!dialogo.open) dialogo.showModal();
+    cargarFicha(conflictoId);
+  }
+
+  function cerrarFicha() {
+    const dialogo = $("ficha-dialogo");
+    if (dialogo.open) dialogo.close();
+  }
+
+  /* Al cerrar se quita #conflicto/{id} de la URL, para que la misma fila se pueda volver a abrir. */
+  $("ficha-dialogo").addEventListener("close", () => {
+    fichaActual = null;
+    if (RUTA_FICHA.test(location.hash))
+      history.replaceState(null, "", location.pathname + location.search);
+  });
+  $("ficha-cerrar").addEventListener("click", cerrarFicha);
+  $("ficha-volver").addEventListener("click", () => {
+    cerrarFicha();
+    if ($("pantalla-conflictos")) irA("conflictos");
+  });
+  $("ficha-descartar").addEventListener("click", () => {
+    const conflictoId = fichaActual;
+    if (conflictoId)
+      abrirDescarte(conflictoId, () => {
+        if (fichaActual === conflictoId) cargarFicha(conflictoId);
+      });
+  });
+
+  function abrirFichaDesdeRuta() {
+    const m = RUTA_FICHA.exec(location.hash);
+    if (m) abrirFicha(m[1]);
+  }
+  window.addEventListener("hashchange", abrirFichaDesdeRuta);
+
+  /* PB HU-08, 1: un clic en cualquier parte de la fila abre la ficha (las tablas de HU-02, HU-04 y HU-07 enlazan
+     cada fila con #conflicto/{id}). */
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("a, button")) return;
+    const enlace = ev.target.closest("tr")?.querySelector("a.enlace-conflicto");
+    if (enlace) location.hash = enlace.getAttribute("href");
+  });
+
+  /* Para probar los modales desde la consola: PatentSweep.abrirFicha("100001"), PatentSweep.abrirDescarte("100001"). */
+  window.PatentSweep = Object.freeze({ abrirFicha, abrirDescarte });
 
   /* ---------- Arranque ---------- */
   const sesion = leerSesion();
-  if (sesion) mostrarApp(sesion);
-  else mostrarLogin();
+  if (sesion) {
+    mostrarApp(sesion);
+    abrirFichaDesdeRuta();
+  } else mostrarLogin();
 })();
