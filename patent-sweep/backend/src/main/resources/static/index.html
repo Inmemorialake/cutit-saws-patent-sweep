@@ -137,6 +137,33 @@
       </main>
     </div>
 
+    <!-- HU-09: modal de descarte. Lo abre abrirDescarte(conflictoId, alTerminar) desde la ficha de HU-08. -->
+    <dialog id="descarte-dialogo" class="dialogo" aria-labelledby="descarte-titulo">
+      <form id="descarte-form" method="dialog" novalidate>
+        <h2 id="descarte-titulo">Descartar Conflicto</h2>
+        <p class="sub">
+          Conflicto <strong id="descarte-conflicto"></strong>. El descarte es permanente y no puede revertirse.
+        </p>
+        <label for="descarte-motivo">Motivo de descarte</label>
+        <textarea
+          id="descarte-motivo"
+          rows="5"
+          maxlength="500"
+          required
+          aria-describedby="descarte-contador descarte-error-campo"
+        ></textarea>
+        <small class="contador" id="descarte-contador">0 / 500</small>
+        <p class="error-campo" id="descarte-error-campo" hidden></p>
+        <div id="descarte-estado" role="status" aria-live="polite"></div>
+        <div class="acciones">
+          <button type="button" class="secundario" id="descarte-cancelar">Cancelar</button>
+          <button type="submit" id="descarte-confirmar">Confirmar Descarte</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
     <script src="app.js"></script>
   </body>
 </html>

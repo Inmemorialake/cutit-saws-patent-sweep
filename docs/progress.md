@@ -64,6 +64,15 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   los fallos durante la evaluación no envían dictamen y quedan en el historial como `FALLO_TECNICO`.
   `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 197 pruebas, JaCoCo (umbrales de `service` y
   `exception`) y Checkstyle en verde; incluye la integración PostgreSQL/Testcontainers + WireMock.
+- [x] **Sprint 2 — HU-09: descarte de un conflicto (backend)**: `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte`
+  (solo `ADMINISTRADOR`) pasa el conflicto de `DETECTADO` a `DESCARTADO` con motivo, usuario del token y fecha.
+  Bloqueo de fila para descartes simultáneos (200 + 409), rollback ante fallo de la base y mensajes del PB para
+  400/404/409/500. Sin migración. Detalle en `docs/HU/HU-09.md`. `mvn clean verify` pasa con 263 pruebas,
+  cobertura y Checkstyle en verde.
+- [x] **HU-09 — GUI del descarte**: modal `<dialog>` con motivo, contador, «Confirmar Descarte»/«Cancelar»,
+  errores de la API y toast verde; se abre con `abrirDescarte(conflictoId, alTerminar)`.
+- [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
+  `abrirDescarte` y repintar la ficha en `alTerminar`.
 
 ## Cómo reanudar en otra sesión
 

@@ -83,7 +83,8 @@ label {
   font-weight: 600;
   margin: 0.75rem 0 0.25rem;
 }
-input {
+input,
+textarea {
   width: 100%;
   padding: 0.55rem 0.7rem;
   font: inherit;
@@ -93,11 +94,13 @@ input {
   border-radius: 6px;
 }
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: var(--error);
 }
 
@@ -334,4 +337,50 @@ dl.detalle dd {
 .enlace-conflicto {
   color: inherit;
   text-decoration: underline;
+}
+
+/* ---------- HU-09: modal de descarte y toast ---------- */
+textarea {
+  resize: vertical;
+  min-height: 6rem;
+}
+.dialogo {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.dialogo::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.contador {
+  display: block;
+  text-align: right;
+  color: var(--suave);
+  margin-top: 0.25rem;
+}
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10;
+  max-width: 24rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid;
+  border-radius: 8px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+.toast.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: var(--ok);
 }
