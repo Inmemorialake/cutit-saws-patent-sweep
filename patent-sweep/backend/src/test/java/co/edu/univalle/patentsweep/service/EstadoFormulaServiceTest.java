@@ -79,6 +79,9 @@ class EstadoFormulaServiceTest {
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.CONFLICTO_DETECTADO);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
         assertThat(resultado.alertasActivas()).isEqualTo(vigentes);
+        assertThat(resultado.nombreFormula()).isEqualTo("Aleación");
+        assertThat(resultado.explicacionEstado()).isEqualTo(
+                "Se detectaron 2 coincidencias con patentes; revisa las alertas activas antes de continuar.");
         verify(evaluacionRepository, never()).existsByFormulaIdAndEstadoIn(anyString(), anyCollection());
     }
 
@@ -104,6 +107,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.CONFLICTO_DETECTADO);
         assertThat(resultado.alertasActivas()).hasSize(1);
+        assertThat(resultado.explicacionEstado()).isEqualTo(
+                "Se detectó 1 coincidencia con una patente; revisa la alerta activa antes de continuar.");
     }
 
     @Test
@@ -119,6 +124,9 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.PENDIENTE_REVISION);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
+        assertThat(resultado.nombreFormula()).isEqualTo("Aleación");
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("La evaluación de patentes está en proceso o pendiente de envío.");
     }
 
     @Test
@@ -134,6 +142,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.NO_PROCESADO);
         assertThat(resultado.fechaUltimaRevision()).isNull();
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("No hay una revisión exitosa aplicable a la versión vigente de esta fórmula.");
     }
 
     @Test
@@ -149,6 +159,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.NO_PROCESADO);
         assertThat(resultado.fechaUltimaRevision()).isNull();
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("No hay una revisión exitosa aplicable a la versión vigente de esta fórmula.");
     }
 
     @Test
@@ -189,6 +201,8 @@ class EstadoFormulaServiceTest {
         // Assert
         assertThat(resultado.estado()).isEqualTo(EstadoFormula.LIBRE);
         assertThat(resultado.fechaUltimaRevision()).isEqualTo(FECHA);
+        assertThat(resultado.explicacionEstado())
+                .isEqualTo("La revisión vigente no detecta conflictos de patente activos.");
     }
 
     @Test

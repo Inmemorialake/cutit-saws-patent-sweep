@@ -16,5 +16,9 @@ public record EstadoFormulaResponseDTO(
         @Schema(description = "Conflictos vigentes (DETECTADO) de la versión actual de la fórmula; vacía si no hay")
         List<AlertaActivaDTO> alertasActivas,
         @Schema(description = "Mensaje descriptivo para el proceso de fabricación")
-        String mensaje) {
+        String mensaje,
+        @Schema(description = "Nombre de la fórmula devuelto por Materiales/Fórmulas", example = "Aleación X")
+        String nombreFormula,
+        @Schema(description = "Explicación del estado calculado y de las alertas activas")
+        String explicacionEstado) {
 }

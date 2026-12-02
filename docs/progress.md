@@ -71,6 +71,11 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   cobertura y Checkstyle en verde.
 - [x] **HU-09 — GUI del descarte**: modal `<dialog>` con motivo, contador, «Confirmar Descarte»/«Cancelar»,
   errores de la API y toast verde; se abre con `abrirDescarte(conflictoId, alTerminar)`.
+- [x] **Ajuste de HU-04 — nombre y explicación del estado**: la respuesta de
+  `GET /api/v1/patentes/estado/{formulaId}` incluye `nombreFormula` desde Materiales y `explicacionEstado` para
+  los cuatro estados; la GUI presenta ambos sin cambiar el significado del campo `mensaje`.
+  `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 263 pruebas, JaCoCo y Checkstyle en verde;
+  la sintaxis de `app.js`, Compose y la imagen Docker también se verificaron.
 - [ ] **HU-09 — conexión con HU-08**: el botón «Descartar Conflicto» de la ficha de HU-08 debe llamar a
   `abrirDescarte` y repintar la ficha en `alTerminar`.
 
