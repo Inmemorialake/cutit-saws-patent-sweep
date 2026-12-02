@@ -102,7 +102,15 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 - [x] **Cierre del Sprint 2 (`v1.0.0-beta.6`)**: PR #59 a `main` y despliegue del 2026-12-02. `mvn clean verify`
   pasa con 364 pruebas (con Docker), JaCoCo y Checkstyle en verde. Se completan `docs/HU/HU-03.md` y `HU-05.md`,
   la colección de Postman (51 peticiones: se suman HU-03, HU-07 y HU-10), `GUIA_EJECUCION.md`, `README.md`,
-  `AGENTS.md` y el `CHANGELOG.md` de la versión.
+  `AGENTS.md` y el `CHANGELOG.md` de la versión. Etiqueta `v1.0.0-beta.6` sobre `22aed44`, el merge desplegado.
+- [x] **Newman contra producción (2026-12-02)**: se corrió la colección sin HU-09, que es irreversible. Las 44
+  peticiones respondieron y pasaron 89 de 96 comprobaciones. Las 7 que fallan dependen de datos de pruebas
+  anteriores, no de errores de la API:
+  - `form-001` ya tenía sus 2 conflictos descartados, así que su estado es `LIBRE`, y la ficha de HU-08 no
+    encuentra ninguna alerta activa para consultar.
+  - `form-003` ya había sido evaluada por HU-03, así que ya no está `NO_PROCESADO`.
+
+  Después de la corrida se restauraron los criterios de búsqueda que había en producción.
 
 ## Sprint 3 (pendiente)
 
