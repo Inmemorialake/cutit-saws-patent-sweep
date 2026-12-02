@@ -3,7 +3,11 @@ package co.edu.univalle.patentsweep.controller.mapper;
 import co.edu.univalle.patentsweep.controller.dto.AlertaActivaDTO;
 import co.edu.univalle.patentsweep.controller.dto.BusquedaResponseDTO;
 import co.edu.univalle.patentsweep.controller.dto.ConflictoResumenDTO;
+import co.edu.univalle.patentsweep.controller.dto.FichaConflictoDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
+import co.edu.univalle.patentsweep.model.Patente;
+import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +21,7 @@ public class ConflictoMapper {
     static final int MAXIMO_TITULO = 60;
     static final String MENSAJE_SIN_CONFLICTOS = "No se detectaron conflictos relacionados con su búsqueda";
     static final String MENSAJE_CON_CONFLICTOS = "Búsqueda completada correctamente";
+    static final String MENSAJE_FICHA = "Detalle de la patente obtenido correctamente";
 
     public AlertaActivaDTO aAlerta(Conflicto conflicto) {
         return new AlertaActivaDTO(
@@ -42,5 +47,42 @@ public class ConflictoMapper {
         List<ConflictoResumenDTO> filas = conflictos.stream().map(this::aResumen).toList();
         return new BusquedaResponseDTO(formulaId, filas,
                 filas.isEmpty() ? MENSAJE_SIN_CONFLICTOS : MENSAJE_CON_CONFLICTOS);
+    }
+
+    /** Ficha de HU-08 (PB 3.1 a 3.5): los datos del descarte solo se exponen si el conflicto está DESCARTADO. */
+    public FichaConflictoDTO aFicha(Conflicto conflicto) {
+        Patente patente = conflicto.getPatente();
+        boolean descartado = conflicto.getEstado() == EstadoConflicto.DESCARTADO;
+        return new FichaConflictoDTO(
+                String.format("%06d", conflicto.getConflictoId()),
+                conflicto.getFormulaId(),
+                patente.getCodigoPatente(),
+                cortarTitulo(patente.getTitulo()),
+                patente.getTipoProducto(),
+                patente.getEstadoVigencia(),
+                conflicto.getEstado(),
+                conflicto.getFechaDeteccion(),
+                patente.getFechaSolicitud(),
+                patente.getFechaConcesion(),
+                patente.getFechaVencimiento(),
+                patente.getJurisdiccion(),
+                patente.getResumen(),
+                separarReivindicaciones(patente.getReivindicaciones()),
+                descartado ? conflicto.getMotivoDescarte() : null,
+                descartado && conflicto.getUsuarioDescarte() != null
+                        ? conflicto.getUsuarioDescarte().getUsername() : null,
+                descartado ? conflicto.getFechaDescarte() : null,
+                MENSAJE_FICHA);
+    }
+
+    /** Las reivindicaciones se guardan unidas por saltos de línea al registrar el conflicto (ConflictoService). */
+    private static List<String> separarReivindicaciones(String reivindicaciones) {
+        if (reivindicaciones == null || reivindicaciones.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(reivindicaciones.split("\\R"))
+                .map(String::strip)
+                .filter(texto -> !texto.isEmpty())
+                .toList();
     }
 }
