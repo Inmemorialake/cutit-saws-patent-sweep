@@ -2,6 +2,9 @@ package co.edu.univalle.patentsweep.repository;
 
 import co.edu.univalle.patentsweep.model.RevisionFormula;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.repository.Repository;
 
 /**
@@ -14,4 +17,8 @@ public interface RevisionFormulaRepository extends Repository<RevisionFormula, L
     RevisionFormula save(RevisionFormula revision);
 
     Optional<RevisionFormula> findFirstByFormulaIdOrderByFechaRevisionDescRevisionIdDesc(String formulaId);
+
+    /** Página del historial de una fórmula (HU-05), de la más reciente a la más antigua. */
+    @EntityGraph(attributePaths = "usuario")
+    Page<RevisionFormula> findByFormulaIdOrderByFechaRevisionDescRevisionIdDesc(String formulaId, Pageable pageable);
 }

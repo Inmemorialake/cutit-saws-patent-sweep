@@ -48,6 +48,14 @@
           >
             Patentes &gt; Búsqueda Manual
           </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-vista="historial"
+            data-roles="ADMINISTRADOR"
+          >
+            Patentes &gt; Historial de Patentes
+          </button>
           <button type="button" class="nav-btn" data-vista="estado">
             Patentes &gt; Estado de Barrido
           </button>
@@ -81,6 +89,28 @@
           <p class="error-campo" id="busqueda-error-campo" hidden></p>
           <div id="busqueda-estado" role="status" aria-live="polite"></div>
           <div id="busqueda-resultado"></div>
+        </section>
+
+        <!-- HU-05 -->
+        <section id="pantalla-historial" hidden>
+          <h2>Historial de auditoría de patentes</h2>
+          <form id="form-historial" class="fila-form" novalidate>
+            <div>
+              <label for="historial-formula">Código de fórmula</label>
+              <input
+                id="historial-formula"
+                type="text"
+                placeholder="form-001"
+                maxlength="8"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <button type="submit" id="historial-boton">Consultar Historial</button>
+          </form>
+          <p class="error-campo" id="historial-error-campo" hidden></p>
+          <div id="historial-estado" role="status" aria-live="polite"></div>
+          <div id="historial-resultado"></div>
         </section>
 
         <!-- HU-04 -->
