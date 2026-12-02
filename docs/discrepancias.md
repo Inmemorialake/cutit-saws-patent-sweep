@@ -6,8 +6,8 @@ convenciones de trabajo y, por último, DAS/backlog.
 
 | ID | Tema | Fuentes en conflicto | Decisión adoptada |
 |---|---|---|---|
-| D-1 | Contrato de Materiales | El PB pedía `POST`; HU-01 consume `GET /formulas?estado=APROBADA&pagina={n}` (S-01). | Se usa el `GET` paginado; `nombre` → título, `aplicacionTecnica` → descripción. |
-| D-2 | Tamaño de página | DAS: 50; PB/HU-01: 10. | 10 registros por página, fijos en el cliente. |
+| D-1 | Contrato de Materiales | El PB pedía `POST`; el Swagger real confirma `GET /formulas/aprobadas` con `pagina` y `tamanoPagina`. | Se usa la ruta real paginada; `nombre` → título, `aplicacionTecnica` → descripción. |
+| D-2 | Tamaño de página | Swagger real: `tamanoPagina` con 50 por defecto y máximo 100. | 50 registros por página, fijos en el cliente. |
 | D-3 | Nombre del estado | PB: `NO_PROCESADA`; HU-04/DAS: `NO_PROCESADO`. | `NO_PROCESADO`; contador `noProcesadas`. |
 | D-4 | Endpoint `/barridos` | DAS lo propone; HU-01 lo condiciona al PO. | Fuera de alcance; resultados se consultan en HU-05/HU-07. |
 | D-5 | Tiempos de resiliencia | 3 reintentos de 5 s + timeout de 20 s pueden exceder el límite global (S-07). | 20 s por intento (timeout de lectura HTTP); el tope de la llamada lógica en Resilience4j es 70 s (3 × 20 s + 2 × 5 s). |

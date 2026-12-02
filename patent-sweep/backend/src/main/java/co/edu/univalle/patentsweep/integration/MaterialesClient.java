@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -25,7 +26,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class MaterialesClient {
 
-    private static final int TAMANO_PAGINA = 10;
+    private static final int TAMANO_PAGINA = 50;
 
     private final RestClient restClient;
     private final ResilientExternalCallExecutor llamadas;
@@ -65,22 +66,38 @@ public class MaterialesClient {
             int codigoHttp = restClient.post()
                     .uri(rutaDictamen, formulaId)
                     .body(dictamen)
-                    .exchange((solicitud, respuesta) -> respuesta.getStatusCode().value());
+                    .retrieve()
+                    .toBodilessEntity()
+                    .getStatusCode()
+                    .value();
             if (codigoHttp == 200) {
                 return;
             }
-            if (codigoHttp >= 500) {
-                throw new ServicioNoDisponibleException(
-                        "Materiales/Fórmulas respondió HTTP " + codigoHttp + " al recibir el dictamen");
-            }
             throw new IntegracionExternaException(
                     "Materiales/Fórmulas rechazó el dictamen con HTTP " + codigoHttp);
-        } catch (HttpServerErrorException | ResourceAccessException e) {
+        } catch (HttpClientErrorException e) {
+            throw new IntegracionExternaException(
+                    "Materiales/Fórmulas rechazó el dictamen: " + detalleErrorHttp(e), e);
+        } catch (HttpServerErrorException e) {
+            throw new ServicioNoDisponibleException(
+                    "Materiales/Fórmulas no pudo recibir el dictamen: " + detalleErrorHttp(e), e);
+        } catch (ResourceAccessException e) {
             throw new ServicioNoDisponibleException("No se pudo comunicar con Materiales/Fórmulas al enviar el dictamen",
                     e);
         } catch (RestClientException e) {
             throw new IntegracionExternaException("No se pudo interpretar la respuesta del dictamen", e);
         }
+    }
+
+    private static String detalleErrorHttp(HttpStatusCodeException excepcion) {
+        String detalle = excepcion.getResponseBodyAsString().replaceAll("\\s+", " ").strip();
+        if (detalle.length() > 500) {
+            detalle = detalle.substring(0, 500);
+        }
+        String traceId = excepcion.getResponseHeaders().getFirst("X-Trace-Id");
+        return "HTTP " + excepcion.getStatusCode().value()
+                + (traceId == null || traceId.isBlank() ? "" : " (traceId " + traceId + ")")
+                + (detalle.isBlank() ? "" : ": " + detalle);
     }
 
     private FormulaExternaDTO obtenerFormulaRemota(String formulaId) {
@@ -105,8 +122,8 @@ public class MaterialesClient {
     }
 
     /**
-     * HU-01-1B: recorre `GET /formulas?estado=APROBADA&pagina={n}` en páginas de 10 hasta recibir
-     * una lista vacía. El tamaño es fijo en código (D-2); el llamador no puede cambiarlo.
+     * HU-11: recorre `GET /formulas/aprobadas?pagina={n}&tamanoPagina=50`
+     * hasta recibir una lista vacía. El tamaño es fijo en código; el llamador no puede cambiarlo.
      */
     public List<FormulaResumenDTO> listarAprobadas() {
         return llamadas.ejecutarMateriales(this::listarAprobadasRemoto);
@@ -119,9 +136,9 @@ public class MaterialesClient {
             while (true) {
                 int paginaActual = pagina;
                 List<FormulaResumenDTO> lote = restClient.get()
-                        .uri(uri -> uri.path("/formulas")
-                                .queryParam("estado", "APROBADA")
+                        .uri(uri -> uri.path("/formulas/aprobadas")
                                 .queryParam("pagina", paginaActual)
+                                .queryParam("tamanoPagina", TAMANO_PAGINA)
                                 .build())
                         .retrieve()
                         .body(new ParameterizedTypeReference<>() { });

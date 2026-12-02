@@ -136,7 +136,7 @@ Docker Compose levanta WireMock con los mocks de `mocks/mappings` (los mismos de
 | `form-003` | `DESCONTINUADA` | **409** «No se puede buscar patentes para una fórmula DESCONTINUADA» | `NO_PROCESADO` |
 | `form-999` | No existe | **404** «La fórmula consultada no fue encontrada» | **404** |
 
-El listado de aprobadas que usa el barrido (`GET /formulas?estado=APROBADA&pagina=1`) devuelve `form-001`,
+El listado de aprobadas que usa el barrido (`GET /formulas/aprobadas?pagina=1&tamanoPagina=50`) devuelve `form-001`,
 `form-002` y `form-004`; la página 2 viene vacía. Un barrido con estos datos termina `COMPLETADO` con 2 fórmulas
 con conflicto y 1 sin conflicto. `MocksDelRepositorioIntegracionTest` lo comprueba en cada CI.
 

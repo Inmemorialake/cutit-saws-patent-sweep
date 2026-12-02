@@ -9,10 +9,8 @@ public record DescarteRequestDTO(
         @Schema(description = "Justificación del falso positivo (10 a 500 caracteres)",
                 example = "La patente protege una aleación con titanio, que la fórmula no usa.")
         @NotBlank(message = DescarteRequestDTO.MENSAJE_MINIMO)
-        @Size.List({
-            @Size(min = DescarteRequestDTO.MINIMO, message = DescarteRequestDTO.MENSAJE_MINIMO),
-            @Size(max = DescarteRequestDTO.MAXIMO, message = DescarteRequestDTO.MENSAJE_MAXIMO)
-        })
+        @Size(min = DescarteRequestDTO.MINIMO, message = DescarteRequestDTO.MENSAJE_MINIMO)
+        @Size(max = DescarteRequestDTO.MAXIMO, message = DescarteRequestDTO.MENSAJE_MAXIMO)
         String motivoDescarte) {
 
     public static final int MINIMO = 10;
