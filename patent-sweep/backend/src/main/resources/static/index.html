@@ -137,6 +137,18 @@
       </main>
     </div>
 
+    <!-- HU-08: ficha técnica de la patente en conflicto (solo lectura). Se abre con la ruta #conflicto/{conflictoId}. -->
+    <dialog id="ficha-dialogo" class="dialogo dialogo-ancho" aria-labelledby="ficha-titulo">
+      <h2 id="ficha-titulo">Ficha de la patente en conflicto</h2>
+      <div id="ficha-estado" role="status" aria-live="polite"></div>
+      <div id="ficha-contenido"></div>
+      <div class="acciones">
+        <button type="button" class="secundario" id="ficha-volver" hidden>Volver a Conflictos</button>
+        <button type="button" class="secundario" id="ficha-cerrar">Cerrar</button>
+        <button type="button" id="ficha-descartar" hidden>Descartar Conflicto</button>
+      </div>
+    </dialog>
+
     <!-- HU-09: modal de descarte. Lo abre abrirDescarte(conflictoId, alTerminar) desde la ficha de HU-08. -->
     <dialog id="descarte-dialogo" class="dialogo" aria-labelledby="descarte-titulo">
       <form id="descarte-form" method="dialog" novalidate>
