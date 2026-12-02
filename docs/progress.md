@@ -87,6 +87,10 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       PB en `ListadoConflictosExceptionHandler` y vista **Patentes > Gestión de Conflictos** en `static/`. Pruebas
       de servicio, controlador, mapper e integración (esta última necesita Docker). Documentación en
       `docs/HU/HU-07.md`; decisiones D-15, D-16 y D-17.
+- [x] **Reparación de la GUI tras la fusión de HU-10 (#57)**: `index.html` vuelve a tener las vistas de HU-02, HU-04,
+  HU-05, HU-07 y HU-10, los modales de HU-08 y HU-09 una sola vez y fuera de `<main>`, y `irA` recorre todas las
+  vistas sin fallar si alguna falta. Verificado con Chrome headless: login, menú, Configuración, Gestión de
+  Conflictos, ficha, descarte, toast, 404 y «Volver a Conflictos», sin errores de JavaScript.
 
 ## Cómo reanudar en otra sesión
 

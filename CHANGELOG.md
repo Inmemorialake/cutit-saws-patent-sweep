@@ -54,6 +54,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Corregido
 
+- GUI: al fusionar HU-10 (#57), `index.html` perdió la vista y el botón de **Gestión de Conflictos** (HU-07), dejó
+  sin cerrar el formulario de **Configuración de Barrido** y duplicó el modal de descarte, con los modales de HU-08
+  y HU-09 dentro de ese formulario. `app.js` se detenía al cargar (`TypeError` por `form-conflictos` inexistente)
+  y la página quedaba en blanco. Se restauran las cinco vistas, un solo modal de cada tipo fuera de `<main>` y la
+  carga del listado al entrar a Gestión de Conflictos.
 - Swagger: `POST /api/v1/patentes/busqueda` no enviaba el token de "Authorize" y respondía 401, porque a
   `BusquedaController` le faltaba `@SecurityRequirement`. También se documenta la respuesta 500.
 

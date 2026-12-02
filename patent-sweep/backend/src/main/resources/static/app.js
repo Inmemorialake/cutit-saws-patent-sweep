@@ -43,7 +43,7 @@
     DESCARTADO: ["Descartado", "neutro"],
   };
 
-  const VISTAS = ["busqueda", "historial", "estado", "configuracion"];
+  const VISTAS = ["busqueda", "historial", "estado", "conflictos", "configuracion"];
 
   const $ = (id) => document.getElementById(id);
 
@@ -277,12 +277,11 @@
       const sec = $("pantalla-" + v);
       if (sec) sec.hidden = v !== vista;
     }
-    for (const v of ["busqueda", "historial", "estado", "conflictos"])
-      $("pantalla-" + v).hidden = v !== vista;
     document
         .querySelectorAll(".nav-btn")
         .forEach((b) => b.classList.toggle("activo", b.dataset.vista === vista));
 
+    if (vista === "conflictos") return abrirConflictos();
     if (vista === "busqueda") $("busqueda-formula").focus();
     else if (vista === "historial") $("historial-formula").focus();
     else if (vista === "estado") $("estado-formula").focus();
