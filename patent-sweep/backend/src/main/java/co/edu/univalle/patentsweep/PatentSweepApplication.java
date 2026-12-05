@@ -1,5 +1,6 @@
 package co.edu.univalle.patentsweep;
 
+import co.edu.univalle.patentsweep.config.ZonaHoraria;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -8,6 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class PatentSweepApplication {
 
     public static void main(String[] args) {
+        ZonaHoraria.aplicarPorDefecto(System.getenv(ZonaHoraria.VARIABLE));
         SpringApplication.run(PatentSweepApplication.class, args);
     }
 }

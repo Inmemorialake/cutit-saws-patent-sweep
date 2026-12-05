@@ -1,0 +1,35 @@
+import { spawn } from "node:child_process";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const [envPath, salida] = process.argv.slice(2);
+const env = Object.fromEntries(readFileSync(envPath, "utf8").split("\n").filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.split("=")[0], l.slice(l.indexOf("=") + 1)]));
+const chrome = spawn("google-chrome-stable", ["--headless=new", "--remote-debugging-port=9339", `--user-data-dir=${mkdtempSync(join(tmpdir(), "cdp-"))}`, "about:blank"], { stdio: "ignore" });
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+let ws; for (let i = 0; i < 40 && !ws; i++) { try { ws = (await (await fetch("http://127.0.0.1:9339/json")).json()).find((x) => x.type === "page").webSocketDebuggerUrl; } catch { await esperar(250); } }
+const sock = new WebSocket(ws); await new Promise((r) => (sock.onopen = r));
+let n = 0; const pend = new Map(); const errores = [];
+sock.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } if (d.method === "Runtime.exceptionThrown") errores.push(d.params.exceptionDetails.exception?.description); };
+const cdp = (method, params = {}) => new Promise((r) => { const k = ++n; pend.set(k, r); sock.send(JSON.stringify({ id: k, method, params })); });
+const js = async (e) => (await cdp("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true })).result.result?.value;
+const sistema = (v) => cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: v }] });
+const estado = () => js(`document.documentElement.dataset.tema + "/" + document.documentElement.dataset.preferenciaTema + " fondo=" + getComputedStyle(document.body).backgroundColor + " pulsado=" + [...document.querySelectorAll("[data-tema-opcion]")].filter(b => b.getAttribute("aria-pressed")==="true").map(b => b.dataset.temaOpcion)`);
+const res = {};
+await cdp("Runtime.enable"); await cdp("Page.enable"); await sistema("light");
+// Antes de pintar: un script en la página nueva registra data-tema en el primer momento posible
+await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "document.addEventListener('readystatechange', () => { if (!window.__temaInicial) window.__temaInicial = document.documentElement.dataset.tema; }, { once: true });" });
+await cdp("Page.navigate", { url: "http://localhost:8085/" }); await esperar(1000);
+await js(`document.getElementById("login-usuario").value=${JSON.stringify(env.ADMIN_USUARIO)}; document.getElementById("login-clave").value=${JSON.stringify(env.ADMIN_CLAVE)}; document.getElementById("login-boton").click()`); await esperar(1500);
+res.inicialSistemaClaro = await estado();
+await sistema("dark"); await esperar(300); res.sistemaCambiaAOscuro = await estado();
+await js(`document.querySelector('[data-tema-opcion="claro"]').click()`); await esperar(300); res.elegirClaroConSistemaOscuro = await estado();
+await cdp("Page.reload"); await esperar(1800); res.claroPersisteAlRecargar = await estado(); res.temaAntesDePintar = await js("window.__temaInicial");
+await js(`document.querySelector('[data-tema-opcion="oscuro"]').click()`); await esperar(300); res.elegirOscuro = await estado();
+await sistema("light"); await esperar(300); res.oscuroIgnoraSistema = await estado();
+const oscuroPng = (await cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1366, height: 760, scale: 1 } })).result.data;
+writeFileSync(join(salida, "tema-oscuro.png"), Buffer.from(oscuroPng, "base64"));
+await js(`document.querySelector('[data-tema-opcion="sistema"]').click()`); await esperar(300); res.volverASistema = await estado();
+res.localStorage = await js(`JSON.stringify(Object.fromEntries(Object.entries(localStorage)))`);
+await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await esperar(400);
+writeFileSync(join(salida, "tema-movil.png"), Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+console.log(JSON.stringify({ res, errores }, null, 2)); sock.close(); chrome.kill();

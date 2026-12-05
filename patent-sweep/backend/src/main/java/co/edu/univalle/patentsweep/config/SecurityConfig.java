@@ -3,6 +3,7 @@ package co.edu.univalle.patentsweep.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Set;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +22,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
@@ -37,7 +40,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfig {
 
     private static final String[] RUTAS_PUBLICAS = {
-        "/", "/index.html", "/estilos.css", "/app.js",
+        "/", "/index.html", "/estilos.css", "/app.js", "/tema.js", "/favicon.svg", "/favicon.ico", "/fuentes/**",
         "/api/v1/auth/login",
         "/actuator/health",
         "/swagger-ui.html",
@@ -46,6 +49,17 @@ public class SecurityConfig {
     };
 
     private static final String RUTA_METRICAS = "/actuator/prometheus";
+
+    /** Páginas HTML de la GUI. Swagger UI usa estilos en línea, así que la política no se le aplica. */
+    private static final Set<String> PAGINAS_GUI = Set.of("/", "/index.html");
+
+    /**
+     * Content-Security-Policy de la GUI (auditoría del frontend, S-01): solo recursos propios, sin scripts ni estilos
+     * en línea, sin marcos. Si un XSS lograra inyectar marcado, no podría ejecutar código ni enviar el token afuera.
+     */
+    static final String POLITICA_GUI = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+            + "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            + "form-action 'self'";
 
     @Bean
     @SuppressWarnings("java:S4502")
@@ -70,6 +84,9 @@ public class SecurityConfig {
                         .accessDeniedHandler((peticion, respuesta, ex) -> escribir(respuesta, objectMapper,
                                 HttpStatus.FORBIDDEN, "Acceso denegado",
                                 "No tiene permisos para realizar esta operación")))
+                .headers(cabeceras -> cabeceras.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                        peticion -> PAGINAS_GUI.contains(peticion.getRequestURI()),
+                        new StaticHeadersWriter("Content-Security-Policy", POLITICA_GUI))))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

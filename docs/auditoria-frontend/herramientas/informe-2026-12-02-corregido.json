@@ -1,0 +1,334 @@
+{
+  "axe": {
+    "login": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "skip-link",
+          "nodos": 1,
+          "ejemplos": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "login-error": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "skip-link",
+          "nodos": 1,
+          "ejemplos": [
+            "a"
+          ]
+        }
+      ]
+    },
+    "busqueda-vacia": {
+      "violations": [],
+      "incompletos": []
+    },
+    "busqueda-error-campo": {
+      "violations": [],
+      "incompletos": []
+    },
+    "busqueda-resultado": {
+      "violations": [],
+      "incompletos": []
+    },
+    "historial-resultado": {
+      "violations": [],
+      "incompletos": []
+    },
+    "estado-resultado": {
+      "violations": [],
+      "incompletos": []
+    },
+    "conflictos": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "color-contrast",
+          "nodos": 1,
+          "ejemplos": [
+            "button[data-campo=\"fechaDeteccion\"] > span[aria-hidden=\"true\"]"
+          ]
+        }
+      ]
+    },
+    "ficha": {
+      "violations": [],
+      "incompletos": []
+    },
+    "descarte-error": {
+      "violations": [],
+      "incompletos": []
+    },
+    "configuracion": {
+      "violations": [],
+      "incompletos": []
+    },
+    "configuracion-toast": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "label-content-name-mismatch",
+          "nodos": 1,
+          "ejemplos": [
+            ".toast-cerrar"
+          ]
+        }
+      ]
+    },
+    "oscuro-conflictos": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "color-contrast",
+          "nodos": 1,
+          "ejemplos": [
+            "button[data-campo=\"fechaDeteccion\"] > span[aria-hidden=\"true\"]"
+          ]
+        }
+      ]
+    },
+    "oscuro-configuracion-toast": {
+      "violations": [],
+      "incompletos": [
+        {
+          "id": "label-content-name-mismatch",
+          "nodos": 2,
+          "ejemplos": [
+            ".chip-quitar",
+            ".toast-cerrar"
+          ]
+        }
+      ]
+    }
+  },
+  "consola": [
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/api/v1/auth/login"
+  ],
+  "comprobaciones": {
+    "login": {
+      "titulo": "Iniciar sesión · Patent Sweep",
+      "h1": 6,
+      "saltoAlContenido": true,
+      "favicon": true
+    },
+    "loginFallido": {
+      "aviso": "Credenciales incorrectas\nVerifique su usuario y contraseña.\nReferencia para soporte: 6b1082b2e75db1c680df0fbb67195f1b",
+      "foco": "login-clave",
+      "claveConservada": true
+    },
+    "estructura": {
+      "titulo": "Búsqueda Manual · Patent Sweep",
+      "mainsVisibles": 1,
+      "mainsTotales": 2,
+      "h1Visibles": 1,
+      "landmarks": [
+        "aside",
+        "nav[Menú principal]",
+        "header",
+        "nav[Ruta de navegación]",
+        "main"
+      ],
+      "navActivoAriaCurrent": [
+        "Búsqueda Manual=page"
+      ],
+      "focoInicial": "busqueda-titulo",
+      "sesionInfo": "admin · ADMINISTRADOR"
+    },
+    "errorCampo": {
+      "ariaInvalid": "true",
+      "describedby": "busqueda-ayuda busqueda-error-campo",
+      "errorVisible": true,
+      "foco": "busqueda-formula",
+      "errorAlineacion": "start"
+    },
+    "tablaBusqueda": {
+      "cabeceras": [
+        "Conflicto",
+        "Patente",
+        "Tipo de producto",
+        "Estado de la patente",
+        "Fecha de concesión"
+      ],
+      "caption": true,
+      "focoTrasBuscar": "busqueda-formula",
+      "aviso": "Búsqueda completada correctamente\n\nConflictos de la fórmula form-001\nConflicto\tPatente\tTipo de producto\tEstado de la patente\tFecha de concesión\n100000\tAleación de hierro, cobalto y níquel para cadenas"
+    },
+    "historial": {
+      "cabeceras": [
+        "Fecha",
+        "Origen",
+        "Resultado",
+        "Usuario"
+      ],
+      "paginacion": "Anterior\nPágina 1 de 1 · 18 eventos\nSiguiente",
+      "primeraFecha": "02/12/2026 15:42"
+    },
+    "estado": {
+      "etiquetas": [
+        "Fórmula",
+        "Nombre de la fórmula",
+        "Estado",
+        "Última revisión",
+        "Explicación del estado"
+      ],
+      "valores": [
+        "form-002",
+        "Recubrimiento Ligero B",
+        "Libre",
+        "02/12/2026 15:40",
+        "La revisión vigente no detecta conflictos de patente activos."
+      ],
+      "titulo": "Estado de Barrido · Patent Sweep",
+      "anuncio": "form-002: Libre. Sin alertas activas.",
+      "h3": []
+    },
+    "conflictos": {
+      "filas": 3,
+      "cursorFila": "pointer",
+      "filaTabindex": null,
+      "cabeceraOrden": "rgba(0, 0, 0, 0)",
+      "ariaSort": [
+        "Fecha de detección ▼=descending"
+      ],
+      "paginacionBotonesSinNombre": [
+        "Página anterior",
+        "Página siguiente"
+      ],
+      "focoTrasCargar": "conflictos-titulo"
+    },
+    "recorridoTeclado": [
+      "#conflictos-filtro-estado «Todos\nDetectado\nDescartado» foco=visible",
+      "#conflictos-filtro-formula «» foco=visible",
+      "#conflictos-boton «Aplicar filtros» foco=visible",
+      "#conflictos-limpiar «Limpiar filtros» foco=visible",
+      "button.th-orden «Conflicto ↕» foco=visible",
+      "button.th-orden «Versión ↕» foco=visible",
+      "button.th-orden «Fecha de detección ▼» foco=visible",
+      "a.enlace-conflicto «100002» foco=visible",
+      "a.enlace-conflicto «100001» foco=visible",
+      "a.enlace-conflicto «100000» foco=visible",
+      "body «Saltar al contenido\nPatent Swe» foco=NO VISIBLE",
+      "a.saltar «Saltar al contenido» foco=visible",
+      "button.nav-btn «Búsqueda Manual» foco=visible",
+      "button.nav-btn «Historial de Patentes» foco=visible",
+      "button.nav-btn «Estado de Barrido» foco=visible",
+      "button.nav-btn «Gestión de Conflictos» foco=visible",
+      "button.nav-btn «Configuración de Barrido» foco=visible",
+      "#btn-salir «Salir» foco=visible",
+      "#conflictos-filtro-estado «Todos\nDetectado\nDescartado» foco=visible",
+      "#conflictos-filtro-formula «» foco=visible",
+      "#conflictos-boton «Aplicar filtros» foco=visible",
+      "#conflictos-limpiar «Limpiar filtros» foco=visible",
+      "button.th-orden «Conflicto ↕» foco=visible",
+      "button.th-orden «Versión ↕» foco=visible",
+      "button.th-orden «Fecha de detección ▼» foco=visible",
+      "a.enlace-conflicto «100002» foco=visible",
+      "a.enlace-conflicto «100001» foco=visible",
+      "a.enlace-conflicto «100000» foco=visible",
+      "body «Saltar al contenido\nPatent Swe» foco=NO VISIBLE",
+      "a.saltar «Saltar al contenido» foco=visible"
+    ],
+    "fichaId": "#conflicto/100002",
+    "ficha": {
+      "abierto": true,
+      "ancho": 768,
+      "alto": 868,
+      "maxHeight": "868px",
+      "anchoCssEsperado": "min(48rem, 100vw-2rem)",
+      "foco": "ficha-cerrar",
+      "scrollInterno": true,
+      "h3": [
+        "rgb(95, 108, 123) 16px",
+        "rgb(95, 108, 123) 16px",
+        "rgb(95, 108, 123) 16px"
+      ]
+    },
+    "fichaEscape": {
+      "abierto": false,
+      "focoTrasCerrar": "enlace-conflicto",
+      "hash": "#/conflictos"
+    },
+    "descarteDisponible": false,
+    "descarte": {
+      "foco": "descarte-motivo",
+      "ariaInvalid": "true",
+      "error": "El motivo de descarte es obligatorio y debe tener al menos 10 caracteres",
+      "dosModalesAbiertos": true
+    },
+    "toastFrecuencia": {
+      "role": null,
+      "texto": "La frecuencia es obligatoria\n×",
+      "contenedorLive": "polite",
+      "foco": "frec-valor",
+      "errorJuntoAlCampo": true,
+      "ariaInvalid": "true"
+    },
+    "chips": [
+      {
+        "label": "Quitar la clasificación B27B 17/00",
+        "w": 24,
+        "h": 24
+      }
+    ],
+    "objetivosChicos": [],
+    "css": {
+      "reglasDeNivelSuperior": 127,
+      "anidadasEnUltima": [
+        "button, .insignia, .chip-cfg, .toast",
+        ".nav-btn[aria-current=\"page\"]"
+      ]
+    },
+    "responsive": {
+      "320": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "320px",
+        "menuDireccion": "row",
+        "lateralAlto": 293,
+        "barraAlto": 129
+      },
+      "375": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "375px",
+        "menuDireccion": "row",
+        "lateralAlto": 293,
+        "barraAlto": 129
+      },
+      "768": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 528px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 97
+      },
+      "1024": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 784px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 62
+      }
+    },
+    "movimientoReducido": "0s",
+    "cspViolaciones": [],
+    "titulos": {
+      "busqueda": "Búsqueda Manual · Patent Sweep | foco=busqueda-titulo | hash=#/busqueda",
+      "historial": "Historial de Patentes · Patent Sweep | foco=historial-titulo | hash=#/historial",
+      "estado": "Estado de Barrido · Patent Sweep | foco=estado-titulo | hash=#/estado",
+      "conflictos": "Gestión de Conflictos · Patent Sweep | foco=conflictos-titulo | hash=#/conflictos",
+      "configuracion": "Configuración de Barrido · Patent Sweep | foco=configuracion-titulo | hash=#/configuracion"
+    },
+    "sesion": {
+      "almacenamiento": [
+        "ps.sesion"
+      ],
+      "localStorage": [],
+      "globalExpuesto": "object",
+      "cookies": ""
+    }
+  }
+}
