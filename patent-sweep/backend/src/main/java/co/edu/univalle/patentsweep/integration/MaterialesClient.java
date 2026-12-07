@@ -6,6 +6,7 @@ import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
 import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaResumenDTO;
+import co.edu.univalle.patentsweep.integration.dto.PaginaFormulasAprobadasDTO;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -135,13 +135,14 @@ public class MaterialesClient {
         try {
             while (true) {
                 int paginaActual = pagina;
-                List<FormulaResumenDTO> lote = restClient.get()
+                PaginaFormulasAprobadasDTO respuesta = restClient.get()
                         .uri(uri -> uri.path("/formulas/aprobadas")
                                 .queryParam("pagina", paginaActual)
                                 .queryParam("tamanoPagina", TAMANO_PAGINA)
                                 .build())
                         .retrieve()
-                        .body(new ParameterizedTypeReference<>() { });
+                        .body(PaginaFormulasAprobadasDTO.class);
+                List<FormulaResumenDTO> lote = respuesta == null ? null : respuesta.formulas();
                 if (lote == null || lote.isEmpty()) {
                     return aprobadas;
                 }
