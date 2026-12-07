@@ -9,6 +9,13 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Agregado
+
+- HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
+  rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
+  modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
+- Perfiles técnicos de integración con Materiales y Fabricación en `docs/perfiles-tecnicos/`.
+
 ### Corregido
 
 - Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
