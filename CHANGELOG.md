@@ -14,6 +14,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 - HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
   rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
   modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
+- GUI: «Configuración de Barrido» carga la frecuencia, las clasificaciones y el rango vigentes al abrirse (HU-11), muestra
+  desde cuándo rigen y deshabilita los botones de guardar si la lectura falla.
 - Perfiles técnicos de integración con Materiales y Fabricación en `docs/perfiles-tecnicos/`.
 
 ### Corregido
