@@ -1,0 +1,54 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Disco de pulido fino"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-460001",
+        "tituloPatente": "Disco de aluminio con polvo de diamante",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "CO",
+        "resumen": "Disco de aluminio con polvo de diamante para pulido.",
+        "reivindicaciones": [
+          "Reivindicación 1: Disco de aluminio y diamante."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-460002",
+        "tituloPatente": "Disco de pulido de aluminio",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Disco de aluminio liso.",
+        "reivindicaciones": [
+          "Reivindicación 1: Disco de aluminio."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      }
+    ]
+  }
+}

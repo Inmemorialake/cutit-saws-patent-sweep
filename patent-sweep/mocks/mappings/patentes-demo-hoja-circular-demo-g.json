@@ -1,0 +1,54 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Hoja de sierra circular"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-430001",
+        "tituloPatente": "Hoja de sierra galvanizada con zinc",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "MX",
+        "resumen": "Hoja de sierra con un baño de zinc.",
+        "reivindicaciones": [
+          "Reivindicación 1: Hoja con baño de zinc."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-430002",
+        "tituloPatente": "Disco con núcleo ligero",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "BR",
+        "resumen": "Disco de núcleo ligero para sierras.",
+        "reivindicaciones": [
+          "Reivindicación 1: Disco de núcleo ligero."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      }
+    ]
+  }
+}

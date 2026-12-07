@@ -1,0 +1,71 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Segmento diamantado para concreto"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-400001",
+        "tituloPatente": "Segmento de diamante con matriz de cobalto y cobre",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "DE",
+        "resumen": "Segmento de corte con diamante en una matriz de cobalto y cobre.",
+        "reivindicaciones": [
+          "Reivindicación 1: Segmento con diamante, cobalto y cobre."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-400002",
+        "tituloPatente": "Matriz de cobalto para diamante industrial",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "02/05/2024",
+        "fechaConcesion": "12/08/2025",
+        "fechaVencimiento": "02/05/2044",
+        "jurisdiccion": "CN",
+        "resumen": "Matriz de cobalto que retiene el diamante.",
+        "reivindicaciones": [
+          "Reivindicación 1: Matriz de cobalto con diamante."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-400003",
+        "tituloPatente": "Herramienta de diamante sintético",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "JP",
+        "resumen": "Herramienta recubierta de diamante sintético.",
+        "reivindicaciones": [
+          "Reivindicación 1: Herramienta con diamante sintético."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      }
+    ]
+  }
+}

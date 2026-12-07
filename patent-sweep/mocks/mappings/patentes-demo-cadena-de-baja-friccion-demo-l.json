@@ -1,0 +1,54 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Cadena de baja fricción"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-470001",
+        "tituloPatente": "Eslabón con tratamiento superficial",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Eslabón tratado para reducir el roce.",
+        "reivindicaciones": [
+          "Reivindicación 1: Eslabón con capa de grafito y tungsteno."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-470002",
+        "tituloPatente": "Cadena autolubricada",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "DE",
+        "resumen": "Cadena con depósito de aceite.",
+        "reivindicaciones": [
+          "Reivindicación 1: Cadena con depósito."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      }
+    ]
+  }
+}

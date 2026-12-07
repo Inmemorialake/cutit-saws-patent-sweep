@@ -1,0 +1,54 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Cuchilla de carburo de tungsteno"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-420001",
+        "tituloPatente": "Carburo de tungsteno con carbono y cobalto para cuchillas",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "EN_TRAMITE",
+        "fechaSolicitud": "30/06/2025",
+        "fechaConcesion": null,
+        "fechaVencimiento": null,
+        "jurisdiccion": "US",
+        "resumen": "Cuchilla de tungsteno y carbono aglomerada con cobalto.",
+        "reivindicaciones": [
+          "Reivindicación 1: Cuchilla de tungsteno, carbono y cobalto."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-420002",
+        "tituloPatente": "Recubrimiento de tungsteno para hojas",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "KR",
+        "resumen": "Hoja con una capa de tungsteno.",
+        "reivindicaciones": [
+          "Reivindicación 1: Hoja con tungsteno."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      }
+    ]
+  }
+}

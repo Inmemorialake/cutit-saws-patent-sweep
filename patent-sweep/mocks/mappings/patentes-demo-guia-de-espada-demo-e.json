@@ -1,0 +1,88 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Guía de espada de alta resistencia"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-410001",
+        "tituloPatente": "Acero de cromo, vanadio y molibdeno para guías",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Acero aleado con cromo, vanadio y molibdeno para guías de espada.",
+        "reivindicaciones": [
+          "Reivindicación 1: Aleación de cromo, vanadio y molibdeno."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-410002",
+        "tituloPatente": "Guía reforzada con cromo y molibdeno",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "18/09/2024",
+        "fechaConcesion": "03/12/2025",
+        "fechaVencimiento": "18/09/2044",
+        "jurisdiccion": "EP",
+        "resumen": "Guía de espada endurecida con cromo y molibdeno.",
+        "reivindicaciones": [
+          "Reivindicación 1: Guía con cromo y molibdeno."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-410003",
+        "tituloPatente": "Fundición de hierro para bastidores",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "CO",
+        "resumen": "Bastidor de hierro fundido.",
+        "reivindicaciones": [
+          "Reivindicación 1: Bastidor de hierro."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-410004",
+        "tituloPatente": "Aleación de hierro, cromo, vanadio y molibdeno",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "EXPIRADA",
+        "fechaSolicitud": "01/02/2022",
+        "fechaConcesion": "10/01/2023",
+        "fechaVencimiento": "01/02/2025",
+        "jurisdiccion": "US",
+        "resumen": "Aleación de hierro con cromo, vanadio y molibdeno; patente vencida.",
+        "reivindicaciones": [
+          "Reivindicación 1: Aleación de hierro, cromo, vanadio y molibdeno."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Recubrimiento anticorrosivo para hojas"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-440001",
+        "tituloPatente": "Capa de zinc, níquel y cromo contra la corrosión",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "DE",
+        "resumen": "Recubrimiento multicapa de zinc, níquel y cromo.",
+        "reivindicaciones": [
+          "Reivindicación 1: Recubrimiento de zinc, níquel y cromo."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-440002",
+        "tituloPatente": "Baño de zinc y níquel para herramientas",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "14/11/2024",
+        "fechaConcesion": "25/06/2025",
+        "fechaVencimiento": "14/11/2044",
+        "jurisdiccion": "US",
+        "resumen": "Baño electrolítico de zinc y níquel.",
+        "reivindicaciones": [
+          "Reivindicación 1: Baño de zinc y níquel."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-440003",
+        "tituloPatente": "Pasivado con cromo hexavalente",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "CN",
+        "resumen": "Pasivado de superficies con cromo.",
+        "reivindicaciones": [
+          "Reivindicación 1: Pasivado con cromo."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Cadena industrial de alto rendimiento"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-450001",
+        "tituloPatente": "Acero de hierro y carbono para eslabones",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Eslabón de hierro con carbono controlado.",
+        "reivindicaciones": [
+          "Reivindicación 1: Eslabón de hierro y carbono."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-450002",
+        "tituloPatente": "Eslabón endurecido con cromo y vanadio",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "20/01/2025",
+        "fechaConcesion": "30/09/2025",
+        "fechaVencimiento": "20/01/2045",
+        "jurisdiccion": "DE",
+        "resumen": "Eslabón con cromo y vanadio.",
+        "reivindicaciones": [
+          "Reivindicación 1: Eslabón con cromo y vanadio."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-450003",
+        "tituloPatente": "Cadena de hierro con cromo",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "JP",
+        "resumen": "Cadena de hierro cromado.",
+        "reivindicaciones": [
+          "Reivindicación 1: Cadena de hierro y cromo."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-450004",
+        "tituloPatente": "Aleación de carbono, cromo y vanadio",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "EN_TRAMITE",
+        "fechaSolicitud": "09/02/2026",
+        "fechaConcesion": null,
+        "fechaVencimiento": null,
+        "jurisdiccion": "EP",
+        "resumen": "Aleación para dientes de cadena.",
+        "reivindicaciones": [
+          "Reivindicación 1: Aleación de carbono, cromo y vanadio."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
+      }
+    ]
+  }
+}
