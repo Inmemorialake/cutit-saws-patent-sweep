@@ -7,6 +7,13 @@
   "response": {
     "status": 200,
     "headers": { "Content-Type": "application/json" },
-    "jsonBody": []
+    "jsonBody": {
+      "pagina": 2,
+      "tamanoPagina": 50,
+      "totalRegistros": 3,
+      "totalPaginas": 1,
+      "formulas": [],
+      "mensaje": null
+    }
   }
 }

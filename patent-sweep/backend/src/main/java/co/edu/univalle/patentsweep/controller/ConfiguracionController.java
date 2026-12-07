@@ -3,6 +3,7 @@ package co.edu.univalle.patentsweep.controller;
 import co.edu.univalle.patentsweep.config.OpenApiConfig;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaRequestDTO;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.CriteriosVigentesResponseDTO;
 import co.edu.univalle.patentsweep.service.ConfiguracionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +37,27 @@ public class ConfiguracionController {
      */
     public ConfiguracionController(ConfiguracionService configuracionService) {
         this.configuracionService = configuracionService;
+    }
+
+    /**
+     * HU-11: consulta los criterios de búsqueda y la frecuencia vigentes del barrido.
+     *
+     * @return configuración activa con la fecha desde la que rige
+     */
+    @GetMapping("/criterios-busqueda")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Operation(
+            summary = "Consultar los criterios de búsqueda y la frecuencia vigentes",
+            description = "Devuelve las clasificaciones IPC/CPC, el rango de fecha relativo (nulo si no hay "
+                    + "límite), la frecuencia del barrido y la fecha de vigencia. Si nunca se modificó, "
+                    + "devuelve la configuración inicial."
+    )
+    @ApiResponse(responseCode = "200", description = "Criterios vigentes obtenidos correctamente")
+    @ApiResponse(responseCode = "401", description = "No autenticado")
+    @ApiResponse(responseCode = "403", description = "Requiere rol ADMINISTRADOR")
+    @ApiResponse(responseCode = "500", description = "Error al leer la configuración")
+    public ResponseEntity<CriteriosVigentesResponseDTO> consultarCriteriosBusqueda() {
+        return ResponseEntity.ok(configuracionService.consultarCriteriosVigentes());
     }
 
     /**

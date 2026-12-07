@@ -27,7 +27,7 @@ services:
     # Cambiar esta etiqueta altera la configuración del servicio y obliga a "docker compose up -d" a
     # recrearlo: súbala cada vez que cambie algo en mocks/mappings.
     labels:
-      co.edu.univalle.patentsweep.mocks-version: "2026-12-02.1"
+      co.edu.univalle.patentsweep.mocks-version: "2026-12-07.2"
     volumes:
       - ./mocks/mappings:/home/wiremock/mappings:ro
     networks:

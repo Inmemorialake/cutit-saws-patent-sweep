@@ -1,0 +1,53 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": { "terminos": { "contains": "Corte de acero 1045" } }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-300001",
+        "tituloPatente": "Disco de corte con PRUEBA C1 Acero A y Tornillo demo HU cinco",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "10/03/2025",
+        "fechaConcesion": "15/09/2026",
+        "fechaVencimiento": "10/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Conjunto de corte que combina PRUEBA C1 Acero A con Tornillo demo HU cinco para cortar acero 1045.",
+        "reivindicaciones": ["Reivindicación 1: Conjunto con PRUEBA C1 Acero A fijado mediante Tornillo demo HU cinco."],
+        "clasificaciones": ["B24D 3/00"]
+      },
+      {
+        "patenteId": "PAT-300002",
+        "tituloPatente": "Aleación PRUEBA C1 Acero A para herramientas de corte",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "EN_TRAMITE",
+        "fechaSolicitud": "22/06/2025",
+        "fechaConcesion": null,
+        "fechaVencimiento": null,
+        "jurisdiccion": "EP",
+        "resumen": "Aleación de PRUEBA C1 Acero A con dureza mejorada. No menciona fijaciones.",
+        "reivindicaciones": ["Reivindicación 1: Aleación basada en PRUEBA C1 Acero A."],
+        "clasificaciones": ["B24D 3/00"]
+      },
+      {
+        "patenteId": "PAT-300003",
+        "tituloPatente": "Sierra de banda con Tornillo demo HU cinco y PRUEBA C1 Acero A",
+        "tipoProducto": "Maquinaria",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "05/01/2024",
+        "fechaConcesion": "20/11/2025",
+        "fechaVencimiento": "05/01/2044",
+        "jurisdiccion": "CO",
+        "resumen": "Sierra de banda cuyo bastidor usa Tornillo demo HU cinco y hojas de PRUEBA C1 Acero A.",
+        "reivindicaciones": ["Reivindicación 1: Sierra con hoja de PRUEBA C1 Acero A y Tornillo demo HU cinco."],
+        "clasificaciones": ["B27B 17/00"]
+      }
+    ]
+  }
+}

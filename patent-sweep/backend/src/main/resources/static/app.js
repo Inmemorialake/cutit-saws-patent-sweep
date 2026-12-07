@@ -20,6 +20,7 @@
     "Las clasificaciones deben tener máximo 15 caracteres y no pueden repetirse";
   const MSG_RANGO_INVALIDO = "El rango de fechas no es válido. Indique cantidad y unidad (MESES o ANOS)";
   const MSG_ERROR_CRITERIOS = "No fue posible guardar la configuración de criterios de búsqueda";
+  const MSG_ERROR_CARGA_CRITERIOS = "No fue posible obtener el estado de los criterios de búsqueda";
   const MSG_CRITERIOS_OK = "Configuración de criterios de búsqueda actualizada correctamente";
 
   // HU-06
@@ -410,6 +411,7 @@
     document.title = `${titulo} · Patent Sweep`;
     if (location.hash !== "#/" + vista) history.replaceState(null, "", "#/" + vista);
     if (vista === "conflictos") abrirConflictos();
+    if (vista === "configuracion") cargarConfiguracionVigente();
     if (enfocar) {
       const encabezado = $("pantalla-" + vista).querySelector("h1");
       encabezado.setAttribute("tabindex", "-1");
@@ -442,7 +444,7 @@
     for (const id of [
       "busqueda-estado", "busqueda-resultado", "historial-estado", "historial-resultado",
       "estado-estado", "estado-resultado", "conflictos-estado", "conflictos-resultado",
-      "cfg-estado", "cfg-resultado", "frec-estado", "frec-resultado",
+      "cfg-estado", "cfg-resultado", "frec-estado", "frec-resultado", "cfg-carga-estado",
     ])
       $(id).replaceChildren();
     $("toast-contenedor").replaceChildren();
@@ -933,6 +935,7 @@
         ),
       );
       estado.replaceChildren();
+      actualizarVigencia(r.fechaActualizacion);
       avisar("ok", r.mensaje || MSG_FRECUENCIA_OK);
     } catch (e) {
       if (e.estado === 401) return;
@@ -1087,6 +1090,7 @@
         ),
       );
       estado.replaceChildren();
+      actualizarVigencia(r.fechaVigencia);
       avisar("ok", r.mensaje || MSG_CRITERIOS_OK);
     } catch (e) {
       if (e.estado === 401) return;
@@ -1103,6 +1107,61 @@
   });
 
   renderizarClasificaciones();
+
+  /* ==========================================================================
+     HU-11: carga de la configuración vigente al abrir «Configuración de Barrido»
+     ========================================================================== */
+  let cargaConfiguracion = 0; // descarta respuestas viejas si el usuario sale y vuelve a entrar
+
+  /* Tras guardar, el texto de vigencia pasa a la fecha del cambio sin volver a pedir la configuración. */
+  function actualizarVigencia(fecha) {
+    const vigencia = $("cfg-vigencia");
+    vigencia.textContent = "Configuración vigente desde el " + fmtFechaHora(fecha) + ".";
+    vigencia.hidden = false;
+  }
+
+  function habilitarGuardadoConfiguracion(habilitado) {
+    $("frec-guardar-btn").disabled = !habilitado;
+    $("cfg-guardar-btn").disabled = !habilitado;
+  }
+
+  /* Rellena los dos formularios con la respuesta de GET /patentes/configuracion/criterios-busqueda (PB HU-11, 3). */
+  function pintarConfiguracionVigente(r) {
+    const frecuencia = r.frecuencia || {};
+    $("frec-valor").value = frecuencia.valorFrecuencia == null ? "" : String(frecuencia.valorFrecuencia);
+    $("frec-unidad").value = frecuencia.unidadTiempo || "";
+    clasificacionesCfg = [...(r.clasificaciones || [])];
+    renderizarClasificaciones();
+    const rango = r.rangoFechaRelativo;
+    const usarRango = $("cfg-usar-rango");
+    usarRango.checked = Boolean(rango);
+    usarRango.setAttribute("aria-expanded", String(Boolean(rango)));
+    $("cfg-campos-rango").hidden = !rango;
+    $("cfg-rango-cantidad").value = rango ? String(rango.cantidad) : "";
+    $("cfg-rango-unidad").value = rango ? rango.unidad : "";
+    actualizarVigencia(r.fechaVigencia);
+  }
+
+  async function cargarConfiguracionVigente() {
+    const numero = ++cargaConfiguracion;
+    const estado = $("cfg-carga-estado");
+    habilitarGuardadoConfiguracion(false);
+    $("cfg-vigencia").hidden = true;
+    cargando(estado, "Cargando la configuración vigente…");
+    try {
+      const r = await llamar("/patentes/configuracion/criterios-busqueda");
+      if (numero !== cargaConfiguracion) return;
+      pintarConfiguracionVigente(r);
+      estado.replaceChildren();
+      habilitarGuardadoConfiguracion(true);
+    } catch (e) {
+      if (numero !== cargaConfiguracion || e.estado === 401) return;
+      // PB HU-11, 4: toast de alerta y los botones de guardar siguen deshabilitados hasta que la carga sea exitosa
+      const mensaje = e.estado >= 500 ? MSG_ERROR_CARGA_CRITERIOS : e.detalle || MSG_ERROR_CARGA_CRITERIOS;
+      pintarError(estado, e, MSG_ERROR_CARGA_CRITERIOS);
+      avisar(e.estado >= 500 ? "error" : "alerta", mensaje);
+    }
+  }
 
   /* ==========================================================================
      HU-09: descarte de un conflicto como falso positivo
