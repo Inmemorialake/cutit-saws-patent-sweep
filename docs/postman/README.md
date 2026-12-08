@@ -16,6 +16,15 @@
    envían como Bearer. Si el token vence (`JWT_EXPIRACION_MINUTOS`), vuelva a ejecutar el login.
 4. Para correr todo: clic derecho en la colección → **Run collection**, en el orden en que está.
 
+## Archivos locales de Postman V3
+
+Los archivos de esta carpeta son la colección compartida del equipo. No abra ni convierta estos archivos
+directamente como proyecto local de Postman V3, porque Postman puede reemplazarlos por otra estructura.
+Para trabajar con el formato local V3, use la carpeta `postman/` en la raíz del repositorio; está excluida
+de Git y cada integrante puede mantener allí su colección y entornos. Si Postman ya convirtió archivos aquí,
+mueva la colección a `postman/collections/` y los entornos a `postman/environments/`, y vuelva a abrirlos
+desde esas nuevas ubicaciones.
+
 ## Notas
 
 - Los resultados esperados salen de las APIs simuladas (`patent-sweep/mocks`), que también se usan en producción.

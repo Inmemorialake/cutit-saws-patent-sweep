@@ -45,7 +45,7 @@ public interface ConflictoRepository extends JpaRepository<Conflicto, Long>,
     @Query("SELECT c FROM Conflicto c WHERE c.conflictoId = :conflictoId")
     Optional<Conflicto> buscarParaDescartar(@Param("conflictoId") Long conflictoId);
 
-    /** Ficha de HU-08: trae la patente y el usuario del descarte en la misma consulta. */
-    @EntityGraph(attributePaths = {"patente", "usuarioDescarte"})
+    /** Ficha de HU-08: trae la patente, la revisión histórica y el usuario del descarte en la misma consulta. */
+    @EntityGraph(attributePaths = {"patente", "revision", "usuarioDescarte"})
     Optional<Conflicto> findFichaByConflictoId(Long conflictoId);
 }
