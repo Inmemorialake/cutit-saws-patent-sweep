@@ -1,0 +1,71 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/patentes/buscar",
+    "queryParameters": {
+      "terminos": {
+        "contains": "Aislante para herramienta industrial"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": [
+      {
+        "patenteId": "PAT-400001",
+        "tituloPatente": "Cerámica de zirconia para aislamiento térmico",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "17/03/2025",
+        "fechaConcesion": "10/12/2025",
+        "fechaVencimiento": "17/03/2045",
+        "jurisdiccion": "US",
+        "resumen": "Pieza cerámica de zirconia para aislar térmicamente herramientas.",
+        "reivindicaciones": [
+          "Reivindicación 1: Aislante cerámico de zirconia."
+        ],
+        "clasificaciones": [
+          "C04B 35/48"
+        ]
+      },
+      {
+        "patenteId": "PAT-400002",
+        "tituloPatente": "Esmalte con boro para carcasas aislantes",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "25/09/2024",
+        "fechaConcesion": "16/03/2026",
+        "fechaVencimiento": "25/09/2044",
+        "jurisdiccion": "JP",
+        "resumen": "Esmalte con boro aplicado a carcasas de herramientas eléctricas.",
+        "reivindicaciones": [
+          "Reivindicación 1: Esmalte aislante con boro."
+        ],
+        "clasificaciones": [
+          "C03C 8/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-400003",
+        "tituloPatente": "Carcasa aislante para herramienta eléctrica",
+        "tipoProducto": "Mecánica",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "14/01/2025",
+        "fechaConcesion": "29/10/2025",
+        "fechaVencimiento": "14/01/2045",
+        "jurisdiccion": "DE",
+        "resumen": "Carcasa de doble pared para aislar el motor de la herramienta.",
+        "reivindicaciones": [
+          "Reivindicación 1: Carcasa con cámara de aire aislante."
+        ],
+        "clasificaciones": [
+          "H02K 5/08"
+        ]
+      }
+    ]
+  }
+}

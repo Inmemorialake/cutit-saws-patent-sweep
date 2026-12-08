@@ -3,11 +3,17 @@
   "request": {
     "method": "GET",
     "urlPath": "/patentes/buscar",
-    "queryParameters": { "terminos": { "contains": "Ripit 5000" } }
+    "queryParameters": {
+      "terminos": {
+        "contains": "Ripit 5000"
+      }
+    }
   },
   "response": {
     "status": 200,
-    "headers": { "Content-Type": "application/json" },
+    "headers": {
+      "Content-Type": "application/json"
+    },
     "jsonBody": [
       {
         "patenteId": "PAT-100001",
@@ -19,8 +25,13 @@
         "fechaVencimiento": "15/03/2045",
         "jurisdiccion": "US",
         "resumen": "Composición metálica con hierro, cobalto y níquel para cadenas de motosierra.",
-        "reivindicaciones": ["Reivindicación 1: Aleación con hierro, cobalto y níquel."],
-        "clasificaciones": ["B27B 17/00", "C22C"]
+        "reivindicaciones": [
+          "Reivindicación 1: Aleación con hierro, cobalto y níquel."
+        ],
+        "clasificaciones": [
+          "B27B 17/00",
+          "C22C"
+        ]
       },
       {
         "patenteId": "PAT-100002",
@@ -32,8 +43,12 @@
         "fechaVencimiento": "10/05/2045",
         "jurisdiccion": "CO",
         "resumen": "Cuchilla de corte fabricada con hierro y cobalto.",
-        "reivindicaciones": ["Reivindicación 1: Cuchilla con base de hierro y cobalto."],
-        "clasificaciones": ["B27B 17/00"]
+        "reivindicaciones": [
+          "Reivindicación 1: Cuchilla con base de hierro y cobalto."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
       },
       {
         "patenteId": "PAT-100003",
@@ -45,8 +60,12 @@
         "fechaVencimiento": "10/05/2045",
         "jurisdiccion": "CO",
         "resumen": "Cuchilla de corte fabricada con cobalto.",
-        "reivindicaciones": ["Reivindicación 1: Cuchilla con base de cobalto."],
-        "clasificaciones": ["B27B 17/00"]
+        "reivindicaciones": [
+          "Reivindicación 1: Cuchilla con base de cobalto."
+        ],
+        "clasificaciones": [
+          "B27B 17/00"
+        ]
       },
       {
         "patenteId": "PAT-100004",
@@ -58,8 +77,98 @@
         "fechaVencimiento": null,
         "jurisdiccion": "EP",
         "resumen": "Transmisión de potencia para maquinaria de corte.",
-        "reivindicaciones": ["Reivindicación 1: Ensamblaje de poleas dentadas."],
-        "clasificaciones": ["F16H"]
+        "reivindicaciones": [
+          "Reivindicación 1: Ensamblaje de poleas dentadas."
+        ],
+        "clasificaciones": [
+          "F16H"
+        ]
+      },
+      {
+        "patenteId": "PAT-100005",
+        "tituloPatente": "Recubrimiento de carbono para guías de cadena",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "12/02/2025",
+        "fechaConcesion": "09/12/2025",
+        "fechaVencimiento": "12/02/2045",
+        "jurisdiccion": "US",
+        "resumen": "Capa protectora de carbono para guías de cadenas de motosierra.",
+        "reivindicaciones": [
+          "Reivindicación 1: Guía de cadena con recubrimiento de carbono."
+        ],
+        "clasificaciones": [
+          "B27B 17/00",
+          "C23C"
+        ]
+      },
+      {
+        "patenteId": "PAT-100006",
+        "tituloPatente": "Lubricante con níquel para cadenas de corte",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "EXPIRADA",
+        "fechaSolicitud": "03/06/2005",
+        "fechaConcesion": "14/03/2007",
+        "fechaVencimiento": "03/06/2025",
+        "jurisdiccion": "JP",
+        "resumen": "Lubricante con partículas de níquel para cadenas de corte.",
+        "reivindicaciones": [
+          "Reivindicación 1: Lubricante con partículas de níquel."
+        ],
+        "clasificaciones": [
+          "C10M"
+        ]
+      },
+      {
+        "patenteId": "PAT-100007",
+        "tituloPatente": "Freno inercial para motosierras",
+        "tipoProducto": "Mecánica",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "20/08/2024",
+        "fechaConcesion": "05/11/2025",
+        "fechaVencimiento": "20/08/2044",
+        "jurisdiccion": "DE",
+        "resumen": "Mecanismo de frenado rápido de la cadena ante un rebote.",
+        "reivindicaciones": [
+          "Reivindicación 1: Freno inercial accionado por el protector de mano."
+        ],
+        "clasificaciones": [
+          "B27B 17/08"
+        ]
+      },
+      {
+        "patenteId": "PAT-100008",
+        "tituloPatente": "Mango antivibración para herramientas portátiles",
+        "tipoProducto": "Mecánica",
+        "estadoPatente": "EN_TRAMITE",
+        "fechaSolicitud": "02/10/2025",
+        "fechaConcesion": null,
+        "fechaVencimiento": null,
+        "jurisdiccion": "ES",
+        "resumen": "Mango con amortiguadores para reducir la vibración al operar.",
+        "reivindicaciones": [
+          "Reivindicación 1: Mango con elementos elásticos de amortiguación."
+        ],
+        "clasificaciones": [
+          "B25D"
+        ]
+      },
+      {
+        "patenteId": "PAT-100009",
+        "tituloPatente": "Barra guía con hierro templado",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "30/04/2025",
+        "fechaConcesion": "18/02/2026",
+        "fechaVencimiento": "30/04/2045",
+        "jurisdiccion": "CO",
+        "resumen": "Barra guía fabricada con hierro templado para mayor durabilidad.",
+        "reivindicaciones": [
+          "Reivindicación 1: Barra guía de hierro templado."
+        ],
+        "clasificaciones": [
+          "B27B 17/02"
+        ]
       }
     ]
   }

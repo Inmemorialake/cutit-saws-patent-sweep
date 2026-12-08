@@ -72,6 +72,8 @@ class BarridoServiceTest {
     private HistorialService historialService;
     @Mock
     private EstadoFormulaService estadoFormulaService;
+    @Mock
+    private DictamenBarridoService dictamenBarridoService;
 
     @Test
     @DisplayName("no inicia otro barrido si ya hay uno en curso y lo registra como omitido en la auditoría")
@@ -175,6 +177,7 @@ class BarridoServiceTest {
         assertThat(barrido.getTotalConConflicto()).isEqualTo(1);
         assertThat(barrido.getTotalSinConflicto()).isEqualTo(1);
         assertThat(barrido.getNoProcesadas()).isEqualTo(2);
+        verify(dictamenBarridoService, times(1)).notificarConflictos(eq("form-001"), anyList());
         assertThat(barrido.getMensaje()).isEqualTo("Barrido completado exitosamente");
         assertThat(barrido.getFechaFin()).isEqualTo(FIN);
         assertThat(metricas.get("patentsweep.barrido.formulas").tag("resultado", "con_conflicto")
@@ -392,7 +395,8 @@ class BarridoServiceTest {
 
     private BarridoService servicio() {
         return new BarridoService(barridoRepository, materialesClient, fuentePatentes, motorCoincidencias,
-                configuracionService, conflictoService, historialService, estadoFormulaService, metricas, RELOJ);
+                configuracionService, conflictoService, historialService, estadoFormulaService, dictamenBarridoService, metricas,
+                RELOJ);
     }
 
     private void permitirGuardado() {

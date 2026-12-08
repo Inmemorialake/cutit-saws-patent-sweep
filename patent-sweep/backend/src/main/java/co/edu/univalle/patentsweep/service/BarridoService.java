@@ -67,6 +67,7 @@ public class BarridoService {
     private final ConflictoService conflictoService;
     private final HistorialService historialService;
     private final EstadoFormulaService estadoFormulaService;
+    private final DictamenBarridoService dictamenBarridoService;
     private final MeterRegistry meterRegistry;
     private final Clock reloj;
     /** Segundos epoch del último barrido terminado en cada estado; 0 si no ha ocurrido desde el arranque. */
@@ -76,7 +77,8 @@ public class BarridoService {
                           FuentePatentesPort fuentePatentes, MotorCoincidencias motorCoincidencias,
                           ConfiguracionService configuracionService, ConflictoService conflictoService,
                           HistorialService historialService, EstadoFormulaService estadoFormulaService,
-                          MeterRegistry meterRegistry, Clock reloj) {
+                          DictamenBarridoService dictamenBarridoService, MeterRegistry meterRegistry,
+                          Clock reloj) {
         this.barridoRepository = barridoRepository;
         this.materialesClient = materialesClient;
         this.fuentePatentes = fuentePatentes;
@@ -85,6 +87,7 @@ public class BarridoService {
         this.conflictoService = conflictoService;
         this.historialService = historialService;
         this.estadoFormulaService = estadoFormulaService;
+        this.dictamenBarridoService = dictamenBarridoService;
         this.meterRegistry = meterRegistry;
         this.reloj = reloj;
         for (EstadoBarrido estado : List.of(EstadoBarrido.COMPLETADO, EstadoBarrido.FALLIDO, EstadoBarrido.OMITIDO)) {
@@ -226,6 +229,7 @@ public class BarridoService {
         } else {
             acumulador.conConflicto++;
             registrarMetrica("con_conflicto");
+            dictamenBarridoService.notificarConflictos(formulaId, conflictos);
         }
         recalcularEstadoSeguro(formulaId);
     }

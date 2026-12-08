@@ -16,6 +16,13 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   conflictos sin instantánea histórica se identifican explícitamente.
 - GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
   agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
+- HU-01: cuando el barrido automático registra conflictos vigentes en una fórmula aprobada, envía a Materiales el
+  dictamen `INFRACCION` sin ticket, con `origen: BARRIDO_AUTOMATICO` y un mensaje (`DictamenBarridoService`). Está
+  apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales lo acepte, y un fallo del envío no
+  interrumpe el barrido. `DictamenPatenteDTO` gana `origen` y `mensaje`, que se omiten cuando son nulos.
+- Simulador de patentes: nuevas patentes de un solo material o sin materiales (`PAT-100005` a `PAT-100009`,
+  `PAT-200003`, `PAT-200004`, `PAT-400001` a `PAT-400003`) y mock para «Aislante para herramienta industrial». No
+  cambian los conflictos esperados de las fórmulas simuladas.
 - HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
   rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
   modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
