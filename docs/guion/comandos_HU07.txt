@@ -1,0 +1,26 @@
+# HU-07: comandos para copiar en PowerShell
+
+# 1. Guardar el token (reemplaza TOKEN por el accessToken del login)
+$t = "TOKEN"
+
+# 2. Guardar la direccion del servicio (reemplaza TU-DOMINIO por el del despliegue)
+$u = "https://TU-DOMINIO/api/v1/patentes/conflictos"
+
+# 3. Error 400: estado invalido
+curl.exe -i -H "Authorization: Bearer $t" "${u}?estadoConflicto=PENDIENTE"
+
+# 4. Error 400: formula con formato invalido
+curl.exe -i -H "Authorization: Bearer $t" "${u}?formulaId=abc"
+
+# 5. Error 400: pagina invalida
+curl.exe -i -H "Authorization: Bearer $t" "${u}?pagina=0"
+
+# 6. Error 404: formula que no existe
+curl.exe -i -H "Authorization: Bearer $t" "${u}?formulaId=form-999"
+
+# 7. Respuesta 200 sin resultados
+curl.exe -i -H "Authorization: Bearer $t" "${u}?formulaId=form-003"
+
+# 8. Respuesta 200 con resultados
+curl.exe -i -H "Authorization: Bearer $t" "${u}?formulaId=form-001"
+
