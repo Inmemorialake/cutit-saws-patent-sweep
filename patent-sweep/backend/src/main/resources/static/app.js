@@ -902,6 +902,20 @@
     $("conflictos-filtro-estado").focus();
   }
 
+  function enlaceFormula(conflicto) {
+    const boton = el(
+      "button",
+      {
+        type: "button",
+        class: "enlace-formula",
+        "aria-label": `Comparar la fórmula ${conflicto.formulaId} con la patente ${conflicto.patenteId}`,
+      },
+      conflicto.formulaId,
+    );
+    boton.addEventListener("click", () => abrirFicha(conflicto.conflictoId, true));
+    return boton;
+  }
+
   /* Cabecera que ordena: alterna descendente y ascendente. aria-sort indica el orden actual (WCAG 1.3.1). */
   function cabecera(titulo, campo) {
     if (!campo) return el("th", { scope: "col" }, titulo);
@@ -944,7 +958,7 @@
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", {}, c.formulaId),
+        el("td", {}, enlaceFormula(c)),
         el(
           "td",
           {},
@@ -1400,6 +1414,7 @@
      HU-08: ficha técnica de la patente en conflicto
      ========================================================================== */
   let fichaActual = null;
+  let mostrarComparacionFormula = false;
 
   function seccionFicha(titulo, filas) {
     const dl = el("dl", { class: "detalle" });
@@ -1407,13 +1422,60 @@
     return el("section", { class: "ficha-seccion" }, el("h3", {}, titulo), dl);
   }
 
+  function seccionFormulaEvaluada(f) {
+    if (!f.formulaEvaluada) {
+      return el(
+        "section",
+        { class: "ficha-seccion" },
+        el("h3", {}, "Fórmula evaluada"),
+        el("p", { class: "ayuda" },
+          "No se conservó una instantánea de la fórmula para este conflicto; no se consultará la fórmula actual "
+          + "porque podría corresponder a otra versión."),
+      );
+    }
+
+    const formula = f.formulaEvaluada;
+    const componentes = Array.isArray(formula.componentes) ? formula.componentes : [];
+    const filas = componentes.map((componente) =>
+      el(
+        "tr",
+        {},
+        el("td", {}, componente.skuMaterial || "—"),
+        el("td", {}, componente.nombreMaterial || "—"),
+        el("td", {}, componente.porcentaje == null ? "—" : `${componente.porcentaje}%`),
+        el("td", {}, componente.cantidad ?? "—"),
+        el("td", {}, componente.unidadMedida || "—"),
+      ),
+    );
+    const contenidoComponentes = filas.length
+      ? tabla("Composición histórica de la fórmula", ["SKU", "Material", "Porcentaje", "Cantidad", "Unidad"], filas)
+      : el("p", { class: "ayuda" }, "La instantánea no contiene componentes.");
+
+    return el(
+      "section",
+      { class: "ficha-seccion" },
+      el("h3", {}, "Fórmula evaluada"),
+      el("p", { class: "ayuda" },
+        `Instantánea guardada al detectar el conflicto · Versión ${f.versionFormula || "no disponible"}. `
+        + "No se consulta la fórmula actual de Materiales."),
+      el("dl", { class: "detalle" },
+        el("dt", {}, "Nombre"),
+        el("dd", {}, formula.nombre || "—"),
+        el("dt", {}, "Aplicación técnica"),
+        el("dd", {}, formula.aplicacionTecnica || "—"),
+        el("dt", {}, "Estado al evaluarse"),
+        el("dd", {}, formula.estado || "—"),
+      ),
+      contenidoComponentes,
+    );
+  }
+
   /* PB HU-08, 3.6: datos de la patente, del conflicto y, si aplica, del descarte. */
   function pintarFicha(f) {
     const reivindicaciones = (f.reivindicaciones || []).length
       ? el("ul", { class: "reivindicaciones" }, ...f.reivindicaciones.map((r) => el("li", {}, r)))
       : "—";
-    const secciones = [
-      seccionFicha("Datos de la patente", [
+    const patente = seccionFicha("Datos de la patente", [
         ["Patente", f.patenteId],
         ["Título", f.tituloPatente],
         ["Tipo de producto", f.tipoProducto],
@@ -1424,10 +1486,24 @@
         ["Jurisdicción", f.jurisdiccion],
         ["Resumen", f.resumen],
         ["Reivindicaciones", reivindicaciones],
-      ]),
+      ]);
+    const panelFormula = el(
+      "div",
+      { id: "ficha-comparacion", hidden: Boolean(f.formulaEvaluada) && !mostrarComparacionFormula },
+      seccionFormulaEvaluada(f),
+    );
+    const comparacion = el(
+      "div",
+      { class: "comparacion-fichas" + (f.formulaEvaluada && !mostrarComparacionFormula ? " sin-comparacion" : "") },
+      patente,
+      panelFormula,
+    );
+    const secciones = [
+      comparacion,
       seccionFicha("Datos del conflicto", [
         ["Conflicto", f.conflictoId],
         ["Fórmula", f.formulaId],
+        ["Versión evaluada", f.versionFormula],
         ["Estado", insignia(ESTADOS_CONFLICTO, f.estadoConflicto)],
         ["Fecha de detección", fmtFechaHora(f.fechaDeteccion)],
       ]),
@@ -1441,6 +1517,9 @@
         ]),
       );
     $("ficha-contenido").replaceChildren(...secciones);
+    $("ficha-comparar").hidden = !f.formulaEvaluada;
+    $("ficha-comparar").setAttribute("aria-expanded", String(mostrarComparacionFormula));
+    $("ficha-comparar").textContent = mostrarComparacionFormula ? "Ocultar comparación" : "Comparar con fórmula";
 
     // PB HU-08, 3.6 y HU-09, 1: «Descartar Conflicto» solo si está DETECTADO y la sesión es de un ADMINISTRADOR.
     const sesion = leerSesion();
@@ -1451,6 +1530,7 @@
     const estado = $("ficha-estado");
     $("ficha-contenido").replaceChildren();
     $("ficha-descartar").hidden = true;
+    $("ficha-comparar").hidden = true;
     $("ficha-volver").hidden = true;
     cargando(estado, "Cargando la ficha de la patente…");
     try {
@@ -1466,9 +1546,10 @@
     }
   }
 
-  function abrirFicha(conflictoId) {
+  function abrirFicha(conflictoId, compararFormula = false) {
     if (!leerSesion()) return;
     fichaActual = conflictoId;
+    mostrarComparacionFormula = compararFormula;
     document.title = `Conflicto ${conflictoId} · Patent Sweep`;
     const dialogo = $("ficha-dialogo");
     if (!dialogo.open) dialogo.showModal();
@@ -1488,6 +1569,16 @@
     }
   });
   $("ficha-cerrar").addEventListener("click", cerrarFicha);
+  $("ficha-comparar").addEventListener("click", () => {
+    const panel = $("ficha-comparacion");
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    mostrarComparacionFormula = !panel.hidden;
+    panel.closest(".comparacion-fichas").classList.toggle("sin-comparacion", panel.hidden);
+    $("ficha-comparar").setAttribute("aria-expanded", String(mostrarComparacionFormula));
+    $("ficha-comparar").textContent = mostrarComparacionFormula ? "Ocultar comparación" : "Comparar con fórmula";
+    if (mostrarComparacionFormula) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   $("ficha-volver").addEventListener("click", () => {
     cerrarFicha();
     irA("conflictos");

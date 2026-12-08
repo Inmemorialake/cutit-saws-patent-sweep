@@ -11,6 +11,9 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Agregado
 
+- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el
+  conflicto. En la GUI se puede abrir la comparación desde el código de fórmula o desde el botón de la ficha; los
+  conflictos sin instantánea histórica se identifican explícitamente.
 - GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
   agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
 - HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
