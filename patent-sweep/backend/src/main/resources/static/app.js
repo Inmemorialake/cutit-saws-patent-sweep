@@ -8,6 +8,11 @@
   const CLAVE_SESION = "ps.sesion";
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const AVISO_SESION_MS = 2 * 60 * 1000; // aviso dos minutos antes de que venza la sesión (WCAG 2.2.1)
+  const TAMANO_PAGINA_BACKEND = 20;
+  const TAMANO_BUSQUEDA_UI = 4;
+  const TAMANO_ALERTAS_UI = 3;
+  const TAMANO_HISTORIAL_UI = 7;
+  const TAMANO_CONFLICTOS_UI = 4;
 
   const MSG_FORMATO = "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
   const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
@@ -22,6 +27,14 @@
   const MSG_ERROR_CRITERIOS = "No fue posible guardar la configuración de criterios de búsqueda";
   const MSG_ERROR_CARGA_CRITERIOS = "No fue posible obtener el estado de los criterios de búsqueda";
   const MSG_CRITERIOS_OK = "Configuración de criterios de búsqueda actualizada correctamente";
+  const CLASIFICACIONES_PREDETERMINADAS = [
+    { codigo: "B27B 17/00", tipo: "IPC", descripcion: "Sierras de cadena y equipos relacionados" },
+    { codigo: "B24D 3/00", tipo: "IPC", descripcion: "Cuerpos abrasivos: características físicas y constituyentes" },
+    { codigo: "B23D 61/00", tipo: "IPC", descripcion: "Herramientas para máquinas o dispositivos de aserrado" },
+    { codigo: "C22C 38/00", tipo: "IPC", descripcion: "Aleaciones ferrosas, p. ej. aceros aleados" },
+    { codigo: "C22C 19/07", tipo: "CPC", descripcion: "Aleaciones basadas en cobalto" },
+    { codigo: "B22F 3/00", tipo: "IPC", descripcion: "Fabricación de piezas a partir de polvo metálico" },
+  ];
 
   // HU-06
   const MSG_FRECUENCIA_OBLIGATORIA = "La frecuencia es obligatoria";
@@ -556,6 +569,14 @@
     return nav;
   }
 
+  function paginasTotales(total, tamano) {
+    return Math.ceil(total / tamano);
+  }
+
+  function inicioPagina(pagina, tamano) {
+    return (pagina - 1) * tamano;
+  }
+
   /* Cada enlace abre la ficha de HU-08; un clic en cualquier parte de la fila hace lo mismo (ver más abajo). */
   function enlaceConflicto(conflictoId, texto) {
     return el("a", { href: "#conflicto/" + conflictoId, class: "enlace-conflicto" }, texto);
@@ -587,7 +608,8 @@
     }
   });
 
-  function pintarBusqueda(r, salida, formulaId) {
+  function pintarBusqueda(r, salida, formulaId, pagina = 1, enfocar) {
+    salida.replaceChildren();
     if (r.nombreFormula)
       salida.append(el("p", { class: "resumen" }, "Fórmula consultada: ", el("strong", {}, `${r.nombreFormula} (${formulaId})`)));
     const lista = r.conflictos || [];
@@ -598,7 +620,9 @@
       return 0;
     }
     if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
-    const filas = lista.map((c) =>
+    const totalPaginas = paginasTotales(lista.length, TAMANO_BUSQUEDA_UI);
+    const conflictosPagina = lista.slice(inicioPagina(pagina, TAMANO_BUSQUEDA_UI), pagina * TAMANO_BUSQUEDA_UI);
+    const filas = conflictosPagina.map((c) =>
       el(
         "tr",
         { class: "fila-clic" },
@@ -616,6 +640,17 @@
         filas,
       ),
     );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(lista.length, ["conflicto", "conflictos"])})`,
+          alCambiar: (nuevaPagina, boton) => pintarBusqueda(r, salida, formulaId, nuevaPagina, boton),
+          enfocar,
+        }),
+      );
+    }
     return lista.length;
   }
 
@@ -627,8 +662,21 @@
     $("historial-resultado").replaceChildren();
     const formulaId = leerFormula($("historial-formula"), $("historial-error-campo"), MSG_FORMATO_HISTORIAL);
     if (!formulaId) return $("historial-estado").replaceChildren();
+    cacheHistorial.clear();
     await cargarHistorial(formulaId, 1);
   });
+
+  const cacheHistorial = new Map();
+
+  async function obtenerPaginaHistorial(formulaId, paginaApi) {
+    const clave = `${formulaId}:${paginaApi}`;
+    if (cacheHistorial.has(clave)) return cacheHistorial.get(clave);
+    const respuesta = await llamar(
+      "/patentes/historial/" + encodeURIComponent(formulaId) + "?pagina=" + encodeURIComponent(paginaApi),
+    );
+    cacheHistorial.set(clave, respuesta);
+    return respuesta;
+  }
 
   async function cargarHistorial(formulaId, pagina, enfocar) {
     const estado = $("historial-estado");
@@ -638,13 +686,30 @@
     salida.replaceChildren();
     cargando(estado, "Consultando historial…");
     try {
-      const r = await llamar(
-        "/patentes/historial/" + encodeURIComponent(formulaId) + "?pagina=" + encodeURIComponent(pagina),
-      );
-      const eventos = r.eventos || [];
-      pintarHistorial(r, salida, formulaId, enfocar);
-      anunciar(estado, eventos.length
-        ? `Historial de ${formulaId}: página ${r.pagina} de ${r.totalPaginas}, ${plural(r.totalEventos || 0, ["evento", "eventos"])}.`
+      // Una página visual de 7 puede cruzar el límite de 20 eventos del API.
+      const inicio = inicioPagina(pagina, TAMANO_HISTORIAL_UI);
+      const paginaApiInicial = Math.floor(inicio / TAMANO_PAGINA_BACKEND) + 1;
+      const respuestaInicial = await obtenerPaginaHistorial(formulaId, paginaApiInicial);
+      const total = respuestaInicial.totalEventos || 0;
+      const fin = Math.min(inicio + TAMANO_HISTORIAL_UI, total);
+      const ultimaPaginaApi = fin > inicio
+        ? Math.floor((fin - 1) / TAMANO_PAGINA_BACKEND) + 1
+        : paginaApiInicial;
+      const eventosPagina = [];
+      for (let paginaApi = paginaApiInicial; paginaApi <= ultimaPaginaApi; paginaApi++) {
+        const respuesta = paginaApi === paginaApiInicial
+          ? respuestaInicial : await obtenerPaginaHistorial(formulaId, paginaApi);
+        const inicioRespuesta = (paginaApi - 1) * TAMANO_PAGINA_BACKEND;
+        const desde = Math.max(inicio, inicioRespuesta) - inicioRespuesta;
+        const hasta = Math.min(fin, inicioRespuesta + (respuesta.eventos || []).length) - inicioRespuesta;
+        eventosPagina.push(...(respuesta.eventos || []).slice(desde, hasta));
+      }
+      const r = { ...respuestaInicial, eventos: eventosPagina };
+      pintarHistorial(r, salida, formulaId, pagina, enfocar);
+      anunciar(estado, eventosPagina.length
+        ? `Historial de ${formulaId}: página ${pagina} de ${
+          paginasTotales(total, TAMANO_HISTORIAL_UI)
+        }, ${plural(total, ["evento", "eventos"])}.`
         : r.mensaje || "No se encontraron registros de historial para esta fórmula");
     } catch (e) {
       if (e.estado !== 401) pintarError(estado, e);
@@ -653,7 +718,7 @@
     }
   }
 
-  function pintarHistorial(r, salida, formulaId, enfocar) {
+  function pintarHistorial(r, salida, formulaId, pagina, enfocar) {
     const eventos = r.eventos || [];
     if (eventos.length === 0) {
       const caja = el("div");
@@ -662,6 +727,8 @@
       return;
     }
     if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
+    const total = r.totalEventos || 0;
+    const totalPaginas = paginasTotales(total, TAMANO_HISTORIAL_UI);
     const filas = eventos.map((evento) =>
       el(
         "tr",
@@ -673,15 +740,17 @@
       ),
     );
     salida.append(tabla(`Historial de auditoría de ${formulaId}`, ["Fecha", "Origen", "Resultado", "Usuario"], filas));
-    salida.append(
-      paginacion({
-        pagina: r.pagina,
-        totalPaginas: r.totalPaginas || 0,
-        texto: `Página ${r.pagina} de ${r.totalPaginas || 0} (${plural(r.totalEventos || 0, ["evento", "eventos"])})`,
-        alCambiar: (p, boton) => cargarHistorial(formulaId, p, boton),
-        enfocar,
-      }),
-    );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(total, ["evento", "eventos"])})`,
+          alCambiar: (p, boton) => cargarHistorial(formulaId, p, boton),
+          enfocar,
+        }),
+      );
+    }
   }
 
   /* ==========================================================================
@@ -731,13 +800,19 @@
   /* HU-04 (criterio 3.5): alertas activas; cada fila lleva a la ficha del conflicto (HU-08). */
   function pintarAlertas(alertas, salida, formulaId) {
     salida.append(el("h2", { class: "subtitulo-resultado" }, "Alertas activas"));
+    const panel = el("div");
+    salida.append(panel);
     if (alertas.length === 0) {
-      const caja = el("div");
-      salida.append(caja);
-      mostrarAviso(caja, "info", "Sin alertas", "La fórmula no tiene alertas activas");
+      mostrarAviso(panel, "info", "Sin alertas", "La fórmula no tiene alertas activas");
       return;
     }
-    const filas = alertas.map((a) =>
+    pintarPaginaAlertas(alertas, panel, formulaId, 1);
+  }
+
+  function pintarPaginaAlertas(alertas, panel, formulaId, pagina, enfocar) {
+    const inicio = inicioPagina(pagina, TAMANO_ALERTAS_UI);
+    const alertasPagina = alertas.slice(inicio, inicio + TAMANO_ALERTAS_UI);
+    const filas = alertasPagina.map((a) =>
       el(
         "tr",
         { class: "fila-clic" },
@@ -746,13 +821,29 @@
         el("td", {}, fmtFechaHora(a.fechaDeteccion)),
       ),
     );
-    salida.append(tabla(`Alertas activas de ${formulaId}`, ["Conflicto", "Patente", "Fecha de detección"], filas));
+    const totalPaginas = paginasTotales(alertas.length, TAMANO_ALERTAS_UI);
+    const contenido = [
+      tabla(`Alertas activas de ${formulaId}`, ["Conflicto", "Patente", "Fecha de detección"], filas),
+    ];
+    if (totalPaginas > 1) {
+      contenido.push(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(alertas.length, ["alerta", "alertas"])})`,
+          alCambiar: (nuevaPagina, boton) => pintarPaginaAlertas(alertas, panel, formulaId, nuevaPagina, boton),
+          enfocar,
+        }),
+      );
+    }
+    panel.replaceChildren(...contenido);
   }
 
   /* ==========================================================================
      HU-07: gestión de conflictos
      ========================================================================== */
   let filtrosConflictos = {}; // filtros aplicados: la paginación y el orden los conservan
+  const cacheConflictos = new Map();
   const ORDEN_INICIAL = { ordenarPor: "fechaDeteccion", direccion: "desc" };
   let ordenConflictos = { ...ORDEN_INICIAL };
 
@@ -761,6 +852,7 @@
     $("form-conflictos").reset();
     marcarCampo($("conflictos-filtro-formula"), $("conflictos-error-campo"), null);
     ordenConflictos = { ...ORDEN_INICIAL };
+    cacheConflictos.clear();
     cargarConflictos(1, {});
   }
 
@@ -776,18 +868,27 @@
       params.set("ordenarPor", ordenarPor);
       params.set("direccion", direccion);
     }
-    if (pagina > 1 || params.size > 0) params.set("pagina", String(pagina));
+    const inicio = inicioPagina(pagina, TAMANO_CONFLICTOS_UI);
+    const paginaApi = Math.floor(inicio / TAMANO_PAGINA_BACKEND) + 1;
+    if (paginaApi > 1 || params.size > 0) params.set("pagina", String(paginaApi));
     const consulta = params.toString();
+    const claveCache = consulta || "pagina=1";
 
     salida.replaceChildren();
     boton.disabled = true;
-    cargando(estado, "Consultando conflictos…");
+    if (!cacheConflictos.has(claveCache)) cargando(estado, "Consultando conflictos…");
     try {
-      const r = await llamar("/patentes/conflictos" + (consulta ? "?" + consulta : ""));
+      let r = cacheConflictos.get(claveCache);
+      if (!r) {
+        r = await llamar("/patentes/conflictos" + (consulta ? "?" + consulta : ""));
+        cacheConflictos.set(claveCache, r);
+      }
       filtrosConflictos = filtros;
-      pintarConflictos(r, salida, enfocar);
+      pintarConflictos(r, salida, pagina, enfocar);
       anunciar(estado, (r.conflictos || []).length
-        ? `${plural(r.totalConflictos, ["conflicto", "conflictos"])}. Página ${r.pagina} de ${r.totalPaginas}.`
+        ? `${plural(r.totalConflictos, ["conflicto", "conflictos"])}. Página ${pagina} de ${
+          paginasTotales(r.totalConflictos, TAMANO_CONFLICTOS_UI)
+        }.`
         : r.mensaje || "No se encontraron conflictos con los filtros aplicados");
     } catch (e) {
       if (e.estado !== 401) pintarError(estado, e);
@@ -799,6 +900,20 @@
   function limpiarFiltrosConflictos() {
     abrirConflictos();
     $("conflictos-filtro-estado").focus();
+  }
+
+  function enlaceFormula(conflicto) {
+    const boton = el(
+      "button",
+      {
+        type: "button",
+        class: "enlace-formula",
+        "aria-label": `Comparar la fórmula ${conflicto.formulaId} con la patente ${conflicto.patenteId}`,
+      },
+      conflicto.formulaId,
+    );
+    boton.addEventListener("click", () => abrirFicha(conflicto.conflictoId, true));
+    return boton;
   }
 
   /* Cabecera que ordena: alterna descendente y ascendente. aria-sort indica el orden actual (WCAG 1.3.1). */
@@ -820,7 +935,7 @@
   }
 
   /* Criterio 3.5: tabla Conflicto, Fórmula, Versión, Patente, Estado y Fecha; cada fila abre la ficha (HU-08). */
-  function pintarConflictos(r, salida, enfocar) {
+  function pintarConflictos(r, salida, pagina, enfocar) {
     const lista = r.conflictos || [];
     if (lista.length === 0) {
       const caja = el("div");
@@ -831,15 +946,19 @@
       caja.append(el("div", {}, limpiar));
       return;
     }
+    const total = r.totalConflictos || 0;
+    const totalPaginas = paginasTotales(total, TAMANO_CONFLICTOS_UI);
+    const offset = inicioPagina(pagina, TAMANO_CONFLICTOS_UI) % TAMANO_PAGINA_BACKEND;
+    const conflictosPagina = lista.slice(offset, offset + TAMANO_CONFLICTOS_UI);
     salida.append(
-      el("p", { class: "resumen" }, `${plural(r.totalConflictos, ["conflicto", "conflictos"])}, página ${r.pagina} de ${r.totalPaginas}`),
+      el("p", { class: "resumen" }, `${plural(total, ["conflicto", "conflictos"])}, página ${pagina} de ${totalPaginas}`),
     );
-    const filas = lista.map((c) =>
+    const filas = conflictosPagina.map((c) =>
       el(
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", {}, c.formulaId),
+        el("td", {}, enlaceFormula(c)),
         el(
           "td",
           {},
@@ -860,15 +979,17 @@
       cabecera("Fecha de detección", "fechaDeteccion"),
     ];
     salida.append(tabla("Conflictos detectados", cabeceras, filas));
-    salida.append(
-      paginacion({
-        pagina: r.pagina,
-        totalPaginas: r.totalPaginas,
-        texto: `Página ${r.pagina} de ${r.totalPaginas}`,
-        alCambiar: (p, boton) => cargarConflictos(p, filtrosConflictos, boton),
-        enfocar: enfocar && !String(enfocar).startsWith("orden:") ? enfocar : null,
-      }),
-    );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(total, ["conflicto", "conflictos"])})`,
+          alCambiar: (p, boton) => cargarConflictos(p, filtrosConflictos, boton),
+          enfocar: enfocar && !String(enfocar).startsWith("orden:") ? enfocar : null,
+        }),
+      );
+    }
     // Tras ordenar, el foco vuelve al encabezado pulsado para seguir con el teclado.
     if (enfocar && String(enfocar).startsWith("orden:"))
       salida.querySelector(`button.th-orden[data-campo="${String(enfocar).slice(6)}"]`)?.focus();
@@ -879,6 +1000,7 @@
     const formulaId = leerFormula($("conflictos-filtro-formula"), $("conflictos-error-campo"), MSG_FILTRO_FORMULA,
       { opcional: true });
     if (formulaId === null) return;
+    cacheConflictos.clear();
     cargarConflictos(1, { estadoConflicto: $("conflictos-filtro-estado").value, formulaId });
   });
   $("conflictos-limpiar").addEventListener("click", limpiarFiltrosConflictos);
@@ -955,6 +1077,30 @@
      ========================================================================== */
   let clasificacionesCfg = [];
 
+  function renderizarSugerenciasClasificacion() {
+    const sugerencias = $("cfg-sugerencias");
+    sugerencias.replaceChildren(
+      ...CLASIFICACIONES_PREDETERMINADAS.map(({ codigo, tipo, descripcion }) => {
+        const seleccionada = clasificacionesCfg.includes(codigo);
+        const boton = el(
+          "button",
+          {
+            type: "button",
+            class: "sugerencia-clasificacion",
+            "aria-label": `${seleccionada ? "Ya agregada" : "Agregar"} ${codigo}, ${tipo}: ${descripcion}`,
+            disabled: seleccionada || clasificacionesCfg.length >= 20,
+          },
+          el("span", { class: "sugerencia-codigo" }, codigo),
+          el("span", { class: "sugerencia-tipo" }, tipo),
+          el("span", { class: "sugerencia-descripcion" }, descripcion),
+          seleccionada ? el("span", { class: "sugerencia-estado" }, "Agregada") : null,
+        );
+        boton.addEventListener("click", () => agregarClasificacion(codigo));
+        return boton;
+      }),
+    );
+  }
+
   function errorClasificacion(mensaje, { toast = true } = {}) {
     marcarCampo($("cfg-clasificacion-input"), $("cfg-error-campo"), mensaje);
     if (mensaje) {
@@ -986,11 +1132,12 @@
     );
     lista.hidden = clasificacionesCfg.length === 0;
     $("cfg-contador").textContent = `${clasificacionesCfg.length} de 20 clasificaciones`;
+    renderizarSugerenciasClasificacion();
   }
 
-  function agregarClasificacionDesdeInput() {
+  function agregarClasificacion(codigo) {
     const input = $("cfg-clasificacion-input");
-    const normalizada = input.value.trim().toUpperCase().replace(/\s+/g, " ");
+    const normalizada = codigo.trim().toUpperCase().replace(/\s+/g, " ");
     if (!normalizada) return errorClasificacion(MSG_CLASIFICACIONES_VACIAS);
     if (normalizada.length > 15 || clasificacionesCfg.includes(normalizada))
       return errorClasificacion(MSG_LONGITUD_O_REPETIDOS);
@@ -1002,8 +1149,32 @@
     input.focus();
   }
 
+  function agregarClasificacionDesdeInput() {
+    agregarClasificacion($("cfg-clasificacion-input").value);
+  }
+
+  const selectorClasificacion = $("cfg-selector-clasificacion");
+  const inputClasificacion = $("cfg-clasificacion-input");
+  inputClasificacion.addEventListener("focus", () => {
+    renderizarSugerenciasClasificacion();
+    $("cfg-sugerencias").hidden = false;
+    inputClasificacion.setAttribute("aria-expanded", "true");
+  });
+  selectorClasificacion.addEventListener("focusout", () => {
+    window.setTimeout(() => {
+      if (selectorClasificacion.contains(document.activeElement)) return;
+      $("cfg-sugerencias").hidden = true;
+      inputClasificacion.setAttribute("aria-expanded", "false");
+    }, 0);
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (selectorClasificacion.contains(ev.target)) return;
+    $("cfg-sugerencias").hidden = true;
+    inputClasificacion.setAttribute("aria-expanded", "false");
+  });
+
   $("cfg-agregar-btn").addEventListener("click", agregarClasificacionDesdeInput);
-  $("cfg-clasificacion-input").addEventListener("keydown", (ev) => {
+  inputClasificacion.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") {
       ev.preventDefault();
       agregarClasificacionDesdeInput();
@@ -1243,6 +1414,7 @@
      HU-08: ficha técnica de la patente en conflicto
      ========================================================================== */
   let fichaActual = null;
+  let mostrarComparacionFormula = false;
 
   function seccionFicha(titulo, filas) {
     const dl = el("dl", { class: "detalle" });
@@ -1250,13 +1422,60 @@
     return el("section", { class: "ficha-seccion" }, el("h3", {}, titulo), dl);
   }
 
+  function seccionFormulaEvaluada(f) {
+    if (!f.formulaEvaluada) {
+      return el(
+        "section",
+        { class: "ficha-seccion" },
+        el("h3", {}, "Fórmula evaluada"),
+        el("p", { class: "ayuda" },
+          "No se conservó una instantánea de la fórmula para este conflicto; no se consultará la fórmula actual "
+          + "porque podría corresponder a otra versión."),
+      );
+    }
+
+    const formula = f.formulaEvaluada;
+    const componentes = Array.isArray(formula.componentes) ? formula.componentes : [];
+    const filas = componentes.map((componente) =>
+      el(
+        "tr",
+        {},
+        el("td", {}, componente.skuMaterial || "—"),
+        el("td", {}, componente.nombreMaterial || "—"),
+        el("td", {}, componente.porcentaje == null ? "—" : `${componente.porcentaje}%`),
+        el("td", {}, componente.cantidad ?? "—"),
+        el("td", {}, componente.unidadMedida || "—"),
+      ),
+    );
+    const contenidoComponentes = filas.length
+      ? tabla("Composición histórica de la fórmula", ["SKU", "Material", "Porcentaje", "Cantidad", "Unidad"], filas)
+      : el("p", { class: "ayuda" }, "La instantánea no contiene componentes.");
+
+    return el(
+      "section",
+      { class: "ficha-seccion" },
+      el("h3", {}, "Fórmula evaluada"),
+      el("p", { class: "ayuda" },
+        `Instantánea guardada al detectar el conflicto · Versión ${f.versionFormula || "no disponible"}. `
+        + "No se consulta la fórmula actual de Materiales."),
+      el("dl", { class: "detalle" },
+        el("dt", {}, "Nombre"),
+        el("dd", {}, formula.nombre || "—"),
+        el("dt", {}, "Aplicación técnica"),
+        el("dd", {}, formula.aplicacionTecnica || "—"),
+        el("dt", {}, "Estado al evaluarse"),
+        el("dd", {}, formula.estado || "—"),
+      ),
+      contenidoComponentes,
+    );
+  }
+
   /* PB HU-08, 3.6: datos de la patente, del conflicto y, si aplica, del descarte. */
   function pintarFicha(f) {
     const reivindicaciones = (f.reivindicaciones || []).length
       ? el("ul", { class: "reivindicaciones" }, ...f.reivindicaciones.map((r) => el("li", {}, r)))
       : "—";
-    const secciones = [
-      seccionFicha("Datos de la patente", [
+    const patente = seccionFicha("Datos de la patente", [
         ["Patente", f.patenteId],
         ["Título", f.tituloPatente],
         ["Tipo de producto", f.tipoProducto],
@@ -1267,10 +1486,24 @@
         ["Jurisdicción", f.jurisdiccion],
         ["Resumen", f.resumen],
         ["Reivindicaciones", reivindicaciones],
-      ]),
+      ]);
+    const panelFormula = el(
+      "div",
+      { id: "ficha-comparacion", hidden: Boolean(f.formulaEvaluada) && !mostrarComparacionFormula },
+      seccionFormulaEvaluada(f),
+    );
+    const comparacion = el(
+      "div",
+      { class: "comparacion-fichas" + (f.formulaEvaluada && !mostrarComparacionFormula ? " sin-comparacion" : "") },
+      patente,
+      panelFormula,
+    );
+    const secciones = [
+      comparacion,
       seccionFicha("Datos del conflicto", [
         ["Conflicto", f.conflictoId],
         ["Fórmula", f.formulaId],
+        ["Versión evaluada", f.versionFormula],
         ["Estado", insignia(ESTADOS_CONFLICTO, f.estadoConflicto)],
         ["Fecha de detección", fmtFechaHora(f.fechaDeteccion)],
       ]),
@@ -1284,6 +1517,9 @@
         ]),
       );
     $("ficha-contenido").replaceChildren(...secciones);
+    $("ficha-comparar").hidden = !f.formulaEvaluada;
+    $("ficha-comparar").setAttribute("aria-expanded", String(mostrarComparacionFormula));
+    $("ficha-comparar").textContent = mostrarComparacionFormula ? "Ocultar comparación" : "Comparar con fórmula";
 
     // PB HU-08, 3.6 y HU-09, 1: «Descartar Conflicto» solo si está DETECTADO y la sesión es de un ADMINISTRADOR.
     const sesion = leerSesion();
@@ -1294,6 +1530,7 @@
     const estado = $("ficha-estado");
     $("ficha-contenido").replaceChildren();
     $("ficha-descartar").hidden = true;
+    $("ficha-comparar").hidden = true;
     $("ficha-volver").hidden = true;
     cargando(estado, "Cargando la ficha de la patente…");
     try {
@@ -1309,9 +1546,10 @@
     }
   }
 
-  function abrirFicha(conflictoId) {
+  function abrirFicha(conflictoId, compararFormula = false) {
     if (!leerSesion()) return;
     fichaActual = conflictoId;
+    mostrarComparacionFormula = compararFormula;
     document.title = `Conflicto ${conflictoId} · Patent Sweep`;
     const dialogo = $("ficha-dialogo");
     if (!dialogo.open) dialogo.showModal();
@@ -1331,6 +1569,16 @@
     }
   });
   $("ficha-cerrar").addEventListener("click", cerrarFicha);
+  $("ficha-comparar").addEventListener("click", () => {
+    const panel = $("ficha-comparacion");
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    mostrarComparacionFormula = !panel.hidden;
+    panel.closest(".comparacion-fichas").classList.toggle("sin-comparacion", panel.hidden);
+    $("ficha-comparar").setAttribute("aria-expanded", String(mostrarComparacionFormula));
+    $("ficha-comparar").textContent = mostrarComparacionFormula ? "Ocultar comparación" : "Comparar con fórmula";
+    if (mostrarComparacionFormula) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   $("ficha-volver").addEventListener("click", () => {
     cerrarFicha();
     irA("conflictos");

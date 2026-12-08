@@ -11,6 +11,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Agregado
 
+- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el
+  conflicto. En la GUI se puede abrir la comparación desde el código de fórmula o desde el botón de la ficha; los
+  conflictos sin instantánea histórica se identifican explícitamente.
+- GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
+  agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
 - HU-01: cuando el barrido automático registra conflictos vigentes en una fórmula aprobada, envía a Materiales el
   dictamen `INFRACCION` sin ticket, con `origen: BARRIDO_AUTOMATICO` y un mensaje (`DictamenBarridoService`). Está
   apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales lo acepte, y un fallo del envío no
@@ -38,6 +43,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- GUI: limita las filas visibles por página a 3 alertas, 7 eventos de historial y 4 elementos en búsqueda manual y
+  gestión de conflictos; el backend y sus tamaños de página no cambian.
 - Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
   convierte las fechas existentes (ADR-013).
 - GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al
