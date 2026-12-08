@@ -691,6 +691,60 @@ dl.detalle,
 .fila-agregar input {
   flex: 1;
 }
+.selector-clasificacion {
+  position: relative;
+}
+.sugerencias-clasificacion {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  box-shadow: var(--sombra-2);
+}
+.sugerencia-clasificacion {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.sugerencia-clasificacion:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--elevada);
+  border-color: var(--borde);
+  box-shadow: none;
+  transform: none;
+}
+.sugerencia-clasificacion:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sugerencia-codigo,
+.sugerencia-tipo,
+.sugerencia-estado {
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sugerencia-tipo,
+.sugerencia-estado {
+  color: var(--suave);
+}
+.sugerencia-descripcion {
+  min-width: 0;
+  color: var(--suave);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
 .contador-cfg {
   margin: 0.45rem 0 0;
   font-size: 0.875rem;
@@ -735,6 +789,14 @@ dl.detalle,
   color: var(--error);
   box-shadow: none;
   transform: none;
+}
+@media (max-width: 560px) {
+  .sugerencia-clasificacion {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .sugerencia-descripcion {
+    grid-column: 1 / -1;
+  }
 }
 .check-rango {
   display: inline-flex;

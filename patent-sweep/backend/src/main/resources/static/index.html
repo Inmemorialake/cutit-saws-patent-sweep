@@ -209,12 +209,19 @@
               <form id="form-configuracion" class="tarjeta form-config" novalidate>
                 <div class="bloque-cfg">
                   <label for="cfg-clasificacion-input">Clasificación IPC/CPC</label>
-                  <div class="fila-agregar">
-                    <input id="cfg-clasificacion-input" type="text" maxlength="25" autocomplete="off" spellcheck="false"
-                           aria-describedby="cfg-ayuda cfg-contador" />
-                    <button type="button" id="cfg-agregar-btn" class="secundario">Agregar</button>
+                  <div id="cfg-selector-clasificacion" class="selector-clasificacion">
+                    <div class="fila-agregar">
+                      <input id="cfg-clasificacion-input" type="text" maxlength="25" autocomplete="off" spellcheck="false"
+                             aria-describedby="cfg-ayuda cfg-contador" aria-controls="cfg-sugerencias"
+                             aria-expanded="false" />
+                      <button type="button" id="cfg-agregar-btn" class="secundario">Agregar</button>
+                    </div>
+                    <div id="cfg-sugerencias" class="sugerencias-clasificacion" role="group"
+                         aria-label="Clasificaciones predeterminadas" hidden></div>
                   </div>
-                  <p class="ayuda" id="cfg-ayuda">Máximo 15 caracteres, sin repetir. Ejemplo: B27B 17/00.</p>
+                  <p class="ayuda" id="cfg-ayuda">
+                    Máximo 15 caracteres, sin repetir. Elija una sugerencia o escriba otra clasificación.
+                  </p>
                   <p class="error-campo" id="cfg-error-campo" hidden></p>
                   <ul id="cfg-lista-clasificaciones" class="chips-clasificaciones" aria-label="Clasificaciones agregadas"></ul>
                   <p id="cfg-contador" class="contador-cfg" aria-live="polite">0 de 20 clasificaciones</p>

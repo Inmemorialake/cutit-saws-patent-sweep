@@ -22,6 +22,14 @@
   const MSG_ERROR_CRITERIOS = "No fue posible guardar la configuración de criterios de búsqueda";
   const MSG_ERROR_CARGA_CRITERIOS = "No fue posible obtener el estado de los criterios de búsqueda";
   const MSG_CRITERIOS_OK = "Configuración de criterios de búsqueda actualizada correctamente";
+  const CLASIFICACIONES_PREDETERMINADAS = [
+    { codigo: "B27B 17/00", tipo: "IPC", descripcion: "Sierras de cadena y equipos relacionados" },
+    { codigo: "B24D 3/00", tipo: "IPC", descripcion: "Cuerpos abrasivos: características físicas y constituyentes" },
+    { codigo: "B23D 61/00", tipo: "IPC", descripcion: "Herramientas para máquinas o dispositivos de aserrado" },
+    { codigo: "C22C 38/00", tipo: "IPC", descripcion: "Aleaciones ferrosas, p. ej. aceros aleados" },
+    { codigo: "C22C 19/07", tipo: "CPC", descripcion: "Aleaciones basadas en cobalto" },
+    { codigo: "B22F 3/00", tipo: "IPC", descripcion: "Fabricación de piezas a partir de polvo metálico" },
+  ];
 
   // HU-06
   const MSG_FRECUENCIA_OBLIGATORIA = "La frecuencia es obligatoria";
@@ -955,6 +963,30 @@
      ========================================================================== */
   let clasificacionesCfg = [];
 
+  function renderizarSugerenciasClasificacion() {
+    const sugerencias = $("cfg-sugerencias");
+    sugerencias.replaceChildren(
+      ...CLASIFICACIONES_PREDETERMINADAS.map(({ codigo, tipo, descripcion }) => {
+        const seleccionada = clasificacionesCfg.includes(codigo);
+        const boton = el(
+          "button",
+          {
+            type: "button",
+            class: "sugerencia-clasificacion",
+            "aria-label": `${seleccionada ? "Ya agregada" : "Agregar"} ${codigo}, ${tipo}: ${descripcion}`,
+            disabled: seleccionada || clasificacionesCfg.length >= 20,
+          },
+          el("span", { class: "sugerencia-codigo" }, codigo),
+          el("span", { class: "sugerencia-tipo" }, tipo),
+          el("span", { class: "sugerencia-descripcion" }, descripcion),
+          seleccionada ? el("span", { class: "sugerencia-estado" }, "Agregada") : null,
+        );
+        boton.addEventListener("click", () => agregarClasificacion(codigo));
+        return boton;
+      }),
+    );
+  }
+
   function errorClasificacion(mensaje, { toast = true } = {}) {
     marcarCampo($("cfg-clasificacion-input"), $("cfg-error-campo"), mensaje);
     if (mensaje) {
@@ -986,11 +1018,12 @@
     );
     lista.hidden = clasificacionesCfg.length === 0;
     $("cfg-contador").textContent = `${clasificacionesCfg.length} de 20 clasificaciones`;
+    renderizarSugerenciasClasificacion();
   }
 
-  function agregarClasificacionDesdeInput() {
+  function agregarClasificacion(codigo) {
     const input = $("cfg-clasificacion-input");
-    const normalizada = input.value.trim().toUpperCase().replace(/\s+/g, " ");
+    const normalizada = codigo.trim().toUpperCase().replace(/\s+/g, " ");
     if (!normalizada) return errorClasificacion(MSG_CLASIFICACIONES_VACIAS);
     if (normalizada.length > 15 || clasificacionesCfg.includes(normalizada))
       return errorClasificacion(MSG_LONGITUD_O_REPETIDOS);
@@ -1002,8 +1035,32 @@
     input.focus();
   }
 
+  function agregarClasificacionDesdeInput() {
+    agregarClasificacion($("cfg-clasificacion-input").value);
+  }
+
+  const selectorClasificacion = $("cfg-selector-clasificacion");
+  const inputClasificacion = $("cfg-clasificacion-input");
+  inputClasificacion.addEventListener("focus", () => {
+    renderizarSugerenciasClasificacion();
+    $("cfg-sugerencias").hidden = false;
+    inputClasificacion.setAttribute("aria-expanded", "true");
+  });
+  selectorClasificacion.addEventListener("focusout", () => {
+    window.setTimeout(() => {
+      if (selectorClasificacion.contains(document.activeElement)) return;
+      $("cfg-sugerencias").hidden = true;
+      inputClasificacion.setAttribute("aria-expanded", "false");
+    }, 0);
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (selectorClasificacion.contains(ev.target)) return;
+    $("cfg-sugerencias").hidden = true;
+    inputClasificacion.setAttribute("aria-expanded", "false");
+  });
+
   $("cfg-agregar-btn").addEventListener("click", agregarClasificacionDesdeInput);
-  $("cfg-clasificacion-input").addEventListener("keydown", (ev) => {
+  inputClasificacion.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") {
       ev.preventDefault();
       agregarClasificacionDesdeInput();

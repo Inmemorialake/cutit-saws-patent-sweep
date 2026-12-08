@@ -11,6 +11,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Agregado
 
+- GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
+  agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
 - HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
   rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
   modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
