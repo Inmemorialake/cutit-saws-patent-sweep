@@ -2,6 +2,8 @@ package co.edu.univalle.patentsweep.service;
 
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaRequestDTO;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.CriteriosVigentesResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.FrecuenciaVigenteDTO;
 import co.edu.univalle.patentsweep.controller.dto.RangoFechaRelativoDTO;
 import co.edu.univalle.patentsweep.exception.ConfiguracionNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.CriteriosBusquedaInvalidosException;
@@ -41,6 +43,8 @@ public class ConfiguracionService {
     static final String MSG_CLASIFICACION_NO_RECONOCIDA = "Clasificación de patente no reconocida";
     static final String MSG_RANGO_INVALIDO =
             "El rango de fechas no es válido. Indique cantidad y unidad (MESES o ANOS)";
+    static final String MENSAJE_CONSULTA_EXITO = "Criterios de búsqueda vigentes obtenidos correctamente";
+    static final String MSG_ERROR_CONSULTA = "No fue posible obtener el estado de los criterios de búsqueda";
     static final String MSG_ERROR_PERSISTENCIA =
             "No fue posible guardar la configuración de criterios de búsqueda";
 
@@ -82,6 +86,31 @@ public class ConfiguracionService {
      */
     public Configuracion criteriosVigentes() {
         return configuracionRepository.findByActivaTrue().orElseThrow(ConfiguracionNoEncontradaException::new);
+    }
+
+    /**
+     * HU-11: devuelve la configuración activa (criterios de HU-10 y frecuencia de HU-06). Si nunca se
+     * modificó, es la configuración inicial precargada por la migración.
+     *
+     * @return clasificaciones, rango relativo, frecuencia y fecha de vigencia
+     * @throws PersistenciaConfiguracionException si falla la lectura o no existe configuración activa
+     */
+    @Transactional(readOnly = true)
+    public CriteriosVigentesResponseDTO consultarCriteriosVigentes() {
+        try {
+            Configuracion actual = criteriosVigentes();
+            List<String> clasificaciones = actual.getClasificaciones() == null
+                    ? List.of()
+                    : List.copyOf(actual.getClasificaciones());
+            return new CriteriosVigentesResponseDTO(
+                    clasificaciones,
+                    extraerRangoAnterior(actual),
+                    new FrecuenciaVigenteDTO(actual.getFrecuenciaValor(), actual.getFrecuenciaUnidad()),
+                    actual.getVigenteDesde(),
+                    MENSAJE_CONSULTA_EXITO);
+        } catch (DataAccessException | ConfiguracionNoEncontradaException ex) {
+            throw new PersistenciaConfiguracionException(MSG_ERROR_CONSULTA, ex);
+        }
     }
 
     /**

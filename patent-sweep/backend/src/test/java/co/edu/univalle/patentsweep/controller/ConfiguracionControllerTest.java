@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,6 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaRequestDTO;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.CriteriosVigentesResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.FrecuenciaVigenteDTO;
 import co.edu.univalle.patentsweep.controller.dto.RangoFechaRelativoDTO;
 import co.edu.univalle.patentsweep.exception.CriteriosBusquedaInvalidosException;
 import co.edu.univalle.patentsweep.exception.GlobalExceptionHandler;
@@ -58,6 +61,9 @@ class ConfiguracionControllerTest {
             "Debe especificarse al menos una clasificación de patente";
     private static final String MSG_ERROR_PERSISTENCIA =
             "No fue posible guardar la configuración de criterios de búsqueda";
+
+    private static final String MENSAJE_CONSULTA = "Criterios de búsqueda vigentes obtenidos correctamente";
+    private static final String MSG_ERROR_CONSULTA = "No fue posible obtener el estado de los criterios de búsqueda";
 
     @Autowired
     private WebApplicationContext context;
@@ -186,6 +192,69 @@ class ConfiguracionControllerTest {
         assertThat(resultado.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resultado.getBody()).isSameAs(respuesta);
         verify(configuracionService).actualizarCriteriosBusqueda(request, null);
+    }
+
+    @Test
+    @DisplayName("HU-11 200: devuelve criterios, rango, frecuencia y fecha de vigencia")
+    void deberiaConsultarLosCriteriosVigentes() throws Exception {
+        when(configuracionService.consultarCriteriosVigentes()).thenReturn(new CriteriosVigentesResponseDTO(
+                List.of("B27B 17/00", "B24D 3/00"),
+                new RangoFechaRelativoDTO(5, "ANOS"),
+                new FrecuenciaVigenteDTO(12, "HORAS"),
+                FECHA_VIGENCIA,
+                MENSAJE_CONSULTA));
+
+        mockMvc.perform(get(RUTA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clasificaciones[1]").value("B24D 3/00"))
+                .andExpect(jsonPath("$.rangoFechaRelativo.cantidad").value(5))
+                .andExpect(jsonPath("$.rangoFechaRelativo.unidad").value("ANOS"))
+                .andExpect(jsonPath("$.frecuencia.valorFrecuencia").value(12))
+                .andExpect(jsonPath("$.frecuencia.unidadTiempo").value("HORAS"))
+                .andExpect(jsonPath("$.fechaVigencia").value("30/11/2026 21:00:00"))
+                .andExpect(jsonPath("$.mensaje").value(MENSAJE_CONSULTA));
+    }
+
+    @Test
+    @DisplayName("HU-11 200: el rango es nulo cuando no hay límite por fecha")
+    void deberiaConsultarSinRangoDeFecha() throws Exception {
+        when(configuracionService.consultarCriteriosVigentes()).thenReturn(new CriteriosVigentesResponseDTO(
+                List.of("B27B 17/00"), null, new FrecuenciaVigenteDTO(1, "DIAS"), FECHA_VIGENCIA,
+                MENSAJE_CONSULTA));
+
+        mockMvc.perform(get(RUTA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rangoFechaRelativo").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.frecuencia.unidadTiempo").value("DIAS"));
+    }
+
+    @Test
+    @DisplayName("HU-11 401: sin autenticación")
+    void deberiaResponder401AlConsultarSinAutenticar() throws Exception {
+        mockMvc.perform(get(RUTA).with(anonymous()))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(configuracionService);
+    }
+
+    @Test
+    @DisplayName("HU-11 403: solo el rol ADMINISTRADOR consulta los criterios")
+    void deberiaResponder403AlConsultarSinRolAdministrador() throws Exception {
+        mockMvc.perform(get(RUTA).with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(configuracionService);
+    }
+
+    @Test
+    @DisplayName("HU-11 500: falla la lectura de la configuración")
+    void deberiaResponder500CuandoFallaLaConsulta() throws Exception {
+        when(configuracionService.consultarCriteriosVigentes())
+                .thenThrow(new PersistenciaConfiguracionException(MSG_ERROR_CONSULTA, new RuntimeException("base caída")));
+
+        mockMvc.perform(get(RUTA))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value(MSG_ERROR_CONSULTA));
     }
 
     private static MockHttpServletRequestBuilder solicitud(String cuerpo) {

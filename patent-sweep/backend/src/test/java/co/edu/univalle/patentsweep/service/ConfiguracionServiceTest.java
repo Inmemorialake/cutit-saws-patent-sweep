@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaRequestDTO;
 import co.edu.univalle.patentsweep.controller.dto.CriteriosBusquedaResponseDTO;
+import co.edu.univalle.patentsweep.controller.dto.CriteriosVigentesResponseDTO;
 import co.edu.univalle.patentsweep.controller.dto.RangoFechaRelativoDTO;
 import co.edu.univalle.patentsweep.exception.ConfiguracionNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.CriteriosBusquedaInvalidosException;
@@ -411,5 +412,67 @@ class ConfiguracionServiceTest {
 
         assertThat(anterior.isActiva()).isFalse();
         assertThat(response.rangoFechaRelativo()).isNull();
+    }
+
+    @Test
+    @DisplayName("HU-11: consulta los criterios y la frecuencia vigentes")
+    void deberiaConsultarCriteriosVigentes() {
+        Configuracion activa = Configuracion.builder()
+                .activa(true)
+                .clasificaciones(List.of("B27B 17/00", "B24D 3/00"))
+                .rangoCantidad(5)
+                .rangoUnidad("ANOS")
+                .frecuenciaValor(12)
+                .frecuenciaUnidad("HORAS")
+                .vigenteDesde(FECHA_FIJA)
+                .build();
+        when(configuracionRepository.findByActivaTrue()).thenReturn(Optional.of(activa));
+
+        CriteriosVigentesResponseDTO respuesta = servicio.consultarCriteriosVigentes();
+
+        assertThat(respuesta.clasificaciones()).containsExactly("B27B 17/00", "B24D 3/00");
+        assertThat(respuesta.rangoFechaRelativo()).isEqualTo(new RangoFechaRelativoDTO(5, "ANOS"));
+        assertThat(respuesta.frecuencia().valorFrecuencia()).isEqualTo(12);
+        assertThat(respuesta.frecuencia().unidadTiempo()).isEqualTo("HORAS");
+        assertThat(respuesta.fechaVigencia()).isEqualTo(FECHA_FIJA);
+        assertThat(respuesta.mensaje()).isEqualTo(ConfiguracionService.MENSAJE_CONSULTA_EXITO);
+    }
+
+    @Test
+    @DisplayName("HU-11: rango nulo y lista vacía cuando la configuración no los tiene")
+    void deberiaConsultarSinRangoNiClasificaciones() {
+        Configuracion activa = Configuracion.builder()
+                .activa(true)
+                .frecuenciaValor(1)
+                .frecuenciaUnidad("DIAS")
+                .vigenteDesde(FECHA_FIJA)
+                .build();
+        when(configuracionRepository.findByActivaTrue()).thenReturn(Optional.of(activa));
+
+        CriteriosVigentesResponseDTO respuesta = servicio.consultarCriteriosVigentes();
+
+        assertThat(respuesta.rangoFechaRelativo()).isNull();
+        assertThat(respuesta.clasificaciones()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("HU-11: error de lectura con el mensaje del PB")
+    void deberiaFallarConMensajeDelPbSiLaLecturaFalla() {
+        when(configuracionRepository.findByActivaTrue())
+                .thenThrow(new DataAccessResourceFailureException("base caída"));
+
+        assertThatThrownBy(() -> servicio.consultarCriteriosVigentes())
+                .isInstanceOf(PersistenciaConfiguracionException.class)
+                .hasMessage(ConfiguracionService.MSG_ERROR_CONSULTA);
+    }
+
+    @Test
+    @DisplayName("HU-11: sin configuración activa responde con el mensaje del PB")
+    void deberiaFallarConMensajeDelPbSinConfiguracionActiva() {
+        when(configuracionRepository.findByActivaTrue()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.consultarCriteriosVigentes())
+                .isInstanceOf(PersistenciaConfiguracionException.class)
+                .hasMessage(ConfiguracionService.MSG_ERROR_CONSULTA);
     }
 }

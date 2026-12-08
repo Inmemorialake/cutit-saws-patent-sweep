@@ -416,7 +416,7 @@ class BarridoServiceTest {
     }
 
     private FormulaResumenDTO resumen(String codigo) {
-        return new FormulaResumenDTO(codigo, "Fórmula " + codigo, "Corte", "APROBADA", null);
+        return new FormulaResumenDTO(codigo, "Fórmula " + codigo, "Corte", "APROBADA");
     }
 
     private FormulaExternaDTO formula(String codigo) {

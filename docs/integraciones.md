@@ -45,6 +45,13 @@ que Materiales generó para esa evaluación.
 - El envío del dictamen alcanzó el endpoint real de Materiales. Materiales respondió `409` porque el
   `ticketEvaluacionId` enviado no correspondía al trámite activo de la fórmula. Esto confirma conectividad con
   la ruta, pero no una entrega aceptada.
+- 2026-12-07: Patent Sweep quedó conectado a la API real con la llave de consumidor `patent-sweep`
+  (`MATERIALES_URL` y `MATERIALES_API_KEY` en `.env`, no versionado). El listado de aprobadas llega como objeto
+  `{pagina, tamanoPagina, totalRegistros, totalPaginas, formulas[], mensaje}`, no como arreglo; el cliente y los
+  mocks se adaptaron a esa forma y a `formulaId`. Desde el contenedor, `POST /api/v1/patentes/busqueda` leyó
+  `form-002` y `form-003` (200) y devolvió 404 para `form-999`. Esas búsquedas son de solo lectura hacia Materiales.
+- La API real devuelve 403 en `GET /formulas` para este consumidor; solo se usan `/formulas/aprobadas` y
+  `/formulas/{id}`.
 - La evaluación iniciada manualmente en Swagger no sustituye la prueba del flujo completo: para obtener un
   dictamen aceptado, la solicitud debe originarse en Materiales y usar su ticket activo correspondiente.
 
@@ -61,8 +68,8 @@ que Materiales generó para esa evaluación.
       dictamen recibido por Materiales (200), además de validar el comportamiento ante ticket incorrecto (409).
 - [ ] **Ampliar los mocks de patentes.** Añadir datos sintéticos variados para probar búsquedas sin coincidencias,
       con una coincidencia y con múltiples conflictos, sin cargar datos reales de patentes.
-- [ ] **Validar Docker Compose con la API real.** Reconstruir la API, configurar `MATERIALES_URL` y
-      `MATERIALES_API_KEY` en `.env`, y verificar las llamadas desde el contenedor.
+- [x] **Validar Docker Compose con la API real.** Hecho el 2026-12-07 para detalle de fórmula. En el servidor
+      de producción falta definir `MATERIALES_URL` y `MATERIALES_API_KEY` en su `.env`.
 - [ ] **Cuenta técnica para Materiales.** Crear `SERVICIO_USUARIO`/`SERVICIO_CLAVE` en producción y entregarlas
       por un canal privado, junto con la URL de `POST /api/v1/auth/login`.
 

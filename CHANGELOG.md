@@ -9,8 +9,21 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Agregado
+
+- HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
+  rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
+  modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
+- GUI: «Configuración de Barrido» carga la frecuencia, las clasificaciones y el rango vigentes al abrirse (HU-11), muestra
+  desde cuándo rigen y deshabilita los botones de guardar si la lectura falla.
+- Perfiles técnicos de integración con Materiales y Fabricación en `docs/perfiles-tecnicos/`.
+
 ### Corregido
 
+- Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
+  (`formulas[]`, `totalPaginas`) y no un arreglo; el cliente lo lee con `PaginaFormulasAprobadasDTO`, acepta
+  `formulaId` como código y ya no deserializa `fechaUltimaActualizacion`, que no se usaba. Los mocks y las
+  pruebas siguen el formato real.
 - GUI: una llave sin cerrar en `estilos.css` desactivaba 16 reglas: el menú no se adaptaba en celulares, la ficha
   medía 512 px y los encabezados de orden se veían como botones.
 - GUI: las fechas con hora se mostraban con el día y el mes intercambiados (`new Date()` leía `dd/MM` como `MM/dd`)

@@ -321,6 +321,34 @@ class MaterialesClientTest {
     }
 
     @Test
+    @DisplayName("Lee la página real de Materiales: formulaId, fecha ISO y campos que no usa")
+    void deberiaLeerLaPaginaRealDeMateriales() {
+        String respuestaReal = """
+                {"pagina":1,"tamanoPagina":50,"totalRegistros":1,"totalPaginas":1,
+                 "formulas":[{"formulaId":"form-002","nombre":"Mezcla demo de corte noviembre",
+                   "aplicacionTecnica":"Corte de acero 1045","version":1,"estado":"APROBADA",
+                   "fechaUltimaActualizacion":"2026-12-02T15:14:15.223848Z",
+                   "componentes":[{"sku":"MP-00003","nombre":"PRUEBA C1 Acero A","cantidad":2.125,
+                                   "unidadMedida":"kg"}]}],
+                 "mensaje":null}
+                """;
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
+                .andRespond(withSuccess(respuestaReal, MediaType.APPLICATION_JSON));
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=2&tamanoPagina=50"))
+                .andRespond(withSuccess(
+                        "{\"pagina\":2,\"tamanoPagina\":50,\"totalRegistros\":1,\"totalPaginas\":1,\"formulas\":[]}",
+                        MediaType.APPLICATION_JSON));
+
+        List<FormulaResumenDTO> formulas = cliente.listarAprobadas();
+
+        assertThat(formulas).hasSize(1);
+        assertThat(formulas.get(0).codigo()).isEqualTo("form-002");
+        assertThat(formulas.get(0).aplicacionTecnica()).isEqualTo("Corte de acero 1045");
+        assertThat(formulas.get(0).estado()).isEqualTo("APROBADA");
+        servidor.verify();
+    }
+
+    @Test
     @DisplayName("Detiene el listado si la respuesta tiene cuerpo vacío o null")
     void deberiaDetenerElListadoCuandoLaRespuestaEsNull() {
         servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
@@ -421,10 +449,14 @@ class MaterialesClientTest {
     private static String paginaJson(int cantidad, int pagina) {
         int base = (pagina - 1) * 50;
         String filas = IntStream.rangeClosed(1, cantidad)
-                .mapToObj(i -> "{\"codigo\":\"form-" + String.format("%03d", base + i)
-                        + "\",\"nombre\":\"Fórmula " + i + "\",\"estado\":\"APROBADA\"}")
+                .mapToObj(i -> "{\"formulaId\":\"form-" + String.format("%03d", base + i)
+                        + "\",\"nombre\":\"Fórmula " + i + "\",\"aplicacionTecnica\":\"Corte\",\"version\":1,"
+                        + "\"estado\":\"APROBADA\",\"fechaUltimaActualizacion\":\"2026-12-02T15:14:15.223848Z\","
+                        + "\"componentes\":[{\"sku\":\"MP-1\",\"nombre\":\"Acero\",\"cantidad\":2.5,"
+                        + "\"unidadMedida\":\"kg\"}]}")
                 .reduce((a, b) -> a + "," + b)
                 .orElse("");
-        return "[" + filas + "]";
+        return "{\"pagina\":" + pagina + ",\"tamanoPagina\":50,\"totalRegistros\":103,\"totalPaginas\":3,"
+                + "\"formulas\":[" + filas + "],\"mensaje\":null}";
     }
 }
