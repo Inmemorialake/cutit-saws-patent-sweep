@@ -33,6 +33,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- GUI: limita las filas visibles por página a 3 alertas, 7 eventos de historial y 4 elementos en búsqueda manual y
+  gestión de conflictos; el backend y sus tamaños de página no cambian.
 - Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
   convierte las fechas existentes (ADR-013).
 - GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al

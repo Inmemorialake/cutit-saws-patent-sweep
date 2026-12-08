@@ -8,6 +8,11 @@
   const CLAVE_SESION = "ps.sesion";
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const AVISO_SESION_MS = 2 * 60 * 1000; // aviso dos minutos antes de que venza la sesión (WCAG 2.2.1)
+  const TAMANO_PAGINA_BACKEND = 20;
+  const TAMANO_BUSQUEDA_UI = 4;
+  const TAMANO_ALERTAS_UI = 3;
+  const TAMANO_HISTORIAL_UI = 7;
+  const TAMANO_CONFLICTOS_UI = 4;
 
   const MSG_FORMATO = "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
   const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
@@ -564,6 +569,14 @@
     return nav;
   }
 
+  function paginasTotales(total, tamano) {
+    return Math.ceil(total / tamano);
+  }
+
+  function inicioPagina(pagina, tamano) {
+    return (pagina - 1) * tamano;
+  }
+
   /* Cada enlace abre la ficha de HU-08; un clic en cualquier parte de la fila hace lo mismo (ver más abajo). */
   function enlaceConflicto(conflictoId, texto) {
     return el("a", { href: "#conflicto/" + conflictoId, class: "enlace-conflicto" }, texto);
@@ -595,7 +608,8 @@
     }
   });
 
-  function pintarBusqueda(r, salida, formulaId) {
+  function pintarBusqueda(r, salida, formulaId, pagina = 1, enfocar) {
+    salida.replaceChildren();
     if (r.nombreFormula)
       salida.append(el("p", { class: "resumen" }, "Fórmula consultada: ", el("strong", {}, `${r.nombreFormula} (${formulaId})`)));
     const lista = r.conflictos || [];
@@ -606,7 +620,9 @@
       return 0;
     }
     if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
-    const filas = lista.map((c) =>
+    const totalPaginas = paginasTotales(lista.length, TAMANO_BUSQUEDA_UI);
+    const conflictosPagina = lista.slice(inicioPagina(pagina, TAMANO_BUSQUEDA_UI), pagina * TAMANO_BUSQUEDA_UI);
+    const filas = conflictosPagina.map((c) =>
       el(
         "tr",
         { class: "fila-clic" },
@@ -624,6 +640,17 @@
         filas,
       ),
     );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(lista.length, ["conflicto", "conflictos"])})`,
+          alCambiar: (nuevaPagina, boton) => pintarBusqueda(r, salida, formulaId, nuevaPagina, boton),
+          enfocar,
+        }),
+      );
+    }
     return lista.length;
   }
 
@@ -635,8 +662,21 @@
     $("historial-resultado").replaceChildren();
     const formulaId = leerFormula($("historial-formula"), $("historial-error-campo"), MSG_FORMATO_HISTORIAL);
     if (!formulaId) return $("historial-estado").replaceChildren();
+    cacheHistorial.clear();
     await cargarHistorial(formulaId, 1);
   });
+
+  const cacheHistorial = new Map();
+
+  async function obtenerPaginaHistorial(formulaId, paginaApi) {
+    const clave = `${formulaId}:${paginaApi}`;
+    if (cacheHistorial.has(clave)) return cacheHistorial.get(clave);
+    const respuesta = await llamar(
+      "/patentes/historial/" + encodeURIComponent(formulaId) + "?pagina=" + encodeURIComponent(paginaApi),
+    );
+    cacheHistorial.set(clave, respuesta);
+    return respuesta;
+  }
 
   async function cargarHistorial(formulaId, pagina, enfocar) {
     const estado = $("historial-estado");
@@ -646,13 +686,30 @@
     salida.replaceChildren();
     cargando(estado, "Consultando historial…");
     try {
-      const r = await llamar(
-        "/patentes/historial/" + encodeURIComponent(formulaId) + "?pagina=" + encodeURIComponent(pagina),
-      );
-      const eventos = r.eventos || [];
-      pintarHistorial(r, salida, formulaId, enfocar);
-      anunciar(estado, eventos.length
-        ? `Historial de ${formulaId}: página ${r.pagina} de ${r.totalPaginas}, ${plural(r.totalEventos || 0, ["evento", "eventos"])}.`
+      // Una página visual de 7 puede cruzar el límite de 20 eventos del API.
+      const inicio = inicioPagina(pagina, TAMANO_HISTORIAL_UI);
+      const paginaApiInicial = Math.floor(inicio / TAMANO_PAGINA_BACKEND) + 1;
+      const respuestaInicial = await obtenerPaginaHistorial(formulaId, paginaApiInicial);
+      const total = respuestaInicial.totalEventos || 0;
+      const fin = Math.min(inicio + TAMANO_HISTORIAL_UI, total);
+      const ultimaPaginaApi = fin > inicio
+        ? Math.floor((fin - 1) / TAMANO_PAGINA_BACKEND) + 1
+        : paginaApiInicial;
+      const eventosPagina = [];
+      for (let paginaApi = paginaApiInicial; paginaApi <= ultimaPaginaApi; paginaApi++) {
+        const respuesta = paginaApi === paginaApiInicial
+          ? respuestaInicial : await obtenerPaginaHistorial(formulaId, paginaApi);
+        const inicioRespuesta = (paginaApi - 1) * TAMANO_PAGINA_BACKEND;
+        const desde = Math.max(inicio, inicioRespuesta) - inicioRespuesta;
+        const hasta = Math.min(fin, inicioRespuesta + (respuesta.eventos || []).length) - inicioRespuesta;
+        eventosPagina.push(...(respuesta.eventos || []).slice(desde, hasta));
+      }
+      const r = { ...respuestaInicial, eventos: eventosPagina };
+      pintarHistorial(r, salida, formulaId, pagina, enfocar);
+      anunciar(estado, eventosPagina.length
+        ? `Historial de ${formulaId}: página ${pagina} de ${
+          paginasTotales(total, TAMANO_HISTORIAL_UI)
+        }, ${plural(total, ["evento", "eventos"])}.`
         : r.mensaje || "No se encontraron registros de historial para esta fórmula");
     } catch (e) {
       if (e.estado !== 401) pintarError(estado, e);
@@ -661,7 +718,7 @@
     }
   }
 
-  function pintarHistorial(r, salida, formulaId, enfocar) {
+  function pintarHistorial(r, salida, formulaId, pagina, enfocar) {
     const eventos = r.eventos || [];
     if (eventos.length === 0) {
       const caja = el("div");
@@ -670,6 +727,8 @@
       return;
     }
     if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
+    const total = r.totalEventos || 0;
+    const totalPaginas = paginasTotales(total, TAMANO_HISTORIAL_UI);
     const filas = eventos.map((evento) =>
       el(
         "tr",
@@ -681,15 +740,17 @@
       ),
     );
     salida.append(tabla(`Historial de auditoría de ${formulaId}`, ["Fecha", "Origen", "Resultado", "Usuario"], filas));
-    salida.append(
-      paginacion({
-        pagina: r.pagina,
-        totalPaginas: r.totalPaginas || 0,
-        texto: `Página ${r.pagina} de ${r.totalPaginas || 0} (${plural(r.totalEventos || 0, ["evento", "eventos"])})`,
-        alCambiar: (p, boton) => cargarHistorial(formulaId, p, boton),
-        enfocar,
-      }),
-    );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(total, ["evento", "eventos"])})`,
+          alCambiar: (p, boton) => cargarHistorial(formulaId, p, boton),
+          enfocar,
+        }),
+      );
+    }
   }
 
   /* ==========================================================================
@@ -739,13 +800,19 @@
   /* HU-04 (criterio 3.5): alertas activas; cada fila lleva a la ficha del conflicto (HU-08). */
   function pintarAlertas(alertas, salida, formulaId) {
     salida.append(el("h2", { class: "subtitulo-resultado" }, "Alertas activas"));
+    const panel = el("div");
+    salida.append(panel);
     if (alertas.length === 0) {
-      const caja = el("div");
-      salida.append(caja);
-      mostrarAviso(caja, "info", "Sin alertas", "La fórmula no tiene alertas activas");
+      mostrarAviso(panel, "info", "Sin alertas", "La fórmula no tiene alertas activas");
       return;
     }
-    const filas = alertas.map((a) =>
+    pintarPaginaAlertas(alertas, panel, formulaId, 1);
+  }
+
+  function pintarPaginaAlertas(alertas, panel, formulaId, pagina, enfocar) {
+    const inicio = inicioPagina(pagina, TAMANO_ALERTAS_UI);
+    const alertasPagina = alertas.slice(inicio, inicio + TAMANO_ALERTAS_UI);
+    const filas = alertasPagina.map((a) =>
       el(
         "tr",
         { class: "fila-clic" },
@@ -754,13 +821,29 @@
         el("td", {}, fmtFechaHora(a.fechaDeteccion)),
       ),
     );
-    salida.append(tabla(`Alertas activas de ${formulaId}`, ["Conflicto", "Patente", "Fecha de detección"], filas));
+    const totalPaginas = paginasTotales(alertas.length, TAMANO_ALERTAS_UI);
+    const contenido = [
+      tabla(`Alertas activas de ${formulaId}`, ["Conflicto", "Patente", "Fecha de detección"], filas),
+    ];
+    if (totalPaginas > 1) {
+      contenido.push(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(alertas.length, ["alerta", "alertas"])})`,
+          alCambiar: (nuevaPagina, boton) => pintarPaginaAlertas(alertas, panel, formulaId, nuevaPagina, boton),
+          enfocar,
+        }),
+      );
+    }
+    panel.replaceChildren(...contenido);
   }
 
   /* ==========================================================================
      HU-07: gestión de conflictos
      ========================================================================== */
   let filtrosConflictos = {}; // filtros aplicados: la paginación y el orden los conservan
+  const cacheConflictos = new Map();
   const ORDEN_INICIAL = { ordenarPor: "fechaDeteccion", direccion: "desc" };
   let ordenConflictos = { ...ORDEN_INICIAL };
 
@@ -769,6 +852,7 @@
     $("form-conflictos").reset();
     marcarCampo($("conflictos-filtro-formula"), $("conflictos-error-campo"), null);
     ordenConflictos = { ...ORDEN_INICIAL };
+    cacheConflictos.clear();
     cargarConflictos(1, {});
   }
 
@@ -784,18 +868,27 @@
       params.set("ordenarPor", ordenarPor);
       params.set("direccion", direccion);
     }
-    if (pagina > 1 || params.size > 0) params.set("pagina", String(pagina));
+    const inicio = inicioPagina(pagina, TAMANO_CONFLICTOS_UI);
+    const paginaApi = Math.floor(inicio / TAMANO_PAGINA_BACKEND) + 1;
+    if (paginaApi > 1 || params.size > 0) params.set("pagina", String(paginaApi));
     const consulta = params.toString();
+    const claveCache = consulta || "pagina=1";
 
     salida.replaceChildren();
     boton.disabled = true;
-    cargando(estado, "Consultando conflictos…");
+    if (!cacheConflictos.has(claveCache)) cargando(estado, "Consultando conflictos…");
     try {
-      const r = await llamar("/patentes/conflictos" + (consulta ? "?" + consulta : ""));
+      let r = cacheConflictos.get(claveCache);
+      if (!r) {
+        r = await llamar("/patentes/conflictos" + (consulta ? "?" + consulta : ""));
+        cacheConflictos.set(claveCache, r);
+      }
       filtrosConflictos = filtros;
-      pintarConflictos(r, salida, enfocar);
+      pintarConflictos(r, salida, pagina, enfocar);
       anunciar(estado, (r.conflictos || []).length
-        ? `${plural(r.totalConflictos, ["conflicto", "conflictos"])}. Página ${r.pagina} de ${r.totalPaginas}.`
+        ? `${plural(r.totalConflictos, ["conflicto", "conflictos"])}. Página ${pagina} de ${
+          paginasTotales(r.totalConflictos, TAMANO_CONFLICTOS_UI)
+        }.`
         : r.mensaje || "No se encontraron conflictos con los filtros aplicados");
     } catch (e) {
       if (e.estado !== 401) pintarError(estado, e);
@@ -828,7 +921,7 @@
   }
 
   /* Criterio 3.5: tabla Conflicto, Fórmula, Versión, Patente, Estado y Fecha; cada fila abre la ficha (HU-08). */
-  function pintarConflictos(r, salida, enfocar) {
+  function pintarConflictos(r, salida, pagina, enfocar) {
     const lista = r.conflictos || [];
     if (lista.length === 0) {
       const caja = el("div");
@@ -839,10 +932,14 @@
       caja.append(el("div", {}, limpiar));
       return;
     }
+    const total = r.totalConflictos || 0;
+    const totalPaginas = paginasTotales(total, TAMANO_CONFLICTOS_UI);
+    const offset = inicioPagina(pagina, TAMANO_CONFLICTOS_UI) % TAMANO_PAGINA_BACKEND;
+    const conflictosPagina = lista.slice(offset, offset + TAMANO_CONFLICTOS_UI);
     salida.append(
-      el("p", { class: "resumen" }, `${plural(r.totalConflictos, ["conflicto", "conflictos"])}, página ${r.pagina} de ${r.totalPaginas}`),
+      el("p", { class: "resumen" }, `${plural(total, ["conflicto", "conflictos"])}, página ${pagina} de ${totalPaginas}`),
     );
-    const filas = lista.map((c) =>
+    const filas = conflictosPagina.map((c) =>
       el(
         "tr",
         { class: "fila-clic" },
@@ -868,15 +965,17 @@
       cabecera("Fecha de detección", "fechaDeteccion"),
     ];
     salida.append(tabla("Conflictos detectados", cabeceras, filas));
-    salida.append(
-      paginacion({
-        pagina: r.pagina,
-        totalPaginas: r.totalPaginas,
-        texto: `Página ${r.pagina} de ${r.totalPaginas}`,
-        alCambiar: (p, boton) => cargarConflictos(p, filtrosConflictos, boton),
-        enfocar: enfocar && !String(enfocar).startsWith("orden:") ? enfocar : null,
-      }),
-    );
+    if (totalPaginas > 1) {
+      salida.append(
+        paginacion({
+          pagina,
+          totalPaginas,
+          texto: `Página ${pagina} de ${totalPaginas} (${plural(total, ["conflicto", "conflictos"])})`,
+          alCambiar: (p, boton) => cargarConflictos(p, filtrosConflictos, boton),
+          enfocar: enfocar && !String(enfocar).startsWith("orden:") ? enfocar : null,
+        }),
+      );
+    }
     // Tras ordenar, el foco vuelve al encabezado pulsado para seguir con el teclado.
     if (enfocar && String(enfocar).startsWith("orden:"))
       salida.querySelector(`button.th-orden[data-campo="${String(enfocar).slice(6)}"]`)?.focus();
@@ -887,6 +986,7 @@
     const formulaId = leerFormula($("conflictos-filtro-formula"), $("conflictos-error-campo"), MSG_FILTRO_FORMULA,
       { opcional: true });
     if (formulaId === null) return;
+    cacheConflictos.clear();
     cargarConflictos(1, { estadoConflicto: $("conflictos-filtro-estado").value, formulaId });
   });
   $("conflictos-limpiar").addEventListener("click", limpiarFiltrosConflictos);
