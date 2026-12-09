@@ -963,12 +963,6 @@
     const conflictosPagina = lista.slice(offset, offset + TAMANO_CONFLICTOS_UI);
     salida.append(
       el("p", { class: "resumen" }, `${plural(total, ["conflicto", "conflictos"])}, página ${pagina} de ${totalPaginas}`),
-      el(
-        "p",
-        { class: "leyenda" },
-        el("span", { class: "insignia ok", "aria-hidden": "true" }, "1"),
-        " En verde: la versión que corresponde a la última revisión de la fórmula.",
-      ),
     );
     const filas = conflictosPagina.map((c) =>
       el(
@@ -979,15 +973,8 @@
         el(
           "td",
           {},
-          el(
-            "span",
-            {
-              class: "insignia " + (c.esUltimaVersion ? "ok" : "gris"),
-              title: c.esUltimaVersion ? "Última revisión de la fórmula" : null,
-            },
-            c.versionFormula || "—",
-          ),
-          c.esUltimaVersion ? el("span", { class: "visualmente-oculto" }, " (última revisión)") : null,
+          el("span", { class: "insignia " + (c.esUltimaVersion ? "ok" : "gris") }, c.versionFormula || "—"),
+          c.esUltimaVersion ? el("span", { class: "nota-version" }, " (última revisión)") : null,
         ),
         el("td", { class: "ancho" }, el("div", {}, c.patenteId), el("small", { class: "suave" }, c.tituloPatente)),
         el("td", {}, insignia(ESTADOS_CONFLICTO, c.estadoConflicto)),
@@ -1523,6 +1510,7 @@
       panelFormula,
     );
     const secciones = [
+      comparacion,
       seccionFicha("Datos del conflicto", [
         ["Conflicto", f.conflictoId],
         ["Fórmula", f.formulaId],
@@ -1539,7 +1527,6 @@
           ["Fecha", fmtFechaHora(f.fechaDescarte)],
         ]),
       );
-    secciones.push(comparacion);
     $("ficha-contenido").replaceChildren(...secciones);
     $("ficha-comparar").hidden = !f.formulaEvaluada;
     $("ficha-comparar").setAttribute("aria-expanded", String(mostrarComparacionFormula));
@@ -1593,7 +1580,6 @@
     }
   });
   $("ficha-cerrar").addEventListener("click", cerrarFicha);
-  $("ficha-x").addEventListener("click", cerrarFicha);
   $("ficha-comparar").addEventListener("click", () => {
     const panel = $("ficha-comparacion");
     if (!panel) return;
@@ -1623,24 +1609,6 @@
     if (enlace) location.hash = enlace.getAttribute("href");
   });
 
-  /* Elementos fijos al desplazar: los filtros se pegan bajo la barra superior y el encabezado de la tabla bajo los
-     filtros. Sus alturas dependen del contenido y del ancho, así que se miden y se publican como variables CSS. */
-  function medirElementosFijos() {
-    const barra = document.querySelector(".barra");
-    const filtros = document.querySelector("#vista-app section:not([hidden]) .filtros-fijos");
-    const alturaBarra = barra && getComputedStyle(barra).position === "sticky" ? barra.offsetHeight : 0;
-    const alturaFiltros = filtros ? filtros.offsetHeight : 0;
-    const raiz = document.documentElement.style;
-    raiz.setProperty("--pegado-filtros", alturaBarra + "px");
-    raiz.setProperty("--pegado-tabla", alturaBarra + alturaFiltros + "px");
-  }
-  if ("ResizeObserver" in window) {
-    const observador = new ResizeObserver(medirElementosFijos);
-    document.querySelectorAll(".barra, .filtros-fijos").forEach((nodo) => observador.observe(nodo));
-  }
-  window.addEventListener("resize", medirElementosFijos);
-  window.addEventListener("hashchange", medirElementosFijos);
-
   /* Ganchos para pruebas manuales y automáticas; solo existen al trabajar en local. */
   if (["localhost", "127.0.0.1"].includes(location.hostname))
     window.PatentSweep = Object.freeze({ abrirFicha, abrirDescarte });
@@ -1651,5 +1619,4 @@
   const sesion = leerSesion();
   if (sesion) mostrarApp(sesion);
   else mostrarLogin();
-  medirElementosFijos();
 })();

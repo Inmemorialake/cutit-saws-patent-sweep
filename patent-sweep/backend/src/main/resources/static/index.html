@@ -102,7 +102,7 @@
           <!-- HU-05 -->
           <section id="pantalla-historial" aria-labelledby="historial-titulo" hidden>
             <h1 id="historial-titulo" class="titulo-vista">Historial de auditoría de patentes</h1>
-            <form id="form-historial" class="fila-form filtros-fijos" novalidate>
+            <form id="form-historial" class="fila-form" novalidate>
               <div class="campo">
                 <label for="historial-formula">Código de fórmula</label>
                 <input id="historial-formula" type="text" maxlength="8" autocomplete="off" spellcheck="false"
@@ -136,7 +136,7 @@
           <!-- HU-07 -->
           <section id="pantalla-conflictos" aria-labelledby="conflictos-titulo" hidden>
             <h1 id="conflictos-titulo" class="titulo-vista">Gestión de conflictos</h1>
-            <form id="form-conflictos" class="fila-form filtros-fijos" novalidate>
+            <form id="form-conflictos" class="fila-form" novalidate>
               <div class="campo">
                 <label for="conflictos-filtro-estado">Estado del conflicto</label>
                 <select id="conflictos-filtro-estado">
@@ -266,10 +266,7 @@
 
     <!-- HU-08: ficha técnica de la patente en conflicto (solo lectura). Se abre con la ruta #conflicto/{conflictoId}. -->
     <dialog id="ficha-dialogo" class="dialogo dialogo-ancho" aria-labelledby="ficha-titulo">
-      <div class="dialogo-cabecera">
-        <h2 id="ficha-titulo">Ficha de la patente en conflicto</h2>
-        <button type="button" class="dialogo-x" id="ficha-x" aria-label="Cerrar la ficha">&times;</button>
-      </div>
+      <h2 id="ficha-titulo">Ficha de la patente en conflicto</h2>
       <div id="ficha-estado" role="status" aria-live="polite"></div>
       <div id="ficha-contenido"></div>
       <div class="acciones">

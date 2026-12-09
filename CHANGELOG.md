@@ -45,10 +45,6 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
-- GUI: Gestión de Conflictos e Historial dejan fijos los filtros bajo la barra superior y el encabezado de la tabla
-  bajo los filtros al desplazar (solo en pantallas anchas); las filas que abren la ficha muestran una flecha final, la
-  leyenda de la versión en verde reemplaza el «(última revisión)» repetido en cada fila y la ficha del conflicto muestra
-  primero los datos del conflicto, con botón × y botones siempre visibles.
 - GUI: preparada para restringir la consulta de conflictos al rol `ADMINISTRADOR`: el menú oculta Gestión de Conflictos
   al rol `SERVICIO`, los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la ficha
   lo devuelve a su vista. El backend sigue autorizando cada endpoint.
