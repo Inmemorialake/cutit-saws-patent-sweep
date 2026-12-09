@@ -1410,7 +1410,47 @@ textarea {
   #pantalla-busqueda:not([hidden]) {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - var(--alto-barra) - 5rem);
+    height: calc(100vh - var(--alto-barra) - 3rem);
+  }
+  /* Menos espacio perdido arriba para que quepan más filas. */
+  .contenido:has(#pantalla-conflictos:not([hidden])),
+  .contenido:has(#pantalla-historial:not([hidden])),
+  .contenido:has(#pantalla-busqueda:not([hidden])) {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  #pantalla-conflictos .titulo-vista,
+  #pantalla-historial .titulo-vista,
+  #pantalla-busqueda .titulo-vista {
+    margin-bottom: 0.6rem;
+    font-size: 1.35rem;
+  }
+  #pantalla-conflictos .fila-form,
+  #pantalla-historial .fila-form,
+  #pantalla-busqueda .fila-form {
+    padding: 0.7rem 1rem;
+  }
+  #pantalla-conflictos .ayuda,
+  #pantalla-historial .ayuda,
+  #pantalla-busqueda .ayuda {
+    display: none;
+  }
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap {
+    margin-top: 0.6rem;
+    /* Mínimo de unas 6 filas: si la ventana es más baja, la página se desplaza en vez de aplastar la tabla. */
+    min-height: 17rem;
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-historial .resumen,
+  #pantalla-busqueda .resumen {
+    margin-top: 0.6rem;
+  }
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .paginacion {
+    margin-top: 0.6rem;
   }
   #conflictos-resultado,
   #historial-resultado,
@@ -1424,7 +1464,6 @@ textarea {
   #pantalla-historial .tabla-wrap,
   #pantalla-busqueda .tabla-wrap {
     flex: 0 1 auto;
-    min-height: 0;
     overflow: auto;
   }
   #pantalla-conflictos .tabla-wrap thead th,
