@@ -25,8 +25,8 @@
 | `Aislante para herramienta industrial` | `PAT-400001` | Zirconia |
 | | `PAT-400002` | Boro |
 | | `PAT-400003` | Ninguno |
-| `Prueba FALLO-SIMULADO` | — | La fuente falla (503) |
-| `Prueba LENTA-SIMULADA` | — | La fuente tarda 25 s |
+| `Prueba FALLO SIMULADO` | — | La fuente falla (503) |
+| `Prueba LENTA SIMULADA` | — | La fuente tarda 25 s |
 | Cualquier otra | — | Sin patentes |
 
 Las patentes nuevas mencionan un solo material o ninguno, así que no cambian los conflictos de abajo.
@@ -48,8 +48,8 @@ Las patentes nuevas mencionan un solo material o ninguno, así que no cambian lo
 | B3 | Recubrimiento Base M3 | Disco de corte liviano | Titanio, Magnesio | 0 | Hay patentes pero no alcanzan |
 | D1 | Compuesto Cerámico D | Aislante para herramienta industrial | Zirconia, Boro, Silicato de litio, Óxido de cerio | 0 | Hay patentes pero no alcanzan |
 | D2 | Compuesto Cerámico E | Aislante para herramienta industrial | Zirconia, Boro | 0 | Cada patente menciona solo uno |
-| G1 | Prueba de falla de fuente | Prueba FALLO-SIMULADO | Hierro, Carbono | — | Falla de la fuente |
-| G2 | Prueba de fuente lenta | Prueba LENTA-SIMULADA | Hierro, Carbono | — | Fuente lenta |
+| G1 | Prueba de falla de fuente | Prueba FALLO SIMULADO | Hierro, Carbono | — | Falla de la fuente |
+| G2 | Prueba de fuente lenta | Prueba LENTA SIMULADA | Hierro, Carbono | — | Fuente lenta |
 
 *Ripit 5000 = `Cadena de corte para motosierra Ripit 5000`.* G1 y G2 dan un fallo registrado en cada barrido; se pueden descontinuar al terminar.
 

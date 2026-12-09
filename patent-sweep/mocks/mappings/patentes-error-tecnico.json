@@ -3,7 +3,7 @@
   "request": {
     "method": "GET",
     "urlPath": "/patentes/buscar",
-    "queryParameters": { "terminos": { "contains": "FALLO-SIMULADO" } }
+    "queryParameters": { "terminos": { "matches": ".*FALLO[ -]SIMULADO.*" } }
   },
   "response": {
     "status": 503,
