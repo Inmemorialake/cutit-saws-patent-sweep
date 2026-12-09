@@ -1373,38 +1373,74 @@ textarea {
   }
 }
 
-/* ---------- Gestión de Conflictos: la página no se desplaza, la tabla sí ----------
-   En pantallas anchas y altas, la vista ocupa exactamente la ventana: los filtros quedan arriba, la paginación abajo
-   y las filas (hasta 20 por página) se desplazan dentro de su marco con el encabezado fijo. En pantallas pequeñas la
-   página se desplaza como siempre. --alto-barra es el alto de la barra superior; los 5rem son el relleno del contenido. */
+/* ---------- Tablas largas: la página no se desplaza, la tabla sí ----------
+   En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos ocupan exactamente la ventana: los
+   filtros quedan arriba, la paginación abajo y las filas (10 por página) se desplazan dentro de su marco con el
+   encabezado fijo. En pantallas pequeñas la página se desplaza como siempre. --alto-barra es el alto de la barra
+   superior; los 5rem son el relleno del contenido. */
 :root {
   --alto-barra: 68px;
 }
+/* Código y título de la patente van en una sola línea (el título completo está en el atributo title) para que quepan más filas. */
+#conflictos-resultado td.ancho {
+  min-width: 0;
+}
+#conflictos-resultado td {
+  padding-block: 0.45rem;
+}
+#conflictos-resultado td.ancho {
+  white-space: nowrap;
+}
+#conflictos-resultado td.ancho div {
+  display: inline;
+  margin-right: 0.6rem;
+  font-weight: 600;
+}
+#conflictos-resultado td.ancho small {
+  display: inline-block;
+  max-width: 13ch;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @media (min-width: 900px) and (min-height: 560px) {
-  #pantalla-conflictos:not([hidden]) {
+  #pantalla-conflictos:not([hidden]),
+  #pantalla-historial:not([hidden]),
+  #pantalla-busqueda:not([hidden]) {
     display: flex;
     flex-direction: column;
     height: calc(100vh - var(--alto-barra) - 5rem);
   }
-  #pantalla-conflictos #conflictos-resultado {
+  #conflictos-resultado,
+  #historial-resultado,
+  #busqueda-resultado {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
   }
-  #pantalla-conflictos .tabla-wrap {
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap {
     flex: 0 1 auto;
     min-height: 0;
     overflow: auto;
   }
-  #pantalla-conflictos .tabla-wrap thead th {
+  #pantalla-conflictos .tabla-wrap thead th,
+  #pantalla-historial .tabla-wrap thead th,
+  #pantalla-busqueda .tabla-wrap thead th {
     position: sticky;
     top: 0;
     z-index: 2;
     box-shadow: 0 1px 0 var(--borde);
   }
   #pantalla-conflictos .resumen,
-  #pantalla-conflictos .paginacion {
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .resumen,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .resumen,
+  #pantalla-busqueda .paginacion {
     flex: none;
   }
 }

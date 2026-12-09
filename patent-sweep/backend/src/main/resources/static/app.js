@@ -9,10 +9,11 @@
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const AVISO_SESION_MS = 2 * 60 * 1000; // aviso dos minutos antes de que venza la sesión (WCAG 2.2.1)
   const TAMANO_PAGINA_BACKEND = 20;
-  const TAMANO_BUSQUEDA_UI = 4;
-  const TAMANO_ALERTAS_UI = 3;
-  const TAMANO_HISTORIAL_UI = 7;
-  const TAMANO_CONFLICTOS_UI = 20; // una página del backend; la tabla se desplaza dentro de su marco
+  // Filas por página de las tablas de la GUI: 10 como máximo en todas (el backend pagina de 20 en 20).
+  const TAMANO_BUSQUEDA_UI = 10;
+  const TAMANO_ALERTAS_UI = 10;
+  const TAMANO_HISTORIAL_UI = 10;
+  const TAMANO_CONFLICTOS_UI = 10;
 
   const MSG_FORMATO = "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
   const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
@@ -976,7 +977,7 @@
           el("span", { class: "insignia " + (c.esUltimaVersion ? "ok" : "gris") }, c.versionFormula || "—"),
           c.esUltimaVersion ? el("span", { class: "nota-version" }, " (última revisión)") : null,
         ),
-        el("td", { class: "ancho" }, el("div", {}, c.patenteId), el("small", { class: "suave" }, c.tituloPatente)),
+        el("td", { class: "ancho" }, el("div", {}, c.patenteId), el("small", { class: "suave", title: c.tituloPatente }, c.tituloPatente)),
         el("td", {}, insignia(ESTADOS_CONFLICTO, c.estadoConflicto)),
         el("td", {}, fmtFechaHora(c.fechaDeteccion)),
       ),
