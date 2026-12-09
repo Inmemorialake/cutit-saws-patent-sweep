@@ -1,7 +1,7 @@
 # Estado de las integraciones con otros equipos
 
-Corte: 2026-12-02 (`v1.0.0-beta.6`, Sprint 2 cerrado). La integración con Materiales/Fórmulas ya se contrastó
-parcialmente contra su API real: se verificó la respuesta de detalle de una fórmula y Patent Sweep alcanzó el
+Corte: 2026-12-09 (`v1.0.0-beta.7`, Sprint 3 cerrado). La integración con Materiales/Fórmulas se contrastó
+parcialmente contra su API real (verificación del 2026-12-02): se verificó la respuesta de detalle de una fórmula y Patent Sweep alcanzó el
 endpoint real del dictamen, que respondió 409 porque el ticket enviado no coincidía con el trámite activo. La
 prueba end-to-end con un ticket generado por Materiales y el recorrido de todas las fórmulas siguen pendientes.
 Las pruebas automatizadas del contrato continúan usando WireMock (`apis-simuladas`,
@@ -15,7 +15,8 @@ Las pruebas automatizadas del contrato continúan usando WireMock (`apis-simulad
 | Materiales/Fórmulas: consultar fórmula | PS → Materiales | ✅ `obtenerFormula` / `verificarFormula` (HU-02/03/04/05/07) | ✅ | Completar pruebas desde PS con fórmulas reales y validar estados |
 | Materiales/Fórmulas: enviar dictamen | PS → Materiales | ✅ `enviarDictamen` (HU-03) | ✅ | Probar aceptación 200 usando el ticket activo generado por Materiales |
 | Materiales/Fórmulas: pedir evaluación | Materiales → PS | ✅ `POST /api/v1/patentes/evaluar-formula` (HU-03) | — | Validar la llamada real desde Materiales con cuenta `SERVICIO` y URL pública de PS |
-| Notificaciones | PS → Notificaciones | ❌ Falta (HU-12, Sprint 3) | ✅ | Implementar el cliente y el listener; acordar URL y autenticación |
+| Materiales/Fórmulas: dictamen del barrido (HU-12) | PS → Materiales | ✅ `DictamenBarridoService`, **apagado por defecto** | ✅ | Que Materiales acepte dictámenes sin ticket y activar `BARRIDO_DICTAMEN_MATERIALES=true` |
+| Notificaciones | PS → Notificaciones | ❌ No se implementa: HU-12 se resolvió con el dictamen del barrido (D-24) | ✅ (sin uso) | Solo si su equipo agrega un tipo de alerta de patentes |
 | Fuente de patentes | PS → simulador | ✅ `FuentePatentesClient` | ✅ | Nada: no existe una API real para el curso (ADR-001) |
 
 ## 1. Materiales/Fórmulas
@@ -89,8 +90,8 @@ que Materiales generó para esa evaluación.
 | Endpoint | Rol |
 |---|---|
 | `POST /api/v1/patentes/evaluar-formula` | `SERVICIO` o `ADMINISTRADOR` |
-| `POST /busqueda`, `GET /historial/{formulaId}`, `PATCH /conflictos/{id}/descarte`, `PUT /configuracion/criterios-busqueda` | solo `ADMINISTRADOR` |
-| `GET /estado/{formulaId}`, `GET /conflictos`, `GET /conflictos/{id}` | cualquier usuario autenticado |
+| `GET /estado/{formulaId}` | `SERVICIO` o `ADMINISTRADOR` |
+| `POST /busqueda`, `GET /historial/{formulaId}`, `GET /conflictos`, `GET /conflictos/{id}`, `PATCH /conflictos/{id}/descarte`, `GET` y `PUT /configuracion/criterios-busqueda`, `PUT /configuracion/frecuencia` | solo `ADMINISTRADOR` (con `SERVICIO` responden 403, ADR-014) |
 | Login, `/actuator/health`, Swagger y la GUI | públicos |
 
 **Cómo darles acceso:**
@@ -117,35 +118,41 @@ que Materiales generó para esa evaluación.
 - Cambiar `JWT_SECRET` invalida todos los tokens emitidos. Su cliente debe recuperarse volviendo a hacer
   login al recibir el 401.
 
-## 2. Notificaciones (HU-12)
+## 2. Aviso de conflictos (HU-12)
 
-El PB fija `POST /api/v1/notificaciones` con este cuerpo:
+El PB pedía enviar cada conflicto nuevo a la API de Notificaciones (`POST /api/v1/notificaciones`, con
+`conflictoId`, `formulaId`, `patenteId`, `tipoAlerta` y `mensaje`). Esa API solo admite tipos de alerta cerrados
+(stock, pedidos y condición urgente) y ninguno sirve para patentes, así que HU-12 se adaptó (D-24): el aviso va a
+**Materiales/Fórmulas**, que es quien decide si una fórmula puede producirse.
+
+Cuando el barrido (HU-01) deja conflictos `DETECTADO` en una fórmula aprobada, `DictamenBarridoService` envía
+`POST /formulas/{codigo}/dictamen-patente` con este cuerpo, sin `ticketEvaluacionId`:
 
 ```json
 {
-  "conflictoId": "123456",
-  "formulaId": "form-001",
-  "patenteId": "PAT-998822",
-  "tipoAlerta": "CONFLICTO_PATENTE_DETECTADO",
-  "mensaje": "Se ha identificado un conflicto de patente en la fórmula form-001."
+  "resultado": "INFRACCION",
+  "origen": "BARRIDO_AUTOMATICO",
+  "mensaje": "Conflicto de patente detectado por barrido automático (BARRIDO_AUTOMATICO) ...",
+  "patentesEnConflicto": [{ "conflictoId": "123456", "titulo": "Aleación de carburo de tungsteno" }]
 }
 ```
 
-Hoy existen `ConflictoDetectadoEvent`, la entidad `Notificacion`, `EstadoNotificacion`, `NotificacionRepository`
-y el mock `notificaciones-crear.json` (201). El evento se publica en `ConflictoService` solo cuando el
-conflicto es nuevo; ese servicio lo comparten el barrido (HU-01), la búsqueda (HU-02) y la evaluación (HU-03),
-así que el listener cubrirá los tres orígenes.
+Reutiliza `MaterialesClient.enviarDictamen` (3 reintentos ante timeout o 5xx, 5 s entre intentos). Un fallo solo se
+registra en el log y el barrido sigue. El envío está **apagado por defecto** (`BARRIDO_DICTAMEN_MATERIALES=false`
+en `.env`); el mock `materiales-dictamen-patente.json` responde 200 a cualquier dictamen.
+
+`ConflictoDetectadoEvent` se sigue publicando, pero ningún listener lo consume. Tampoco existen `NotificacionesClient`
+ni `NOTIFICACIONES_URL`; el mock `notificaciones-crear.json` quedó sin uso.
 
 ### Pendientes
 
-- [ ] Escribir `NotificacionesClient` y el listener asíncrono (que se ejecute después del commit), y agregar la variable
-      `NOTIFICACIONES_URL` en `application.yml` y `.env.example`, igual que `MATERIALES_URL`.
-- [ ] Acordar con el equipo de Notificaciones:
-  - la URL;
-  - la autenticación;
-  - los códigos de respuesta, para decidir qué se reintenta;
-  - si hace falta idempotencia por `conflictoId`.
-- [ ] Hacer la prueba conjunta: un conflicto nuevo debe producir una notificación recibida por su API.
+- [ ] Acordar con el equipo de Materiales que acepte el dictamen sin ticket (mueve la fórmula de `APROBADA` a
+      `RECHAZADA_POR_INFRACCION`) y encender `BARRIDO_DICTAMEN_MATERIALES=true` en el servidor.
+- [ ] Hacer la prueba conjunta: un conflicto nuevo en una fórmula aprobada, detectado por el barrido, debe dejar la
+      fórmula rechazada en Materiales y fuera de `/formulas/aprobadas`.
+- [ ] Si el equipo de Notificaciones agrega un tipo de alerta de patentes: escribir `NotificacionesClient` y un
+      listener asíncrono que se ejecute después del commit, agregar `NOTIFICACIONES_URL`, acordar la autenticación y
+      los códigos que se reintentan, y decidir si hace falta idempotencia por `conflictoId`.
 
 ## 3. Fuente de patentes
 
