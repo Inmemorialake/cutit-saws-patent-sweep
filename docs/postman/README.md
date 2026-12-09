@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 58 peticiones con pruebas: salud, login, HU-02 a HU-10 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 62 peticiones con pruebas: salud, login, HU-02 a HU-11 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
@@ -14,7 +14,9 @@
    colección ni los suba al repositorio.
 3. Ejecute **Autenticación > Login**: guarda el token en la variable `token` y el resto de peticiones lo
    envían como Bearer. Si el token vence (`JWT_EXPIRACION_MINUTOS`), vuelva a ejecutar el login.
-4. Para correr todo: clic derecho en la colección → **Run collection**, en el orden en que está.
+4. Opcional: para la prueba del 403 de HU-11, escriba también `usernameServicio` y `passwordServicio` en el
+   entorno (`SERVICIO_USUARIO` / `SERVICIO_CLAVE` del `.env`). Si quedan vacíos, esas peticiones se omiten.
+5. Para correr todo: clic derecho en la colección → **Run collection**, en el orden en que está.
 
 ## Archivos locales de Postman V3
 
@@ -42,6 +44,9 @@ desde esas nuevas ubicaciones.
 - **HU-10 Criterios de búsqueda** cambia la configuración activa del entorno: la petición válida guarda los valores
   iniciales (`B27B 17/00`, `B24D 3/00` y 5 años), así que también sirve para restaurarlos. Las inválidas no cambian
   nada. Solo `ADMINISTRADOR`.
+- **HU-11 Consulta de criterios** solo lee la configuración activa, así que se puede correr en cualquier entorno.
+  «Login como SERVICIO» guarda el token de la cuenta técnica en `tokenServicio` (sin tocar `token`) y «Rol SERVICIO →
+  403» lo usa; ambas se omiten si el entorno no trae `usernameServicio` y `passwordServicio`.
 - **HU-09 Descarte de conflictos** es **irreversible**: toma la primera alerta activa de `form-001` y la descarta.
   Los mocks dejan 2 conflictos en `form-001`, así que tras dos ejecuciones «Descartar» responde 409 (la prueba lo
   acepta). No corra esta carpeta contra producción salvo que quiera descartar esos conflictos; para volver a

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "45ac1049-67f8-41f7-a465-9a24cb9c9566",
     "name": "Patent Sweep API — Sprint 3",
-    "description": "Pruebas de la API de Patent Sweep (HU-00 a HU-10).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
+    "description": "Pruebas de la API de Patent Sweep (HU-00 a HU-11).\n\n**Uso:** importe la colección y uno de los entornos de `docs/postman/` (local o producción), escriba `username` y `password` en el entorno (nunca en la colección) y ejecute primero **Autenticación > Login**: guarda el token en `token` y el resto de peticiones lo usa como Bearer. Para correr todo de una vez use *Run collection*.\n\nLos resultados esperados corresponden a las APIs simuladas (WireMock en `patent-sweep/mocks`). La búsqueda manual guarda conflictos e historial en la base del entorno que use.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -28,6 +28,11 @@
     {
       "key": "ticketEvaluacionId",
       "value": ""
+    },
+    {
+      "key": "tokenServicio",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -2487,6 +2492,202 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-11 Consulta de criterios",
+      "description": "GET /api/v1/patentes/configuracion/criterios-busqueda — solo ADMINISTRADOR. Devuelve las clasificaciones, el rango de fechas relativo (null si no hay límite), la frecuencia del barrido y la fecha de vigencia de la configuración activa. Solo lee: se puede correr en cualquier entorno. La prueba del 403 necesita una cuenta SERVICIO: escriba `usernameServicio` y `passwordServicio` en el entorno (son `SERVICIO_USUARIO` / `SERVICIO_CLAVE` del `.env`); si están vacíos, esas dos peticiones se omiten.",
+      "item": [
+        {
+          "name": "Criterios vigentes → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Mensaje del PB\", () => pm.expect(j.mensaje).to.eql(\"Criterios de búsqueda vigentes obtenidos correctamente\"));",
+                  "pm.test(\"Entre 1 y 20 clasificaciones\", () => { pm.expect(j.clasificaciones).to.be.an(\"array\"); pm.expect(j.clasificaciones.length).to.be.within(1, 20); });",
+                  "pm.test(\"Rango nulo o en MESES/ANOS\", () => { if (j.rangoFechaRelativo !== null) { pm.expect(j.rangoFechaRelativo.cantidad).to.be.a(\"number\"); pm.expect(j.rangoFechaRelativo.unidad).to.be.oneOf([\"MESES\", \"ANOS\"]); } });",
+                  "pm.test(\"Frecuencia del barrido\", () => { pm.expect(j.frecuencia.valorFrecuencia).to.be.a(\"number\"); pm.expect(j.frecuencia.unidadTiempo).to.be.oneOf([\"HORAS\", \"DIAS\", \"SEMANAS\"]); });",
+                  "pm.test(\"fechaVigencia en el formato del PB\", () => pm.expect(j.fechaVigencia).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "Con el token de **Autenticación > Login** (rol ADMINISTRADOR). Si antes se corrió HU-10, devuelve los criterios iniciales."
+          }
+        },
+        {
+          "name": "Sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login como SERVICIO",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"usernameServicio\") || !pm.environment.get(\"passwordServicio\")) {",
+                  "    console.log(\"Sin usernameServicio/passwordServicio en el entorno: se omite la prueba del 403.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Rol SERVICIO\", () => pm.expect(j.role).to.eql(\"SERVICIO\"));",
+                  "pm.collectionVariables.set(\"tokenServicio\", j.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usernameServicio}}\",\n  \"password\": \"{{passwordServicio}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión con la cuenta técnica y guarda su token en la variable de colección `tokenServicio`, sin tocar `token`."
+          }
+        },
+        {
+          "name": "Rol SERVICIO → 403",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"tokenServicio\")) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mensaje de permisos\", () => pm.expect(pm.response.json().detail).to.eql(\"No tiene permisos para realizar esta operación\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patentes/configuracion/criterios-busqueda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patentes",
+                "configuracion",
+                "criterios-busqueda"
+              ]
+            },
+            "description": "La cuenta SERVICIO no puede consultar la configuración (ADR-014).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenServicio}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         }
