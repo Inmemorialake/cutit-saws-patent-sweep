@@ -1,9 +1,12 @@
 package co.edu.univalle.patentsweep.controller;
 
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
@@ -21,8 +24,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -30,22 +33,40 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /** Criterios de aceptación de HU-04 vistos desde el contrato REST: códigos HTTP y mensajes exactos. */
 @WebMvcTest(EstadoFormulaController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({GlobalExceptionHandler.class, EstadoFormulaExceptionHandler.class, JacksonConfig.class,
-        ConflictoMapper.class})
+@Import({EstadoFormulaControllerTest.ConfiguracionSeguridadTest.class, GlobalExceptionHandler.class,
+        EstadoFormulaExceptionHandler.class, JacksonConfig.class, ConflictoMapper.class})
+@WithMockUser(username = "fabricacion", roles = "SERVICIO")
 class EstadoFormulaControllerTest {
 
     private static final String RUTA = "/api/v1/patentes/estado";
     private static final String MENSAJE_FORMATO = "El identificador de la fórmula no es válido";
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private EstadoFormulaService estadoFormulaService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: devuelve el estado calculado de la fórmula para Fabricación")
@@ -148,9 +169,32 @@ class EstadoFormulaControllerTest {
                 .andExpect(jsonPath("$.detail").value("No fue posible verificar la fórmula. Intente nuevamente"));
     }
 
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario no tiene rol SERVICIO ni ADMINISTRADOR")
+    void deberiaResponder403CuandoNoTieneRolPermitido() throws Exception {
+        mockMvc.perform(solicitud("form-001").with(user("usuario_sin_rol").roles("OTRO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(estadoFormulaService);
+    }
+
     private static MockHttpServletRequestBuilder solicitud(String formulaId) {
         return get(RUTA + "/" + formulaId)
                 .principal(new UsernamePasswordAuthenticationToken("fabricacion", null))
                 .accept(MediaType.APPLICATION_JSON);
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }

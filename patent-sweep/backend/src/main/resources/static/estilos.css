@@ -1,37 +1,104 @@
+/* ==========================================================================
+   Patent Sweep — estilos de la GUI
+
+   Idea visual: el acero templado. Al templarlo, el acero de una sierra pasa por pajizo, bronce, violeta y azul; ese
+   degradado (--templado) es el único gesto audaz de la interfaz: la línea bajo la barra superior (que hace un
+   barrido mientras hay una consulta en curso), la marca de la opción activa y el filo de la tarjeta de ingreso.
+   Todo lo demás es sobrio: superficies en capas con sombras teñidas de grafito, una sola tipografía legible y
+   movimiento solo como respuesta a una acción.
+
+   Accesibilidad (auditoría del frontend): texto ≥ 4,5:1, bordes de controles, foco y estados ≥ 3:1 en claro y
+   oscuro; objetivos ≥ 24 px; foco visible; sin animación con prefers-reduced-motion; compatible con la CSP
+   (sin estilos en línea ni recursos externos: la fuente se sirve desde /fuentes).
+   ========================================================================== */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fuentes/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --fondo: #f4f6f8;
+  color-scheme: light;
+  --fondo: #f2f4f7;
   --superficie: #ffffff;
-  --texto: #1f2933;
-  --suave: #5f6c7b;
-  --borde: #d5dbe1;
-  --primario: #1d4ed8;
-  --primario-osc: #1e40af;
+  --elevada: #f7f8fa;
+  --texto: #18202b;
+  --suave: #586474;
+  --borde: #dde2e8;
+  --borde-control: #7a8696;
+  --primario: #2b48c8;
+  --primario-osc: #2139a8;
+  --sobre-primario: #ffffff;
+  --foco: #2b48c8;
+  --halo-foco: rgb(43 72 200 / 22%);
+  --info-bg: #eef1fd;
   --error: #b42318;
   --error-bg: #fef3f2;
   --ok: #027a48;
   --ok-bg: #ecfdf3;
   --alerta: #b54708;
   --alerta-bg: #fffaeb;
-  --info-bg: #eff4ff;
+
+  /* Colores de templado del acero */
+  --templado: linear-gradient(90deg, #d4a23a, #b4622b 34%, #7a3ea3 67%, #2b48c8);
+  --templado-vertical: linear-gradient(180deg, #d4a23a, #b4622b 34%, #7a3ea3 67%, #2b48c8);
+  --templado-barrido: linear-gradient(90deg, #d4a23a, #b4622b, #7a3ea3, #2b48c8, #7a3ea3, #b4622b, #d4a23a);
+
+  /* Profundidad: tres niveles, con sombras teñidas de grafito y un toque del azul templado */
+  --sombra-1: 0 1px 1px rgb(24 32 43 / 4%), 0 2px 6px -1px rgb(24 32 43 / 8%);
+  --sombra-2: 0 2px 4px rgb(24 32 43 / 6%), 0 12px 28px -8px rgb(43 72 200 / 20%);
+  --sombra-3: 0 4px 10px rgb(24 32 43 / 8%), 0 32px 64px -16px rgb(24 32 43 / 32%),
+    0 18px 36px -20px rgb(43 72 200 / 28%);
+  --brillo-boton: inset 0 1px 0 rgb(255 255 255 / 18%);
+
+  /* Radios por nivel: controles, tarjetas, diálogos */
+  --r-control: 8px;
+  --r-tarjeta: 14px;
+  --r-dialogo: 18px;
+
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapida: 150ms;
+  --normal: 240ms;
+  --objetivo-minimo: 24px; /* WCAG 2.5.8 */
+
+  --disco-login: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420' fill='none' stroke='%239AA5B4' stroke-width='1.5'%3E%3Cpath d='M410.0 210.0 L393.1 227.9 L407.5 241.3 L388.1 256.3 L400.2 271.8 L378.6 283.6 L388.2 300.8 L365.0 309.1 L371.8 327.6 L347.6 332.1 L351.4 351.4 L326.8 352.1 L327.6 371.8 L303.2 368.7 L300.8 388.2 L277.2 381.3 L271.8 400.2 L249.6 389.7 L241.3 407.5 L221.0 393.7 L210.0 410.0 L192.1 393.1 L178.7 407.5 L163.7 388.1 L148.2 400.2 L136.4 378.6 L119.2 388.2 L110.9 365.0 L92.4 371.8 L87.9 347.6 L68.6 351.4 L67.9 326.8 L48.2 327.6 L51.3 303.2 L31.8 300.8 L38.7 277.2 L19.8 271.8 L30.3 249.6 L12.5 241.3 L26.3 221.0 L10.0 210.0 L26.9 192.1 L12.5 178.7 L31.9 163.7 L19.8 148.2 L41.4 136.4 L31.8 119.2 L55.0 110.9 L48.2 92.4 L72.4 87.9 L68.6 68.6 L93.2 67.9 L92.4 48.2 L116.8 51.3 L119.2 31.8 L142.8 38.7 L148.2 19.8 L170.4 30.3 L178.7 12.5 L199.0 26.3 L210.0 10.0 L227.9 26.9 L241.3 12.5 L256.3 31.9 L271.8 19.8 L283.6 41.4 L300.8 31.8 L309.1 55.0 L327.6 48.2 L332.1 72.4 L351.4 68.6 L352.1 93.2 L371.8 92.4 L368.7 116.8 L388.2 119.2 L381.3 142.8 L400.2 148.2 L389.7 170.4 L407.5 178.7 L393.7 199.0Z'/%3E%3Ccircle cx='210' cy='210' r='150'/%3E%3Ccircle cx='210' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Ccircle cx='210' cy='210' r='34'/%3E%3Ccircle cx='210' cy='210' r='14'/%3E%3C/svg%3E");
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #12171d;
-    --superficie: #1b222b;
-    --texto: #e6eaee;
-    --suave: #9aa7b4;
-    --borde: #2f3a46;
-    --primario: #5b8cff;
-    --primario-osc: #7aa2ff;
-    --error: #ff8a80;
-    --error-bg: #3a1d1b;
-    --ok: #4ade80;
-    --ok-bg: #12301f;
-    --alerta: #fbbf24;
-    --alerta-bg: #33290f;
-    --info-bg: #1a2640;
-  }
+/* Tema oscuro: lo aplica tema.js según la elección del usuario o, con «Sistema», según prefers-color-scheme. */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #0e131a;
+  --superficie: #161d27;
+  --elevada: #1d2532;
+  --texto: #e7ebf0;
+  --suave: #a0abb8;
+  --borde: #2a3442;
+  --borde-control: #7e8a99;
+  --primario: #93a6ff;
+  --primario-osc: #b0beff;
+  --sobre-primario: #0e131a;
+  --foco: #93a6ff;
+  --halo-foco: rgb(147 166 255 / 28%);
+  --info-bg: #1b2440;
+  --error: #ff8a80;
+  --error-bg: #3a1d1b;
+  --ok: #4ade80;
+  --ok-bg: #12301f;
+  --alerta: #fbbf24;
+  --alerta-bg: #33290f;
+  --templado: linear-gradient(90deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
+  --templado-vertical: linear-gradient(180deg, #e8b84f, #d07a3c 34%, #a160d0 67%, #93a6ff);
+  --templado-barrido: linear-gradient(90deg, #e8b84f, #d07a3c, #a160d0, #93a6ff, #a160d0, #d07a3c, #e8b84f);
+  --sombra-1: 0 1px 2px rgb(0 0 0 / 40%);
+  --sombra-2: 0 2px 4px rgb(0 0 0 / 35%), 0 14px 30px -8px rgb(0 0 0 / 55%);
+  --sombra-3: 0 4px 10px rgb(0 0 0 / 40%), 0 32px 64px -16px rgb(0 0 0 / 70%);
+  --brillo-boton: inset 0 1px 0 rgb(255 255 255 / 25%);
+  --disco-login: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 420' fill='none' stroke='%233A4757' stroke-width='1.5'%3E%3Cpath d='M410.0 210.0 L393.1 227.9 L407.5 241.3 L388.1 256.3 L400.2 271.8 L378.6 283.6 L388.2 300.8 L365.0 309.1 L371.8 327.6 L347.6 332.1 L351.4 351.4 L326.8 352.1 L327.6 371.8 L303.2 368.7 L300.8 388.2 L277.2 381.3 L271.8 400.2 L249.6 389.7 L241.3 407.5 L221.0 393.7 L210.0 410.0 L192.1 393.1 L178.7 407.5 L163.7 388.1 L148.2 400.2 L136.4 378.6 L119.2 388.2 L110.9 365.0 L92.4 371.8 L87.9 347.6 L68.6 351.4 L67.9 326.8 L48.2 327.6 L51.3 303.2 L31.8 300.8 L38.7 277.2 L19.8 271.8 L30.3 249.6 L12.5 241.3 L26.3 221.0 L10.0 210.0 L26.9 192.1 L12.5 178.7 L31.9 163.7 L19.8 148.2 L41.4 136.4 L31.8 119.2 L55.0 110.9 L48.2 92.4 L72.4 87.9 L68.6 68.6 L93.2 67.9 L92.4 48.2 L116.8 51.3 L119.2 31.8 L142.8 38.7 L148.2 19.8 L170.4 30.3 L178.7 12.5 L199.0 26.3 L210.0 10.0 L227.9 26.9 L241.3 12.5 L256.3 31.9 L271.8 19.8 L283.6 41.4 L300.8 31.8 L309.1 55.0 L327.6 48.2 L332.1 72.4 L351.4 68.6 L352.1 93.2 L371.8 92.4 L368.7 116.8 L388.2 119.2 L381.3 142.8 L400.2 148.2 L389.7 170.4 L407.5 178.7 L393.7 199.0Z'/%3E%3Ccircle cx='210' cy='210' r='150'/%3E%3Ccircle cx='210' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Ccircle cx='210' cy='210' r='34'/%3E%3Ccircle cx='210' cy='210' r='14'/%3E%3C/svg%3E");
 }
+
+/* ---------- Base ---------- */
 *,
 *::before,
 *::after {
@@ -40,153 +107,409 @@
 [hidden] {
   display: none !important;
 }
+html {
+  -webkit-text-size-adjust: 100%;
+}
 body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font:
-          15px/1.5 system-ui,
-          -apple-system,
-          "Segoe UI",
-          Roboto,
-          sans-serif;
+  font: 400 1rem/1.55 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 h1,
-h2 {
+h2,
+h3 {
   margin: 0 0 0.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: 2rem;
+  font-weight: 750;
+}
+.titulo-vista {
+  font-size: 1.625rem;
+  font-weight: 750;
+  margin-bottom: 1.1rem;
 }
 h2 {
   font-size: 1.25rem;
+  font-weight: 700;
+}
+h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+p {
+  margin: 0 0 0.75rem;
+}
+td,
+dd,
+.contador,
+.contador-cfg,
+.paginacion,
+.resumen {
+  font-variant-numeric: tabular-nums;
 }
 
+.visualmente-oculto {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Enlace para saltar al contenido: aparece al recibir el foco (WCAG 2.4.1). */
+.saltar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.6rem 1rem;
+  border-radius: var(--r-control);
+  background: var(--primario);
+  color: var(--sobre-primario);
+  font-weight: 700;
+  box-shadow: var(--sombra-2);
+  transform: translateY(-250%);
+  transition: transform var(--rapida) var(--curva);
+}
+.saltar:focus {
+  transform: none;
+}
+.contenido:focus {
+  outline: none;
+}
+/* El título de cada vista recibe el foco al navegar, pero no es un control: no lleva anillo (WCAG 2.4.7). */
+h1.titulo-vista:focus,
+h1.titulo-vista:focus-visible {
+  outline: none;
+}
+
+/* ---------- Ingreso ---------- */
 .centrado {
+  position: relative;
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 1rem;
+  padding: 1.25rem;
+  overflow: hidden;
+  isolation: isolate;
 }
+/* Silueta de un disco de sierra, decorativa, detrás de la tarjeta. */
+.centrado::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(78vmax, 980px);
+  aspect-ratio: 1;
+  right: -18vmax;
+  bottom: -26vmax;
+  background: var(--disco-login) center / contain no-repeat;
+  opacity: 0.45;
+}
+.tarjeta-login {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 2.25rem 2rem 2rem;
+  border-radius: var(--r-dialogo);
+  box-shadow: var(--sombra-3);
+  overflow: hidden;
+}
+/* Filo templado de la tarjeta de ingreso */
+.tarjeta-login::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--templado);
+}
+.marca-login {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.35rem;
+}
+.marca-login img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  box-shadow: var(--sombra-1);
+}
+.marca-login h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+/* ---------- Superficies ---------- */
 .tarjeta {
   background: var(--superficie);
   border: 1px solid var(--borde);
-  border-radius: 10px;
+  border-radius: var(--r-tarjeta);
   padding: 1.5rem;
-}
-.tarjeta-login {
-  width: 100%;
-  max-width: 360px;
+  box-shadow: var(--sombra-1);
 }
 .sub {
   color: var(--suave);
   margin: 0 0 1rem;
+  max-width: 70ch;
 }
 
+/* ---------- Formularios ---------- */
 label {
   display: block;
-  font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+  font-weight: 650;
+  margin: 0.85rem 0 0.3rem;
 }
 input,
 textarea,
 select {
   width: 100%;
-  padding: 0.55rem 0.7rem;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.75rem;
   font: inherit;
   color: inherit;
   background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: 6px;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--r-control);
+  box-shadow: inset 0 1px 2px rgb(24 32 43 / 6%);
+  transition:
+    border-color var(--rapida) var(--curva),
+    box-shadow var(--rapida) var(--curva);
+}
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--texto);
 }
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--primario);
+textarea:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--halo-foco);
+}
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
 input[aria-invalid="true"],
 textarea[aria-invalid="true"],
 select[aria-invalid="true"] {
   border-color: var(--error);
+  border-width: 2px;
+}
+.ayuda {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: var(--suave);
+}
+.error-campo {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--error);
+  animation: aparecer var(--rapida) var(--curva) both;
+}
+.error-campo::before {
+  content: "⚠ ";
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
+/* ---------- Botones ---------- */
 button {
+  min-height: 2.65rem;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  color: #fff;
+  color: var(--sobre-primario);
   background: var(--primario);
-  border: 0;
-  border-radius: 6px;
-  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  padding: 0.55rem 1.1rem;
+  box-shadow: var(--brillo-boton), var(--sombra-1);
+  transition:
+    background-color var(--rapida) var(--curva),
+    box-shadow var(--rapida) var(--curva),
+    transform var(--rapida) var(--curva);
 }
 button:hover:not(:disabled) {
   background: var(--primario-osc);
+  box-shadow: var(--brillo-boton), var(--sombra-2);
+  transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: var(--brillo-boton), var(--sombra-1);
 }
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 button.secundario {
-  background: transparent;
+  background: var(--superficie);
   color: var(--texto);
-  border: 1px solid var(--borde);
+  border-color: var(--borde-control);
+  box-shadow: var(--sombra-1);
 }
 button.secundario:hover:not(:disabled) {
-  background: var(--fondo);
+  background: var(--elevada);
+  box-shadow: var(--sombra-2);
 }
 #form-login button {
   width: 100%;
-  margin-top: 1rem;
+  margin-top: 1.4rem;
 }
 
+/* ---------- Estructura de la aplicación ---------- */
 .app {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 16rem minmax(0, 1fr);
   min-height: 100vh;
 }
 .lateral {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
   position: sticky;
   top: 0;
   align-self: start;
   height: 100vh;
   overflow-y: auto;
-  padding: 1rem 0.75rem;
-  background: var(--superficie);
+  padding: 1.25rem 0.85rem;
   border-right: 1px solid var(--borde);
 }
 .marca {
-  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.marca img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
 }
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
 }
 .menu-grupo {
-  padding: 0 0.5rem;
-  margin-bottom: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 0 0.6rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 650;
   color: var(--suave);
 }
 .nav-btn {
-  background: transparent;
+  position: relative;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
   color: var(--suave);
+  font-weight: 650;
   text-align: left;
+  background: transparent;
+  box-shadow: none;
 }
 .nav-btn:hover:not(:disabled) {
-  background: var(--fondo);
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: none;
+  transform: none;
 }
-.nav-btn.activo {
-  color: var(--primario);
-  background: var(--info-bg);
+.nav-btn[aria-current="page"] {
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: var(--sombra-1);
+}
+/* Marca de la opción activa (no depende solo del color): barra templada que crece al activarse. */
+.nav-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--templado-vertical);
+  transform-origin: center;
+  animation: crecer-y var(--normal) var(--curva) both;
+}
+/* ---------- Selector de tema (pie del menú) ---------- */
+.tema {
+  margin-top: auto;
+  padding: 0 0.25rem;
+}
+.tema-titulo {
+  display: block;
+  margin: 0 0 0.4rem 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--suave);
+}
+.tema-opciones {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--elevada);
+}
+.tema-btn {
+  flex: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 0;
+  padding: 0.4rem 0.2rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--suave);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.tema-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tema-btn:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--superficie);
+  box-shadow: none;
+  transform: none;
+}
+/* La opción elegida se marca con superficie, sombra y texto fuerte, además de aria-pressed. */
+.tema-btn[aria-pressed="true"] {
+  color: var(--texto);
+  background: var(--superficie);
+  border-color: var(--borde-control); /* ≥ 3:1 frente al grupo, en claro y oscuro (WCAG 1.4.11) */
+  box-shadow: var(--sombra-1);
 }
 .principal {
   display: flex;
@@ -194,14 +517,35 @@ button.secundario:hover:not(:disabled) {
   min-width: 0;
 }
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding: 0.6rem 1.25rem;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borde);
+  padding: 0.75rem 1.5rem;
+  background: rgb(242 244 247 / 82%);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
+}
+:root[data-tema="oscuro"] .barra {
+  background: rgb(14 19 26 / 80%);
+}
+/* Línea templada bajo la barra; mientras hay una consulta en curso hace un barrido. */
+.barra::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--templado);
+  background-size: 100% 100%;
+}
+body.ocupado .barra::after {
+  background: var(--templado-barrido);
+  background-size: 200% 100%;
+  animation: barrido 1.1s linear infinite;
 }
 .migas {
   display: flex;
@@ -218,29 +562,46 @@ button.secundario:hover:not(:disabled) {
 }
 .migas [aria-current="page"] {
   color: var(--texto);
-  font-weight: 600;
+  font-weight: 700;
 }
 .sesion {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem 0.85rem;
   color: var(--suave);
 }
-
+#sesion-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texto);
+  font-weight: 650;
+}
 .contenido {
   width: 100%;
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem;
+  padding: 2rem 1.5rem 3rem;
 }
+/* Al navegar, la vista entra con un desplazamiento corto (respuesta a la acción). */
+.entrar {
+  animation: entrar var(--normal) var(--curva) both;
+}
+
+/* Formulario de consulta: panel de nivel 1 */
 .fila-form {
   display: flex;
-  gap: 0.75rem;
-  align-items: flex-end;
-  justify-content: center;
+  gap: 0.75rem 1rem;
+  align-items: flex-start;
   flex-wrap: wrap;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-1);
 }
-.fila-form > div {
+.fila-form > .campo {
   flex: 1;
   min-width: 200px;
   max-width: 320px;
@@ -248,16 +609,20 @@ button.secundario:hover:not(:disabled) {
 .fila-form label {
   margin-top: 0;
 }
-.error-campo {
-  color: var(--error);
-  margin: 0.4rem 0 0;
-  font-size: 0.9rem;
-  text-align: center;
+.fila-form > button,
+.acciones-fila {
+  margin-top: 1.85rem; /* alinea el botón con el campo, no con la ayuda */
+}
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
+/* ---------- Avisos ---------- */
 .aviso {
-  padding: 0.7rem 0.9rem;
-  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
   margin: 1rem 0;
   border: 1px solid;
 }
@@ -266,8 +631,8 @@ button.secundario:hover:not(:disabled) {
 }
 .aviso small {
   display: block;
-  margin-top: 0.25rem;
-  opacity: 0.8;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
 }
 .aviso.error {
   color: var(--error);
@@ -280,27 +645,43 @@ button.secundario:hover:not(:disabled) {
   border-color: var(--alerta);
 }
 .aviso.info {
-  background: var(--info-bg);
+  background: var(--superficie);
   border-color: var(--borde);
   color: var(--texto);
+  box-shadow: var(--sombra-1);
 }
 .aviso.ok {
   color: var(--ok);
   background: var(--ok-bg);
   border-color: var(--ok);
 }
+.aviso button {
+  margin-top: 0.7rem;
+}
 
-/* ---------- HU-10: configuración de criterios ---------- */
-.migas-seccion {
-  margin: 0 0 0.25rem;
-  font-size: 0.85rem;
-  color: var(--suave);
+/* Resultados: aparecen al terminar una consulta (respuesta a la acción). */
+.tabla-wrap,
+dl.detalle,
+.aviso,
+.resumen,
+.paginacion {
+  animation: aparecer var(--normal) var(--curva) both;
+}
+
+/* ---------- Configuración (HU-06 y HU-10) ---------- */
+.bloque-vista {
+  margin-top: 1.25rem;
+}
+.separador-cfg {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--borde);
 }
 .form-config {
   margin-top: 1rem;
 }
 .bloque-cfg + .bloque-cfg {
-  margin-top: 1.2rem;
+  margin-top: 1.4rem;
 }
 .fila-agregar {
   display: flex;
@@ -310,57 +691,136 @@ button.secundario:hover:not(:disabled) {
 .fila-agregar input {
   flex: 1;
 }
+.selector-clasificacion {
+  position: relative;
+}
+.sugerencias-clasificacion {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  box-shadow: var(--sombra-2);
+}
+.sugerencia-clasificacion {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.sugerencia-clasificacion:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--elevada);
+  border-color: var(--borde);
+  box-shadow: none;
+  transform: none;
+}
+.sugerencia-clasificacion:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sugerencia-codigo,
+.sugerencia-tipo,
+.sugerencia-estado {
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sugerencia-tipo,
+.sugerencia-estado {
+  color: var(--suave);
+}
+.sugerencia-descripcion {
+  min-width: 0;
+  color: var(--suave);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
 .contador-cfg {
-  display: block;
-  margin-top: 0.4rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.875rem;
   color: var(--suave);
 }
 .chips-clasificaciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.65rem;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 .chip-cfg {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.6rem;
+  gap: 0.25rem;
+  padding: 0.2rem 0.25rem 0.2rem 0.75rem;
   border-radius: 999px;
-  background: var(--info-bg);
-  border: 1px solid var(--borde);
-  font-size: 0.88rem;
-  font-weight: 600;
+  background: var(--elevada);
+  border: 1px solid var(--borde-control);
+  font-size: 0.9rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  animation: brotar var(--normal) var(--curva) both;
 }
 .chip-quitar {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
-  padding: 0 0.2rem;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1;
+  box-shadow: none;
 }
 .chip-quitar:hover:not(:disabled) {
-  background: transparent;
+  background: var(--error-bg);
   color: var(--error);
+  box-shadow: none;
+  transform: none;
+}
+@media (max-width: 560px) {
+  .sugerencia-clasificacion {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .sugerencia-descripcion {
+    grid-column: 1 / -1;
+  }
 }
 .check-rango {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   margin: 0;
+  min-height: var(--objetivo-minimo);
   cursor: pointer;
 }
 .check-rango input[type="checkbox"] {
-  width: auto;
+  width: var(--objetivo-minimo);
+  height: var(--objetivo-minimo);
+  min-height: 0;
   margin: 0;
+  box-shadow: none;
+  accent-color: var(--primario);
 }
 .fila-rango {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.75rem 1rem;
   margin-top: 0.75rem;
 }
-.fila-rango > div {
+.fila-rango > .campo {
   flex: 1;
   min-width: 160px;
   max-width: 240px;
@@ -372,15 +832,16 @@ button.secundario:hover:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
-  margin-top: 1.3rem;
+  margin-top: 1.4rem;
 }
 
+/* ---------- Carga ---------- */
 .cargando {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   color: var(--suave);
-  margin: 1rem 0;
+  margin: 1.1rem 0;
 }
 .spinner {
   width: 18px;
@@ -390,32 +851,24 @@ button.secundario:hover:not(:disabled) {
   border-radius: 50%;
   animation: giro 0.8s linear infinite;
 }
-@keyframes giro {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 3s;
-  }
-}
 
+/* ---------- Tablas ---------- */
 .tabla-wrap {
   overflow-x: auto;
   margin-top: 1rem;
+  background: var(--superficie);
   border: 1px solid var(--borde);
-  border-radius: 8px;
+  border-radius: var(--r-tarjeta);
+  box-shadow: var(--sombra-1);
 }
 table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--superficie);
 }
 th,
 td {
   text-align: left;
-  padding: 0.6rem 0.8rem;
+  padding: 0.7rem 0.95rem;
   border-bottom: 1px solid var(--borde);
   white-space: nowrap;
 }
@@ -424,29 +877,87 @@ td.ancho {
   min-width: 220px;
 }
 th {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
   color: var(--suave);
-  background: var(--fondo);
+  background: var(--elevada);
 }
 tr:last-child td {
   border-bottom: 0;
 }
-
+tbody tr {
+  transition: background-color var(--rapida) var(--curva);
+}
+tr.fila-clic {
+  cursor: pointer;
+}
+tr.fila-clic:hover {
+  background: var(--info-bg);
+}
+button.th-orden {
+  min-height: 0;
+  padding: 0.15rem 0.3rem;
+  margin: -0.15rem -0.3rem;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+button.th-orden:hover:not(:disabled) {
+  background: transparent;
+  color: var(--texto);
+  box-shadow: none;
+  transform: none;
+  text-decoration: underline;
+}
+.enlace-conflicto {
+  color: var(--primario);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.enlace-conflicto:hover {
+  text-decoration-thickness: 2px;
+}
+small.suave {
+  display: block;
+  color: var(--suave);
+  font-size: 0.85rem;
+  white-space: normal;
+}
+.resumen {
+  margin: 1.1rem 0 0;
+  color: var(--suave);
+}
 .paginacion {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
   flex-wrap: wrap;
-  margin-top: 0.9rem;
+  gap: 0.75rem;
+  margin-top: 1rem;
   color: var(--suave);
 }
 
+/* ---------- Insignias: punto de color más texto (no dependen solo del color) ---------- */
 .insignia {
-  display: inline-block;
-  padding: 0.1rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem 0.15rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
+  white-space: nowrap;
+}
+.insignia::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
 }
 .insignia.ok {
   color: var(--ok);
@@ -460,180 +971,298 @@ tr:last-child td {
   color: var(--error);
   background: var(--error-bg);
 }
-.insignia.neutro {
+.insignia.neutro,
+.insignia.gris {
   color: var(--suave);
-  background: var(--fondo);
+  background: var(--elevada);
   border: 1px solid var(--borde);
 }
+.insignia.rol {
+  color: var(--primario);
+  background: var(--info-bg);
+}
+.insignia.rol::before {
+  display: none;
+}
+.nota-version {
+  color: var(--suave);
+  font-size: 0.85rem;
+}
 
+/* ---------- Detalles ---------- */
 dl.detalle {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.5rem 1.25rem;
+  gap: 0.6rem 1.5rem;
   margin: 1rem 0 0;
-  padding: 1.1rem;
+  padding: 1.25rem 1.4rem;
 }
 dl.detalle dt {
   color: var(--suave);
-  font-weight: 600;
+  font-weight: 650;
 }
 dl.detalle dd {
   margin: 0;
 }
-.resumen {
-  margin: 1rem 0 0;
-  color: var(--suave);
+.subtitulo-resultado {
+  margin-top: 1.75rem;
 }
 
-.enlace-conflicto {
-  color: inherit;
-  text-decoration: underline;
-}
-
-/* ---------- HU-09: modal de descarte y toast base ---------- */
+/* ---------- Diálogos (HU-08 y HU-09): nivel 3 ---------- */
 textarea {
   resize: vertical;
   min-height: 6rem;
 }
 .dialogo {
-  width: min(32rem, calc(100vw - 2rem));
-  padding: 1.5rem;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.75rem;
   color: var(--texto);
   background: var(--superficie);
   border: 1px solid var(--borde);
-  border-radius: 10px;
+  border-radius: var(--r-dialogo);
+  box-shadow: var(--sombra-3);
+}
+.dialogo[open] {
+  animation: abrir var(--normal) var(--curva) both;
+}
+.dialogo-ancho {
+  width: min(68rem, calc(100vw - 2rem));
+}
+/* La ficha siempre tiene el mismo tamaño: si el contenido no cabe, se desplaza solo el cuerpo y los botones quedan a la vista. */
+#ficha-dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(48rem, calc(100vh - 2rem));
+}
+#ficha-dialogo #ficha-contenido {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+#ficha-dialogo .acciones {
+  flex: none;
+  padding-top: 1rem;
 }
 .dialogo::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: rgb(14 19 26 / 45%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.dialogo[open]::backdrop {
+  animation: velo var(--normal) var(--curva) both;
 }
 .contador {
-  display: block;
+  margin: 0.3rem 0 0;
   text-align: right;
+  font-size: 0.875rem;
   color: var(--suave);
-  margin-top: 0.25rem;
 }
 .acciones {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-.toast {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 10;
-  max-width: 24rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid;
-  border-radius: 8px;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
-}
-.toast.ok {
-  color: var(--ok);
-  background: var(--ok-bg);
-  border-color: var(--ok);
-}
-
-/* ---------- HU-10: contenedor de toasts ---------- */
-.toast-contenedor {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: min(420px, calc(100vw - 2rem));
-}
-.toast-contenedor .toast {
-  position: static;
-  max-width: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 0.95rem;
-  font-weight: 400;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-}
-.toast-contenedor .toast.alerta {
-  color: var(--alerta);
-  background: var(--alerta-bg);
-  border-color: var(--alerta);
-}
-.toast-contenedor .toast.error {
-  color: var(--error);
-  background: var(--error-bg);
-  border-color: var(--error);
-}
-.toast-cerrar {
-  background: transparent;
-  color: inherit;
-  padding: 0.1rem 0.35rem;
-  font-size: 1rem;
-  line-height: 1;
-}
-.toast-cerrar:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.08);
-/* ---------- HU-08: ficha del conflicto ---------- */
-.dialogo-ancho {
-  width: min(48rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  gap: 0.6rem;
+  margin-top: 1.25rem;
 }
 .ficha-seccion {
+  margin-top: 1.25rem;
+}
+.comparacion-fichas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.comparacion-fichas.sin-comparacion {
+  grid-template-columns: minmax(0, 1fr);
+}
+.comparacion-fichas > [hidden] {
+  display: none;
+}
+.comparacion-fichas .ficha-seccion {
+  min-width: 0;
+}
+.comparacion-fichas .tabla-wrap {
   margin-top: 1rem;
 }
+.ficha-seccion + .ficha-seccion {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
 .ficha-seccion h3 {
-  font-size: 1rem;
   margin: 0 0 0.25rem;
   color: var(--suave);
+}
+.ficha-seccion dl.detalle {
+  padding: 0.5rem 0 0;
+  animation: none;
 }
 .reivindicaciones {
   margin: 0;
   padding-left: 1.1rem;
 }
-tr:has(.enlace-conflicto) {
-  cursor: pointer;
-}
-tr:has(.enlace-conflicto):hover td {
-  background: var(--info-bg);
-}
 
-/* HU-07: listado de conflictos */
-tr.fila-clic {
-  cursor: pointer;
+/* ---------- Avisos breves (toasts): nivel 2 ---------- */
+.toast-contenedor {
+  position: fixed;
+  top: 5.25rem; /* debajo de la barra: no tapa la sesión ni «Salir» */
+  right: 1.25rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: min(420px, calc(100vw - 2rem));
 }
-tr.fila-clic:hover td {
-  background: var(--fondo);
-}
-small.suave {
-  display: block;
-  color: var(--suave);
-  font-size: 0.8rem;
-  white-space: normal;
-}
-.paginacion {
+.toast {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 1rem;
+  padding: 0.7rem 0.6rem 0.7rem 1.15rem;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  box-shadow: var(--sombra-2);
+  overflow: hidden;
+  animation: deslizar var(--normal) var(--curva) both;
 }
-.paginacion span {
+/* Franja de estado del aviso; el texto del mensaje ya dice qué pasó. */
+.toast::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--primario);
+}
+.toast.ok::before {
+  background: var(--ok);
+}
+.toast.alerta::before {
+  background: var(--alerta);
+}
+.toast.error::before {
+  background: var(--error);
+}
+.toast-cerrar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  background: transparent;
   color: var(--suave);
+  font-size: 1.15rem;
+  line-height: 1;
+  box-shadow: none;
+}
+.toast-cerrar:hover:not(:disabled) {
+  background: var(--elevada);
+  color: var(--texto);
+  box-shadow: none;
+  transform: none;
 }
 
-/* En pantallas angostas el menú pasa arriba, en una fila que se acomoda. */
+/* ---------- Animaciones ---------- */
+@keyframes giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes barrido {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes abrir {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes velo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes deslizar {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes brotar {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes crecer-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes crecer-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Movimiento reducido: nada se desplaza ni gira; la línea templada queda quieta. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  body.ocupado .barra::after {
+    animation: none;
+    background: var(--templado);
+  }
+  .spinner {
+    animation: none;
+    border-style: dotted;
+    border-color: var(--primario);
+  }
+  button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------- Pantallas angostas: el menú pasa arriba (WCAG 1.4.10) ---------- */
 @media (max-width: 720px) {
+  .comparacion-fichas {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .app {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
   .lateral {
-    gap: 0.5rem;
+    gap: 0.75rem;
     position: static;
     height: auto;
+    padding: 1rem;
     border-right: 0;
     border-bottom: 1px solid var(--borde);
   }
@@ -644,26 +1273,269 @@ small.suave {
   .menu-grupo {
     display: none;
   }
+  .nav-btn {
+    width: auto;
+  }
+  .tema {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0;
+  }
+  .tema-titulo {
+    margin: 0;
+  }
+  .tema-opciones {
+    flex: 1;
+    max-width: 320px;
+  }
+  .tema-btn {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: var(--objetivo-minimo);
+  }
+  .nav-btn[aria-current="page"]::before {
+    top: auto;
+    bottom: 0;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--templado);
+    animation-name: crecer-x;
+  }
+  .barra {
+    position: relative;
+    padding: 0.75rem 1rem;
+  }
+  .contenido {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+  .fila-form > .campo {
+    max-width: none;
+  }
+  .fila-form > button,
+  .acciones-fila {
+    margin-top: 0;
+  }
+  dl.detalle {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  dl.detalle dd {
+    margin-bottom: 0.6rem;
+  }
+  /* En el celular los avisos van abajo, para no tapar el menú. */
+  .toast-contenedor {
+    top: auto;
+    bottom: 1rem;
+    right: 1rem;
+    left: 1rem;
+    max-width: none;
+    flex-direction: column-reverse;
+  }
+  @keyframes deslizar {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  .centrado::before {
+    width: 150vmin;
+    right: -55vmin;
+    bottom: -60vmin;
+  }
 }
 
-/* HU-07: círculo de las versiones anteriores, gris y sin borde */
-.insignia.gris {
-  color: var(--suave);
-  background: var(--fondo);
-}
-.nota-version {
-  color: var(--suave);
-  font-size: 0.8rem;
+/* ---------- Modo de alto contraste del sistema (Windows) ---------- */
+@media (forced-colors: active) {
+  button,
+  .insignia,
+  .chip-cfg,
+  .toast,
+  .fila-form,
+  .tabla-wrap {
+    border: 1px solid CanvasText;
+  }
+  .nav-btn[aria-current="page"],
+  .tema-btn[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+  .barra::after,
+  .tarjeta-login::before,
+  .centrado::before {
+    display: none;
+  }
 }
 
-/* HU-07: cabeceras que ordenan la tabla */
-button.th-orden {
-  padding: 0;
-  font-size: inherit;
-  color: inherit;
-  background: transparent;
+/* ---------- Tablas largas: la página no se desplaza, la tabla sí ----------
+   En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos ocupan exactamente la ventana: los
+   filtros quedan arriba, la paginación abajo y las filas (10 por página) se desplazan dentro de su marco con el
+   encabezado fijo. En pantallas pequeñas la página se desplaza como siempre. --alto-barra es el alto de la barra
+   superior; los 5rem son el relleno del contenido. */
+:root {
+  --alto-barra: 68px;
 }
-button.th-orden:hover:not(:disabled) {
-  background: transparent;
-  text-decoration: underline;
+/* Código y título de la patente van en una sola línea (el título completo está en el atributo title) para que quepan más filas. */
+#conflictos-resultado td.ancho {
+  min-width: 0;
+}
+#conflictos-resultado td,
+#busqueda-resultado td {
+  padding-block: 0.45rem;
+}
+#busqueda-resultado td.ancho {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#conflictos-resultado td.ancho {
+  white-space: nowrap;
+}
+#conflictos-resultado td.ancho div {
+  display: inline;
+  margin-right: 0.6rem;
+  font-weight: 600;
+}
+#conflictos-resultado td.ancho small {
+  display: inline-block;
+  max-width: 13ch;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  #pantalla-conflictos:not([hidden]),
+  #pantalla-historial:not([hidden]),
+  #pantalla-busqueda:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--alto-barra) - 3rem);
+  }
+  /* Todo (incluido el menú lateral) se escala igual en todas las pantallas con el alto de la ventana, para que quepan las 10 filas. */
+  :root {
+    font-size: clamp(8px, 1.75vh, 16px);
+    --alto-barra: 4.25rem;
+  }
+  /* Menos espacio perdido arriba para que quepan más filas. */
+  .contenido:has(#pantalla-conflictos:not([hidden])),
+  .contenido:has(#pantalla-historial:not([hidden])),
+  .contenido:has(#pantalla-busqueda:not([hidden])),
+  .contenido:has(#pantalla-estado:not([hidden])),
+  .contenido:has(#pantalla-configuracion:not([hidden])) {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  #pantalla-conflictos .titulo-vista,
+  #pantalla-historial .titulo-vista,
+  #pantalla-busqueda .titulo-vista,
+  #pantalla-estado .titulo-vista,
+  #pantalla-configuracion .titulo-vista {
+    margin-bottom: 0.6rem;
+    font-size: 1.35rem;
+  }
+  #pantalla-conflictos .fila-form,
+  #pantalla-historial .fila-form,
+  #pantalla-busqueda .fila-form,
+  #pantalla-estado .fila-form {
+    padding: 0.7rem 1rem;
+  }
+  #pantalla-conflictos .ayuda,
+  #pantalla-historial .ayuda,
+  #pantalla-busqueda .ayuda,
+  #pantalla-estado .ayuda {
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
+  }
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap,
+  #pantalla-estado .tabla-wrap {
+    margin-top: 0.6rem;
+    /* Mínimo de unas 6 filas: si la ventana es más baja, la página se desplaza en vez de aplastar la tabla. */
+    min-height: 10rem;
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-historial .resumen,
+  #pantalla-busqueda .resumen {
+    margin-top: 0.6rem;
+  }
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .paginacion {
+    margin-top: 0.6rem;
+  }
+  #conflictos-resultado,
+  #historial-resultado,
+  #busqueda-resultado {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap {
+    flex: 0 1 auto;
+    overflow: auto;
+  }
+  /* Con la página llena (10 filas) la tabla reparte el alto sobrante entre las filas y la paginación queda abajo. */
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) {
+    flex: 1 1 auto;
+  }
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) table {
+    height: 100%;
+  }
+  #pantalla-conflictos .tabla-wrap thead th,
+  #pantalla-historial .tabla-wrap thead th,
+  #pantalla-busqueda .tabla-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 1px 0 var(--borde);
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .resumen,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .resumen,
+  #pantalla-busqueda .paginacion {
+    flex: none;
+  }
+
+  /* Configuración: frecuencia y criterios lado a lado para que quepan en la pantalla sin desplazarla. */
+  #pantalla-configuracion:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-content: start;
+    gap: 0 1.5rem;
+  }
+  #pantalla-configuracion > .titulo-vista,
+  #pantalla-configuracion > .sub,
+  #pantalla-configuracion > #cfg-carga-estado {
+    grid-column: 1 / -1;
+  }
+  #pantalla-configuracion .bloque-vista {
+    margin-top: 0.4rem;
+  }
+  #pantalla-configuracion .separador-cfg {
+    margin-top: 0.4rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #pantalla-configuracion .bloque-cfg + .bloque-cfg {
+    margin-top: 0.8rem;
+  }
+  #pantalla-configuracion .sub,
+  #pantalla-configuracion .ayuda {
+    margin-bottom: 0.5rem;
+  }
 }

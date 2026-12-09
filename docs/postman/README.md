@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `patent-sweep.postman_collection.json` | 51 peticiones con pruebas: salud, login, HU-02, HU-03, HU-04, HU-05, HU-07, HU-08, HU-09, HU-10 y rutas inválidas |
+| `patent-sweep.postman_collection.json` | 58 peticiones con pruebas: salud, login, HU-02 a HU-10 y rutas inválidas |
 | `local.postman_environment.json` | `baseUrl = http://localhost:8085` |
 | `produccion.postman_environment.json` | `baseUrl = https://patent-sweep.inmemorialake.dev` |
 
@@ -16,6 +16,15 @@
    envían como Bearer. Si el token vence (`JWT_EXPIRACION_MINUTOS`), vuelva a ejecutar el login.
 4. Para correr todo: clic derecho en la colección → **Run collection**, en el orden en que está.
 
+## Archivos locales de Postman V3
+
+Los archivos de esta carpeta son la colección compartida del equipo. No abra ni convierta estos archivos
+directamente como proyecto local de Postman V3, porque Postman puede reemplazarlos por otra estructura.
+Para trabajar con el formato local V3, use la carpeta `postman/` en la raíz del repositorio; está excluida
+de Git y cada integrante puede mantener allí su colección y entornos. Si Postman ya convirtió archivos aquí,
+mueva la colección a `postman/collections/` y los entornos a `postman/environments/`, y vuelva a abrirlos
+desde esas nuevas ubicaciones.
+
 ## Notas
 
 - Los resultados esperados salen de las APIs simuladas (`patent-sweep/mocks`), que también se usan en producción.
@@ -28,6 +37,8 @@
   evaluación corre en segundo plano y envía el dictamen al Materiales simulado.
 - **HU-07 Gestión de conflictos** acepta cualquier rol autenticado; con la base vacía las consultas responden 200 con
   la lista vacía.
+- **HU-06 Frecuencia del barrido** cambia la frecuencia del entorno a 12 HORAS, prueba los cinco 400 del PB y termina
+  restaurando la frecuencia inicial (1 DIAS). Si se corta a la mitad, ejecute la última petición. Solo `ADMINISTRADOR`.
 - **HU-10 Criterios de búsqueda** cambia la configuración activa del entorno: la petición válida guarda los valores
   iniciales (`B27B 17/00`, `B24D 3/00` y 5 años), así que también sirve para restaurarlos. Las inválidas no cambian
   nada. Solo `ADMINISTRADOR`.

@@ -11,6 +11,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import co.edu.univalle.patentsweep.exception.FormulaNoEncontradaException;
 import co.edu.univalle.patentsweep.exception.IntegracionExternaException;
 import co.edu.univalle.patentsweep.exception.ServicioNoDisponibleException;
@@ -18,7 +20,9 @@ import co.edu.univalle.patentsweep.integration.dto.DictamenPatenteDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaExternaDTO;
 import co.edu.univalle.patentsweep.integration.dto.FormulaResumenDTO;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,6 +85,35 @@ class MaterialesClientTest {
     }
 
     @Test
+    @DisplayName("Mapea la respuesta real de Materiales con formulaId y componentes por cantidad")
+    void deberiaMapearLaRespuestaRealDeMateriales() {
+        String json = """
+                {"formulaId":"form-001","nombre":"Prueba Mezcla Celula",
+                 "aplicacionTecnica":"Corte acero 1045","version":1,"estado":"EVALUANDO_PATENTE",
+                 "componentes":[{"sku":"MP-00003","nombre":"PRUEBA C1 Acero A",
+                 "cantidad":2.125,"unidadMedida":"kg"}]}""";
+        servidor.expect(requestTo(URL)).andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        FormulaExternaDTO formula = cliente.obtenerFormula("form-001");
+
+        assertThat(formula.codigo()).isEqualTo("form-001");
+        assertThat(formula.versionRegistrada()).isEqualTo("1");
+        assertThat(formula.componentes()).singleElement().satisfies(componente -> {
+            assertThat(componente.skuMaterial()).isEqualTo("MP-00003");
+            assertThat(componente.nombreMaterial()).isEqualTo("PRUEBA C1 Acero A");
+            assertThat(componente.cantidad()).isEqualByComparingTo("2.125");
+            assertThat(componente.unidadMedida()).isEqualTo("kg");
+        });
+        assertThat(formula.foto().get("componentes")).isEqualTo(List.of(Map.of(
+                "skuMaterial", "MP-00003",
+                "nombreMaterial", "PRUEBA C1 Acero A",
+                "cantidad", new BigDecimal("2.125"),
+                "unidadMedida", "kg")));
+        servidor.verify();
+    }
+
+    @Test
     @DisplayName("La verificación de HU-04 usa la política de 5 s sin reintentos y lee la misma fórmula")
     void deberiaVerificarLaFormulaConLaPoliticaCorta() {
         // Arrange
@@ -126,6 +159,20 @@ class MaterialesClientTest {
     }
 
     @Test
+    @DisplayName("mantiene los nombres camelCase del contrato aunque cambie la estrategia Jackson")
+    void deberiaMantenerLosNombresDelContratoEnElDictamen() throws Exception {
+        ObjectMapper mapper = new ObjectMapper().setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        DictamenPatenteDTO dictamen = new DictamenPatenteDTO("tck-006", "INFRACCION",
+                List.of(new DictamenPatenteDTO.PatenteEnConflictoDTO("100001", "Aleación de hierro")));
+
+        String json = mapper.writeValueAsString(dictamen);
+
+        assertThat(json).isEqualTo("""
+                {"ticketEvaluacionId":"tck-006","resultado":"INFRACCION","patentesEnConflicto":[{"conflictoId":"100001","titulo":"Aleación de hierro"}]}
+                """.strip());
+    }
+
+    @Test
     @DisplayName("Los rechazos HTTP 400, 404 y 409 no se traducen como fallos reintentables")
     void deberiaTraducirLosRechazosDelDictamenSinReintento() {
         DictamenPatenteDTO dictamen = dictamenDePrueba();
@@ -141,6 +188,26 @@ class MaterialesClientTest {
                     .isInstanceOf(IntegracionExternaException.class)
                     .hasMessageContaining("HTTP " + estado.value());
         }
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("incluye el detalle de Materiales al rechazar el dictamen")
+    void deberiaConservarElDetalleDelRechazoDelDictamen() {
+        servidor.expect(requestTo("http://materiales.test/formulas/form-001/dictamen-patente"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .header("X-Trace-Id", "traza-materiales")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                                {"mensaje":"El ticket no corresponde a la evaluación activa",
+                                 "traceId":"traza-materiales"}
+                                """));
+
+        assertThatThrownBy(() -> cliente.enviarDictamen("form-001", dictamenDePrueba(), () -> { }))
+                .isInstanceOf(IntegracionExternaException.class)
+                .hasMessageContaining("El ticket no corresponde a la evaluación activa")
+                .hasMessageContaining("traza-materiales");
         servidor.verify();
     }
 
@@ -235,27 +302,56 @@ class MaterialesClientTest {
     }
 
     @Test
-    @DisplayName("Acumula páginas de 10 hasta recibir la lista vacía")
+    @DisplayName("Acumula páginas de 50 hasta recibir la lista vacía")
     void deberiaListarFormulasAprobadasHastaLaPaginaVacia() {
-        int[] cantidades = {10, 10, 3, 0};
+        int[] cantidades = {50, 50, 3, 0};
         for (int pagina = 1; pagina <= cantidades.length; pagina++) {
-            servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=" + pagina))
+            servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=" + pagina
+                    + "&tamanoPagina=50"))
                     .andExpect(method(HttpMethod.GET))
                     .andRespond(withSuccess(paginaJson(cantidades[pagina - 1], pagina), MediaType.APPLICATION_JSON));
         }
 
         List<FormulaResumenDTO> formulas = cliente.listarAprobadas();
 
-        assertThat(formulas).hasSize(23);
+        assertThat(formulas).hasSize(103);
         assertThat(formulas.get(0).codigo()).isEqualTo("form-001");
-        assertThat(formulas.get(22).codigo()).isEqualTo("form-023");
+        assertThat(formulas.get(102).codigo()).isEqualTo("form-103");
+        servidor.verify();
+    }
+
+    @Test
+    @DisplayName("Lee la página real de Materiales: formulaId, fecha ISO y campos que no usa")
+    void deberiaLeerLaPaginaRealDeMateriales() {
+        String respuestaReal = """
+                {"pagina":1,"tamanoPagina":50,"totalRegistros":1,"totalPaginas":1,
+                 "formulas":[{"formulaId":"form-002","nombre":"Mezcla demo de corte noviembre",
+                   "aplicacionTecnica":"Corte de acero 1045","version":1,"estado":"APROBADA",
+                   "fechaUltimaActualizacion":"2026-12-02T15:14:15.223848Z",
+                   "componentes":[{"sku":"MP-00003","nombre":"PRUEBA C1 Acero A","cantidad":2.125,
+                                   "unidadMedida":"kg"}]}],
+                 "mensaje":null}
+                """;
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
+                .andRespond(withSuccess(respuestaReal, MediaType.APPLICATION_JSON));
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=2&tamanoPagina=50"))
+                .andRespond(withSuccess(
+                        "{\"pagina\":2,\"tamanoPagina\":50,\"totalRegistros\":1,\"totalPaginas\":1,\"formulas\":[]}",
+                        MediaType.APPLICATION_JSON));
+
+        List<FormulaResumenDTO> formulas = cliente.listarAprobadas();
+
+        assertThat(formulas).hasSize(1);
+        assertThat(formulas.get(0).codigo()).isEqualTo("form-002");
+        assertThat(formulas.get(0).aplicacionTecnica()).isEqualTo("Corte de acero 1045");
+        assertThat(formulas.get(0).estado()).isEqualTo("APROBADA");
         servidor.verify();
     }
 
     @Test
     @DisplayName("Detiene el listado si la respuesta tiene cuerpo vacío o null")
     void deberiaDetenerElListadoCuandoLaRespuestaEsNull() {
-        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
 
@@ -268,7 +364,7 @@ class MaterialesClientTest {
     @Test
     @DisplayName("Traduce RestClientException genérica al listar a error de integración")
     void deberiaTraducirRestClientExceptionGenericaAlListar() {
-        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(solicitud -> {
                     throw new RestClientException("Fallo genérico de cliente");
@@ -283,7 +379,7 @@ class MaterialesClientTest {
     @Test
     @DisplayName("Un 400 al listar se traduce a error de integración")
     void deberiaTraducirElErrorDeListado4xx() {
-        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
                 .andRespond(withBadRequest());
 
         assertThatThrownBy(() -> cliente.listarAprobadas()).isInstanceOf(IntegracionExternaException.class);
@@ -292,7 +388,7 @@ class MaterialesClientTest {
     @Test
     @DisplayName("Un 500 al listar se traduce a servicio no disponible")
     void deberiaTraducirElErrorDeListado5xx() {
-        servidor.expect(requestTo("http://materiales.test/formulas?estado=APROBADA&pagina=1"))
+        servidor.expect(requestTo("http://materiales.test/formulas/aprobadas?pagina=1&tamanoPagina=50"))
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> cliente.listarAprobadas())
@@ -351,12 +447,16 @@ class MaterialesClientTest {
     }
 
     private static String paginaJson(int cantidad, int pagina) {
-        int base = (pagina - 1) * 10;
+        int base = (pagina - 1) * 50;
         String filas = IntStream.rangeClosed(1, cantidad)
-                .mapToObj(i -> "{\"codigo\":\"form-" + String.format("%03d", base + i)
-                        + "\",\"nombre\":\"Fórmula " + i + "\",\"estado\":\"APROBADA\"}")
+                .mapToObj(i -> "{\"formulaId\":\"form-" + String.format("%03d", base + i)
+                        + "\",\"nombre\":\"Fórmula " + i + "\",\"aplicacionTecnica\":\"Corte\",\"version\":1,"
+                        + "\"estado\":\"APROBADA\",\"fechaUltimaActualizacion\":\"2026-12-02T15:14:15.223848Z\","
+                        + "\"componentes\":[{\"sku\":\"MP-1\",\"nombre\":\"Acero\",\"cantidad\":2.5,"
+                        + "\"unidadMedida\":\"kg\"}]}")
                 .reduce((a, b) -> a + "," + b)
                 .orElse("");
-        return "[" + filas + "]";
+        return "{\"pagina\":" + pagina + ",\"tamanoPagina\":50,\"totalRegistros\":103,\"totalPaginas\":3,"
+                + "\"formulas\":[" + filas + "],\"mensaje\":null}";
     }
 }

@@ -4,10 +4,14 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
@@ -24,30 +28,46 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /** Criterios de aceptación de HU-08 vistos desde el contrato REST: códigos HTTP, formatos y mensajes exactos. */
 @WebMvcTest(FichaConflictoController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({GlobalExceptionHandler.class, FichaConflictoExceptionHandler.class, JacksonConfig.class,
-        ConflictoMapper.class})
-@WithMockUser(username = "supervisor", roles = "SERVICIO")
+@Import({FichaConflictoControllerTest.ConfiguracionSeguridadTest.class, GlobalExceptionHandler.class,
+        FichaConflictoExceptionHandler.class, JacksonConfig.class, ConflictoMapper.class})
+@WithMockUser(username = "supervisor", roles = "ADMINISTRADOR")
 class FichaConflictoControllerTest {
 
     private static final String RUTA = "/api/v1/patentes/conflictos/";
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private FichaConflictoService fichaService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: ficha de un conflicto DETECTADO con fechas del PB y descarte en null")
@@ -132,8 +152,17 @@ class FichaConflictoControllerTest {
     @Test
     @DisplayName("405: otro método HTTP sobre la ruta de la ficha")
     void deberiaResponder405ConOtroMetodo() throws Exception {
-        mockMvc.perform(delete(RUTA + "123456"))
+        mockMvc.perform(delete(RUTA + "123456").with(csrf()))
                 .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario tiene rol SERVICIO")
+    void deberiaResponder403CuandoTieneRolServicio() throws Exception {
+        mockMvc.perform(get(RUTA + "123456").with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(fichaService);
     }
 
     private void esperar400(String conflictoId) throws Exception {
@@ -159,5 +188,19 @@ class FichaConflictoControllerTest {
                     .fechaDescarte(LocalDateTime.of(2026, 10, 16, 9, 0));
         }
         return builder.build();
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }

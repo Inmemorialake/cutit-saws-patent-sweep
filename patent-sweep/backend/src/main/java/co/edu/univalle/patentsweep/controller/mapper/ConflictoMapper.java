@@ -5,10 +5,15 @@ import co.edu.univalle.patentsweep.controller.dto.BusquedaResponseDTO;
 import co.edu.univalle.patentsweep.controller.dto.ConflictoListadoDTO;
 import co.edu.univalle.patentsweep.controller.dto.ConflictoResumenDTO;
 import co.edu.univalle.patentsweep.controller.dto.FichaConflictoDTO;
+import co.edu.univalle.patentsweep.controller.dto.FichaConflictoDTO.ComponenteFormulaDTO;
+import co.edu.univalle.patentsweep.controller.dto.FichaConflictoDTO.FormulaComparacionDTO;
 import co.edu.univalle.patentsweep.controller.dto.ListadoConflictosResponseDTO;
 import co.edu.univalle.patentsweep.model.Conflicto;
 import co.edu.univalle.patentsweep.model.Patente;
+import co.edu.univalle.patentsweep.model.RevisionFormula;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +67,7 @@ public class ConflictoMapper {
         return new FichaConflictoDTO(
                 String.format("%06d", conflicto.getConflictoId()),
                 conflicto.getFormulaId(),
+                conflicto.getVersionFormula(),
                 patente.getCodigoPatente(),
                 cortarTitulo(patente.getTitulo()),
                 patente.getTipoProducto(),
@@ -78,7 +84,55 @@ public class ConflictoMapper {
                 descartado && conflicto.getUsuarioDescarte() != null
                         ? conflicto.getUsuarioDescarte().getUsername() : null,
                 descartado ? conflicto.getFechaDescarte() : null,
+                formulaEvaluada(conflicto),
                 MENSAJE_FICHA);
+    }
+
+    private static FormulaComparacionDTO formulaEvaluada(Conflicto conflicto) {
+        RevisionFormula revision = conflicto.getRevision();
+        if (revision == null || revision.getParametros() == null) {
+            return null;
+        }
+
+        Object foto = revision.getParametros().get("formula");
+        if (!(foto instanceof Map<?, ?>)) {
+            foto = revision.getParametros().get("fotoFormula");
+        }
+        if (!(foto instanceof Map<?, ?> datosFormula)) {
+            return null;
+        }
+
+        List<ComponenteFormulaDTO> componentes = new ArrayList<>();
+        Object componentesGuardados = datosFormula.get("componentes");
+        if (componentesGuardados instanceof List<?> lista) {
+            for (Object componente : lista) {
+                if (componente instanceof Map<?, ?> datosComponente) {
+                    componentes.add(new ComponenteFormulaDTO(
+                            texto(datosComponente.get("skuMaterial")),
+                            texto(datosComponente.get("nombreMaterial")),
+                            decimal(datosComponente.get("porcentaje")),
+                            decimal(datosComponente.get("cantidad")),
+                            texto(datosComponente.get("unidadMedida"))));
+                }
+            }
+        }
+
+        return new FormulaComparacionDTO(
+                texto(datosFormula.get("nombre")),
+                texto(datosFormula.get("aplicacionTecnica")),
+                texto(datosFormula.get("estado")),
+                List.copyOf(componentes));
+    }
+
+    private static String texto(Object valor) {
+        return valor instanceof String texto ? texto : null;
+    }
+
+    private static BigDecimal decimal(Object valor) {
+        if (valor instanceof BigDecimal decimal) {
+            return decimal;
+        }
+        return valor instanceof Number numero ? new BigDecimal(numero.toString()) : null;
     }
 
     /** Las reivindicaciones se guardan unidas por saltos de línea al registrar el conflicto (ConflictoService). */

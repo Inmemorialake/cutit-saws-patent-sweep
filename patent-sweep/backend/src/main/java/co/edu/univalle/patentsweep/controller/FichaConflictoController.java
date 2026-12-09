@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,12 +36,14 @@ public class FichaConflictoController {
     }
 
     @GetMapping("/conflictos/{conflictoId}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Operation(summary = "Consultar la ficha técnica de una patente en conflicto",
             description = "Devuelve los datos de la patente y del conflicto guardados en Patent Sweep (no consulta "
                     + "la fuente externa). Los datos del descarte solo vienen si el conflicto está DESCARTADO.")
     @ApiResponse(responseCode = "200", description = "Ficha obtenida")
     @ApiResponse(responseCode = "400", description = "conflictoId sin 6 dígitos")
     @ApiResponse(responseCode = "401", description = "Sin token JWT")
+    @ApiResponse(responseCode = "403", description = "Sin rol ADMINISTRADOR")
     @ApiResponse(responseCode = "404", description = "El conflicto no existe")
     @ApiResponse(responseCode = "500", description = "Fallo al consultar la base de datos")
     public ResponseEntity<FichaConflictoDTO> consultar(

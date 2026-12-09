@@ -2,37 +2,50 @@
   "priority": 1,
   "request": {
     "method": "GET",
-    "urlPath": "/formulas",
+    "urlPath": "/formulas/aprobadas",
     "queryParameters": {
-      "estado": { "equalTo": "APROBADA" },
-      "pagina": { "equalTo": "1" }
+      "pagina": { "equalTo": "1" },
+      "tamanoPagina": { "equalTo": "50" }
     }
   },
   "response": {
     "status": 200,
     "headers": { "Content-Type": "application/json" },
-    "jsonBody": [
-      {
-        "codigo": "form-001",
-        "nombre": "Aleación Cuchilla Diamante A",
-        "aplicacionTecnica": "Cadena de corte para motosierra Ripit 5000",
-        "estado": "APROBADA",
-        "fechaUltimaActualizacion": "15/10/2026 10:30:00"
-      },
-      {
-        "codigo": "form-002",
-        "nombre": "Recubrimiento Ligero B",
-        "aplicacionTecnica": "Disco de corte liviano",
-        "estado": "APROBADA",
-        "fechaUltimaActualizacion": "16/10/2026 09:00:00"
-      },
-      {
-        "codigo": "form-004",
-        "nombre": "Compuesto Cerámico D",
-        "aplicacionTecnica": "Aislante para herramienta industrial",
-        "estado": "APROBADA",
-        "fechaUltimaActualizacion": "17/10/2026 14:15:00"
-      }
-    ]
+    "jsonBody": {
+      "pagina": 1,
+      "tamanoPagina": 50,
+      "totalRegistros": 3,
+      "totalPaginas": 1,
+      "formulas": [
+        {
+          "formulaId": "form-001",
+          "nombre": "Aleación Cuchilla Diamante A",
+          "aplicacionTecnica": "Cadena de corte para motosierra Ripit 5000",
+          "version": 1,
+          "estado": "APROBADA",
+          "fechaUltimaActualizacion": "2026-10-15T15:30:00Z",
+          "componentes": []
+        },
+        {
+          "formulaId": "form-002",
+          "nombre": "Recubrimiento Ligero B",
+          "aplicacionTecnica": "Disco de corte liviano",
+          "version": 1,
+          "estado": "APROBADA",
+          "fechaUltimaActualizacion": "2026-10-16T14:00:00Z",
+          "componentes": []
+        },
+        {
+          "formulaId": "form-004",
+          "nombre": "Compuesto Cerámico D",
+          "aplicacionTecnica": "Aislante para herramienta industrial",
+          "version": 1,
+          "estado": "APROBADA",
+          "fechaUltimaActualizacion": "2026-10-17T19:15:00Z",
+          "componentes": []
+        }
+      ],
+      "mensaje": null
+    }
   }
 }

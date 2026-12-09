@@ -64,6 +64,8 @@ logging:
 
 # Parámetros propios de Patent Sweep (P21). Restaurados por ADR-008; ningún secreto está en el código.
 patentsweep:
+  # ADR-013: fechas en hora de Colombia (UTC-5). La JVM toma la misma variable al arrancar.
+  zona-horaria: ${ZONA_HORARIA:America/Bogota}
   seguridad:
     jwt-secreto: ${JWT_SECRET}
     jwt-expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:60}
@@ -75,8 +77,12 @@ patentsweep:
     # D-14: primer barrido poco después de arrancar; los siguientes, según la frecuencia de HU-06 (1 día por defecto).
     al-iniciar: ${BARRIDO_AL_INICIAR:true}
     retraso-inicial: ${BARRIDO_RETRASO_INICIAL:30s}
+    # Envía a Materiales el dictamen INFRACCION (sin ticket) al detectar conflictos en una fórmula aprobada.
+    dictamen-materiales:
+      habilitado: ${BARRIDO_DICTAMEN_MATERIALES:false}
   materiales:
     url-base: ${MATERIALES_URL:http://apis-simuladas:8080}
+    api-key: ${MATERIALES_API_KEY:}
     ruta-dictamen: ${MATERIALES_DICTAMEN_PATH:/formulas/{codigo}/dictamen-patente}
   fuente-patentes:
     url-base: ${FUENTE_PATENTES_URL:http://apis-simuladas:8080}

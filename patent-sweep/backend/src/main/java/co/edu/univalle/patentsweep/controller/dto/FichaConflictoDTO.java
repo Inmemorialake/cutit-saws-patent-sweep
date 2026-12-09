@@ -3,6 +3,7 @@ package co.edu.univalle.patentsweep.controller.dto;
 import co.edu.univalle.patentsweep.model.enums.EstadoConflicto;
 import co.edu.univalle.patentsweep.model.enums.EstadoVigenciaPatente;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,6 +14,8 @@ public record FichaConflictoDTO(
         String conflictoId,
         @Schema(description = "Código de la fórmula", example = "form-001")
         String formulaId,
+        @Schema(description = "Versión de la fórmula cuando se detectó el conflicto", example = "2")
+        String versionFormula,
         @Schema(description = "Código de la patente", example = "PAT-998822")
         String patenteId,
         @Schema(description = "Título de la patente (máximo 60 caracteres)", example = "Aleación para cadenas de corte")
@@ -43,6 +46,34 @@ public record FichaConflictoDTO(
         String usuarioDescarte,
         @Schema(description = "Fecha y hora del descarte; null si no está DESCARTADO", type = "string")
         LocalDateTime fechaDescarte,
+        @Schema(description = "Instantánea de la fórmula usada al detectar el conflicto; null si no fue conservada")
+        FormulaComparacionDTO formulaEvaluada,
         @Schema(description = "Mensaje del resultado", example = "Detalle de la patente obtenido correctamente")
         String mensaje) {
+
+    /** Instantánea histórica de la fórmula asociada a la revisión que detectó el conflicto. */
+    public record FormulaComparacionDTO(
+            @Schema(description = "Nombre de la fórmula", example = "Aleación Cuchilla Diamante A")
+            String nombre,
+            @Schema(description = "Aplicación técnica declarada", example = "Cadena de corte")
+            String aplicacionTecnica,
+            @Schema(description = "Estado que tenía la fórmula al evaluarse", example = "APROBADA")
+            String estado,
+            @Schema(description = "Componentes guardados en la instantánea de esa revisión")
+            List<ComponenteFormulaDTO> componentes) {
+    }
+
+    /** Material de la composición en la instantánea histórica. */
+    public record ComponenteFormulaDTO(
+            @Schema(description = "SKU del material", example = "MP-00003")
+            String skuMaterial,
+            @Schema(description = "Nombre del material", example = "Acero A")
+            String nombreMaterial,
+            @Schema(description = "Porcentaje del material si lo proporciona Materiales", example = "60.0")
+            BigDecimal porcentaje,
+            @Schema(description = "Cantidad del material si la proporciona Materiales", example = "2.125")
+            BigDecimal cantidad,
+            @Schema(description = "Unidad de medida si la proporciona Materiales", example = "kg")
+            String unidadMedida) {
+    }
 }

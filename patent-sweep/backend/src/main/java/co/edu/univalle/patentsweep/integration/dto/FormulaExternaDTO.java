@@ -1,5 +1,6 @@
 package co.edu.univalle.patentsweep.integration.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 /** Detalle de una fórmula devuelto por GET /formulas/{codigo} de Materiales/Fórmulas. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record FormulaExternaDTO(
+        @JsonAlias("formulaId")
         String codigo,
         String nombre,
         String aplicacionTecnica,
@@ -27,7 +29,7 @@ public record FormulaExternaDTO(
     }
 
     /**
-     * Foto de la fórmula tal como se evaluó (código, versión, aplicación y composición con porcentajes). Se
+     * Foto de la fórmula tal como se evaluó (código, versión, aplicación y composición). Se
      * guarda en la revisión para poder demostrar con qué datos se hizo, aunque Materiales los cambie después.
      */
     public Map<String, Object> foto() {
@@ -37,7 +39,15 @@ public record FormulaExternaDTO(
                 Map<String, Object> fila = new LinkedHashMap<>();
                 fila.put("skuMaterial", componente.skuMaterial());
                 fila.put("nombreMaterial", componente.nombreMaterial());
-                fila.put("porcentaje", componente.porcentaje());
+                if (componente.porcentaje() != null) {
+                    fila.put("porcentaje", componente.porcentaje());
+                }
+                if (componente.cantidad() != null) {
+                    fila.put("cantidad", componente.cantidad());
+                }
+                if (componente.unidadMedida() != null) {
+                    fila.put("unidadMedida", componente.unidadMedida());
+                }
                 composicion.add(fila);
             }
         }

@@ -1,0 +1,563 @@
+{
+  "axe": {
+    "login": {
+      "violations": [],
+      "incompletos": []
+    },
+    "login-error": {
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "#login-aviso > small",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 4.32 (foreground color: #c34d44, background color: #fef3f2, font size: 9.4pt (12.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "busqueda-vacia": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "busqueda-error-campo": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "busqueda-resultado": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "historial-resultado": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "estado-resultado": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "conflictos": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "ficha": {
+      "violations": [],
+      "incompletos": []
+    },
+    "descarte-error": {
+      "violations": [],
+      "incompletos": []
+    },
+    "configuracion": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "configuracion-toast": {
+      "violations": [
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": [
+        {
+          "id": "aria-valid-attr-value",
+          "nodos": 1,
+          "ejemplos": [
+            "#frec-valor"
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "nodos": 1,
+          "ejemplos": [
+            ".toast-cerrar"
+          ]
+        }
+      ]
+    },
+    "oscuro-conflictos": {
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodos": 4,
+          "ejemplos": [
+            {
+              "target": "#conflictos-boton",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "button[title=\"Ordenar por Conflicto\"]",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "button[title=\"Ordenar por Versión\"]",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "button[title=\"Ordenar por Fecha de detección\"]",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 10.2pt (13.6px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": []
+    },
+    "oscuro-configuracion-toast": {
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "wcag2aa",
+            "wcag143"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodos": 2,
+          "ejemplos": [
+            {
+              "target": "#frec-guardar-btn",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "#cfg-guardar-btn",
+              "resumen": "Fix any of the following:   Element has insufficient color contrast of 3.16 (foreground color: #ffffff, background color: #5b8cff, font size: 11.3pt (15px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "nodos": 1,
+          "ejemplos": [
+            {
+              "target": "html",
+              "resumen": "Fix all of the following:   Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompletos": [
+        {
+          "id": "aria-valid-attr-value",
+          "nodos": 1,
+          "ejemplos": [
+            "#frec-valor"
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "nodos": 2,
+          "ejemplos": [
+            ".chip-quitar",
+            ".toast-cerrar"
+          ]
+        }
+      ]
+    }
+  },
+  "consola": [
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/favicon.ico",
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/api/v1/auth/login",
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/favicon.ico",
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/favicon.ico",
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/favicon.ico",
+    "log error: Failed to load resource: the server responded with a status of 401 () http://localhost:8085/favicon.ico"
+  ],
+  "comprobaciones": {
+    "login": {
+      "titulo": "Patent Sweep",
+      "h1": 1,
+      "saltoAlContenido": false,
+      "favicon": false
+    },
+    "loginFallido": {
+      "aviso": "Credenciales incorrectas\nVerifique su usuario y contraseña.\nReferencia: 6b107c6cb322bc0b99179068a30a9be0",
+      "foco": "login-usuario",
+      "claveConservada": true
+    },
+    "estructura": {
+      "titulo": "Patent Sweep",
+      "mainsVisibles": 1,
+      "mainsTotales": 2,
+      "h1Visibles": 0,
+      "landmarks": [
+        "aside",
+        "nav[Menú principal]",
+        "header",
+        "nav[Ruta de navegación]",
+        "main"
+      ],
+      "navActivoAriaCurrent": [
+        null
+      ],
+      "focoInicial": "busqueda-formula",
+      "sesionInfo": "admin · ADMINISTRADOR"
+    },
+    "errorCampo": {
+      "ariaInvalid": "true",
+      "describedby": null,
+      "errorVisible": true,
+      "foco": "busqueda-formula",
+      "errorAlineacion": "center"
+    },
+    "tablaBusqueda": {
+      "cabeceras": [
+        "conflictoId",
+        "tituloPatente",
+        "tipoProducto",
+        "estadoPatente",
+        "fechaConcesion"
+      ],
+      "caption": false,
+      "focoTrasBuscar": "busqueda-formula",
+      "aviso": "Búsqueda completada correctamente\n\nconflictoId\ttituloPatente\ttipoProducto\testadoPatente\tfechaConcesion\n100000\tAleación de hierro, cobalto y níquel para cadenas de corte\tMateriales\tCONCEDIDA\t20/01/2026"
+    },
+    "historial": {
+      "cabeceras": [
+        "Fecha",
+        "Origen",
+        "Resultado",
+        "Usuario"
+      ],
+      "paginacion": "Anterior\nPágina 1 de 1 · 13 eventos\nSiguiente",
+      "primeraFecha": "02/12/2026 20:15:44"
+    },
+    "estado": {
+      "etiquetas": [
+        "formulaId",
+        "Nombre de la fórmula",
+        "estado",
+        "fechaUltimaRevision",
+        "Explicación del estado",
+        "mensaje"
+      ],
+      "h3": [
+        "Alertas activas"
+      ]
+    },
+    "conflictos": {
+      "filas": 3,
+      "cursorFila": "auto",
+      "filaTabindex": null,
+      "cabeceraOrden": "rgb(29, 78, 216)",
+      "ariaSort": [
+        "Fecha de detección ▼=descending"
+      ],
+      "paginacionBotonesSinNombre": [
+        null,
+        null
+      ],
+      "focoTrasCargar": "BODY"
+    },
+    "recorridoTeclado": [
+      "#conflictos-filtro-estado «Todos\nDetectado\nDescartado» foco=visible",
+      "#conflictos-filtro-formula «» foco=visible",
+      "#conflictos-boton «Aplicar filtros» foco=visible",
+      "#conflictos-limpiar «Limpiar filtros» foco=visible",
+      "button.th-orden «Conflicto ↕» foco=visible",
+      "button.th-orden «Versión ↕» foco=visible",
+      "button.th-orden «Fecha de detección ▼» foco=visible",
+      "a.enlace-conflicto «100002» foco=visible",
+      "a.enlace-conflicto «100001» foco=visible",
+      "a.enlace-conflicto «100000» foco=visible",
+      "body «Patent Sweep\nPATENTES\nBúsqueda» foco=NO VISIBLE",
+      "button.nav-btn «Búsqueda Manual» foco=visible",
+      "button.nav-btn «Historial de Patentes» foco=visible",
+      "button.nav-btn «Estado de Barrido» foco=visible",
+      "button.nav-btn «Gestión de Conflictos» foco=visible",
+      "button.nav-btn «Configuración de Barrido» foco=visible",
+      "#btn-salir «Salir» foco=visible",
+      "#conflictos-filtro-estado «Todos\nDetectado\nDescartado» foco=visible",
+      "#conflictos-filtro-formula «» foco=visible",
+      "#conflictos-boton «Aplicar filtros» foco=visible",
+      "#conflictos-limpiar «Limpiar filtros» foco=visible",
+      "button.th-orden «Conflicto ↕» foco=visible",
+      "button.th-orden «Versión ↕» foco=visible",
+      "button.th-orden «Fecha de detección ▼» foco=visible",
+      "a.enlace-conflicto «100002» foco=visible",
+      "a.enlace-conflicto «100001» foco=visible",
+      "a.enlace-conflicto «100000» foco=visible",
+      "body «Patent Sweep\nPATENTES\nBúsqueda» foco=NO VISIBLE",
+      "button.nav-btn «Búsqueda Manual» foco=visible",
+      "button.nav-btn «Historial de Patentes» foco=visible"
+    ],
+    "fichaId": "#conflicto/100002",
+    "ficha": {
+      "abierto": true,
+      "ancho": 512,
+      "alto": 864,
+      "maxHeight": "calc(100% - 36px)",
+      "anchoCssEsperado": "min(48rem, 100vw-2rem)",
+      "foco": "ficha-cerrar",
+      "scrollInterno": true,
+      "h3": [
+        "rgb(31, 41, 51) 17.55px",
+        "rgb(31, 41, 51) 17.55px",
+        "rgb(31, 41, 51) 17.55px"
+      ]
+    },
+    "fichaEscape": {
+      "abierto": false,
+      "focoTrasCerrar": "enlace-conflicto",
+      "hash": ""
+    },
+    "descarteDisponible": false,
+    "descarte": {
+      "foco": "descarte-motivo",
+      "ariaInvalid": "true",
+      "error": "El motivo de descarte es obligatorio y debe tener al menos 10 caracteres",
+      "dosModalesAbiertos": true
+    },
+    "toastFrecuencia": {
+      "role": "alert",
+      "texto": "La frecuencia es obligatoria\n×",
+      "contenedorLive": "polite",
+      "foco": "frec-valor",
+      "errorJuntoAlCampo": false,
+      "ariaInvalid": ""
+    },
+    "chips": [
+      {
+        "label": "Quitar clasificación B27B 17/00",
+        "w": 15,
+        "h": 15
+      }
+    ],
+    "objetivosChicos": [
+      {
+        "e": "button.chip-quitar",
+        "w": 15,
+        "h": 15
+      },
+      {
+        "e": "#cfg-usar-rango",
+        "w": 13,
+        "h": 13
+      },
+      {
+        "e": "button.toast-cerrar",
+        "w": 20,
+        "h": 19
+      }
+    ],
+    "css": {
+      "reglasDeNivelSuperior": 98,
+      "ultimaRegla": ".toast-cerrar:hover:not(:disabled)",
+      "anidadasEnUltima": [
+        "& .dialogo-ancho",
+        "& .ficha-seccion",
+        "& .ficha-seccion h3",
+        "& .reivindicaciones",
+        "& tr:has(.enlace-conflicto)",
+        "& tr:has(.enlace-conflicto):hover td",
+        "& tr.fila-clic",
+        "& tr.fila-clic:hover td",
+        "& small.suave",
+        "& .paginacion",
+        "& .paginacion span",
+        "@media (max-width: 720px) {\n  & .app { grid-templa",
+        "& .insignia.gris",
+        "& .nota-version",
+        "& button.th-orden",
+        "& button.th-orden:hover:not(:disabled)"
+      ]
+    },
+    "responsive": {
+      "320": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 80px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 175
+      },
+      "375": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 135px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 153
+      },
+      "768": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 528px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 97
+      },
+      "1024": {
+        "desbordeHorizontal": 0,
+        "columnasApp": "240px 784px",
+        "menuDireccion": "column",
+        "lateralAlto": 800,
+        "barraAlto": 62
+      }
+    },
+    "movimientoReducido": "3s",
+    "sesion": {
+      "almacenamiento": [
+        "ps.sesion"
+      ],
+      "localStorage": [],
+      "globalExpuesto": "object",
+      "cookies": ""
+    }
+  }
+}

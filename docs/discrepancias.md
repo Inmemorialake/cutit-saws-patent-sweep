@@ -6,8 +6,8 @@ convenciones de trabajo y, por último, DAS/backlog.
 
 | ID | Tema | Fuentes en conflicto | Decisión adoptada |
 |---|---|---|---|
-| D-1 | Contrato de Materiales | El PB pedía `POST`; HU-01 consume `GET /formulas?estado=APROBADA&pagina={n}` (S-01). | Se usa el `GET` paginado; `nombre` → título, `aplicacionTecnica` → descripción. |
-| D-2 | Tamaño de página | DAS: 50; PB/HU-01: 10. | 10 registros por página, fijos en el cliente. |
+| D-1 | Contrato de Materiales | El PB pedía `POST`; el Swagger real confirma `GET /formulas/aprobadas` con `pagina` y `tamanoPagina`. | Se usa la ruta real paginada; `nombre` → título, `aplicacionTecnica` → descripción. |
+| D-2 | Tamaño de página | Swagger real: `tamanoPagina` con 50 por defecto y máximo 100. | 50 registros por página, fijos en el cliente. |
 | D-3 | Nombre del estado | PB: `NO_PROCESADA`; HU-04/DAS: `NO_PROCESADO`. | `NO_PROCESADO`; contador `noProcesadas`. |
 | D-4 | Endpoint `/barridos` | DAS lo propone; HU-01 lo condiciona al PO. | Fuera de alcance; resultados se consultan en HU-05/HU-07. |
 | D-5 | Tiempos de resiliencia | 3 reintentos de 5 s + timeout de 20 s pueden exceder el límite global (S-07). | 20 s por intento (timeout de lectura HTTP); el tope de la llamada lógica en Resilience4j es 70 s (3 × 20 s + 2 × 5 s). |
@@ -25,3 +25,7 @@ convenciones de trabajo y, por último, DAS/backlog.
 | D-17 | Versión de la fórmula en HU-07 | El PB V3.0 no incluye la versión en el listado; el conflicto guarda `version_formula` al detectarse (V3). | Se muestra como dato informativo (`versionFormula` y columna «Versión»); no se filtra ni se cuenta por versión, porque la unicidad es por fórmula y patente (D-9, ADR-012). |
 | D-18 | Orden del listado de HU-07 | El PB fija el orden por `fechaDeteccion` descendente; el equipo quiere ordenar también por conflicto y por versión. | Parámetros opcionales `ordenarPor` y `direccion`; sin ellos se conserva el orden del PB. |
 | D-19 | Versión vigente en el listado de HU-07 | Marcar la versión actual exigiría consultar a Materiales por cada fórmula de la página. | Se marca la versión de la última revisión guardada (`esUltimaVersion`), sin llamadas externas; puede ir atrasada hasta la siguiente revisión. |
+| D-20 | Momento en que aplica la frecuencia (HU-06) | El PB (criterio 3.3) dice que el cambio «aplica a la siguiente ejecución programada». El `Trigger` de HU-01 calcula la próxima ejecución al terminar cada barrido, así que el barrido que ya estaba agendado conserva su hora. | La frecuencia nueva rige desde la ejecución que sigue al barrido ya agendado, sin interrumpir ninguno en curso. Reprogramar el barrido pendiente exigiría cambiar el planificador de HU-01; queda como mejora si el PO lo pide. |
+| D-21 | Carga inicial del formulario de frecuencia | El PB (criterio 1) pide cargar el valor vigente desde HU-11 al abrir la pantalla, pero HU-11 aún no existe. | El formulario arranca vacío. Cuando exista `GET /configuracion/criterios-busqueda` (HU-11), la GUI lo usará para cargar la frecuencia y los criterios. |
+| D-22 | Zona horaria de las fechas | Los contenedores corren en UTC y la API devolvía la hora UTC sin indicarlo; el PB y los usuarios usan la hora de Colombia. | Toda la aplicación trabaja en America/Bogota (UTC-5), configurable con `ZONA_HORARIA`. V10 convierte las fechas existentes (ADR-013). |
+| D-23 | Rótulos de botones y menú | La auditoría del frontend recomienda unificar las mayúsculas de los botones, pero el PB los nombra textualmente y de forma mixta («Guardar Frecuencia», «Aplicar filtros»). | Se conservan los rótulos literales del PB por trazabilidad. Unificarlos queda a decisión del PO. |
