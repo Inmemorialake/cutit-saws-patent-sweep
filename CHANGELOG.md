@@ -9,33 +9,98 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-### Agregado
+## [1.0.0-beta.7] — 2026-12-09 · Sprint 3
 
-- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el conflicto. En la GUI se puede abrir la comparación desde el botón de la ficha; los
-  conflictos sin instantánea histórica se identifican explícitamente.
+Cierra el Sprint 3: HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso
+automático de conflictos, adaptado al flujo con Materiales), más la GUI renovada y la restricción de la consulta de
+conflictos al rol `ADMINISTRADOR`. La HU-08, adelantada en `v1.0.0-beta.6`, gana la fórmula histórica.
+
+### Añadido
+
+- HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
+  barrido automático: `HORAS` de 1 a 720, `DIAS` de 1 a 30 o `SEMANAS` de 1 a 4. Responde 200/400/401/403/500
+  con los mensajes del PB.
+  - Guarda una nueva configuración activa que conserva las clasificaciones y el rango de HU-10.
+  - Registra quién hizo el cambio, la fecha, el valor anterior y el nuevo.
+  - El planificador la usa desde la ejecución que sigue al barrido ya agendado (D-20).
+- HU-06: bloque «Frecuencia» en Configuración de Barrido de la GUI, con validación en el navegador y toasts.
+- HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones,
+  el rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca
+  se modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
+- HU-11: «Configuración de Barrido» carga la frecuencia, las clasificaciones y el rango vigentes al abrirse, muestra
+  desde cuándo rigen y deshabilita los botones de guardar si la lectura falla (cierra D-21).
+- HU-12 (adaptada, D-24): cuando el barrido automático registra conflictos vigentes en una fórmula aprobada, envía a
+  Materiales el dictamen `INFRACCION` sin ticket, con `origen: BARRIDO_AUTOMATICO` y un mensaje
+  (`DictamenBarridoService`). Se envía un dictamen por fórmula, con los conflictos `DETECTADO` (máximo 50). Está
+  apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales lo acepte, y un fallo del envío no
+  interrumpe el barrido. `DictamenPatenteDTO` gana `origen` y `mensaje`, que se omiten cuando son nulos. El aviso por
+  correo con la API de Notificaciones queda como trabajo futuro: su API no tiene un tipo de alerta de patentes.
+- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el
+  conflicto. En la GUI se puede abrir la comparación desde el botón de la ficha; los conflictos sin instantánea
+  histórica se identifican explícitamente.
+- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
+  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
+  (`esUltimaVersion`).
+- HU-03: los rechazos HTTP de Materiales al recibir un dictamen conservan el mensaje y `X-Trace-Id` remotos en los
+  logs y en el estado de la evaluación, para identificar la causa del rechazo sin exponerla en respuestas públicas.
+- HU-03: los nombres de campos del dictamen fijan explícitamente el camelCase del contrato de Materiales.
+- Integración con el detalle de Materiales: se mapean `formulaId`, los campos `sku`/`nombre` de los componentes y sus
+  cantidades/unidades para que la búsqueda manual pueda persistir la fórmula recibida.
+- Integración con Materiales: el listado aprobado usa el endpoint real
+  `GET /formulas/aprobadas?pagina={n}&tamanoPagina=50`, en lugar de `GET /formulas?estado=APROBADA&pagina={n}`.
+- Las llamadas a Materiales pueden autenticarse con `X-API-Key`; la clave se configura mediante
+  `MATERIALES_API_KEY` y se propaga desde `.env` al contenedor de la API.
+- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
+  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
 - GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
   agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
-- HU-01: cuando el barrido automático registra conflictos vigentes en una fórmula aprobada, envía a Materiales el
-  dictamen `INFRACCION` sin ticket, con `origen: BARRIDO_AUTOMATICO` y un mensaje (`DictamenBarridoService`). Está
-  apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales lo acepte, y un fallo del envío no
-  interrumpe el barrido. `DictamenPatenteDTO` gana `origen` y `mensaje`, que se omiten cuando son nulos.
+- GUI: selector de tema (Claro, Oscuro y Sistema) al pie del menú. La elección se recuerda, «Sistema» sigue a
+  `prefers-color-scheme` en vivo y el tema se aplica antes de pintar, sin destellos.
 - Simulador de patentes: nuevas patentes de un solo material o sin materiales (`PAT-100005` a `PAT-100009`,
   `PAT-200003`, `PAT-200004`, `PAT-400001` a `PAT-400003`) y mock para «Aislante para herramienta industrial». No
   cambian los conflictos esperados de las fórmulas simuladas.
-- HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
-  rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
-  modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
-- GUI: «Configuración de Barrido» carga la frecuencia, las clasificaciones y el rango vigentes al abrirse (HU-11), muestra
-  desde cuándo rigen y deshabilita los botones de guardar si la lectura falla.
-- Perfiles técnicos de integración con Materiales y Fabricación en `docs/perfiles-tecnicos/`.
+- Pruebas `FrecuenciaBarridoServiceTest`, `FrecuenciaControllerTest` y `FrecuenciaBarridoIntegracionTest`, y
+  carpeta HU-06 en la colección de Postman.
+- Documentación: perfiles técnicos de integración con Materiales y Fabricación en `docs/perfiles-tecnicos/`,
+  auditoría del frontend en `docs/auditoria-frontend/`, ADR-013 (fechas en hora de Colombia) y ADR-014 (acceso por
+  rol a la consulta de conflictos).
+
+### Seguridad
+
+- Acceso por rol (ADR-014, D-25): `GET /api/v1/patentes/conflictos` (HU-07) y `GET /api/v1/patentes/conflictos/{id}`
+  (HU-08) pasan de «cualquier usuario autenticado» a solo `ADMINISTRADOR`; con `SERVICIO` responden 403. El resto
+  conserva su rol: `POST /evaluar-formula` y `GET /estado/{formulaId}` aceptan `SERVICIO` o `ADMINISTRADOR`; búsqueda
+  manual, historial, descarte y los endpoints de configuración (HU-06, HU-10 y HU-11) son solo `ADMINISTRADOR`. Los
+  denegados devuelven `403 Forbidden` con el mensaje «No tiene permisos para realizar esta operación», y las pruebas
+  de controlador e integración se actualizaron.
+- GUI: el menú oculta Historial, Gestión de Conflictos, Búsqueda Manual y Configuración al rol `SERVICIO` (solo ve
+  Estado de Barrido), los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la
+  ficha lo devuelve a su vista. El backend sigue autorizando cada endpoint.
+- Content-Security-Policy estricta en la GUI (solo recursos propios, sin scripts ni estilos en línea, sin marcos) y
+  favicon público.
+
+### Cambiado
+
+- GUI: todas las tablas muestran 10 filas por página como máximo (antes 3 alertas, 7 eventos de historial y 4
+  elementos en búsqueda manual). En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos no
+  desplazan la página: los filtros quedan arriba, la paginación abajo y las filas se desplazan dentro de su marco con
+  el encabezado fijo. En conflictos el código y el título de la patente van en una línea.
+- Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
+  convierte las fechas existentes (ADR-013).
+- GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al
+  campo, un solo sistema de avisos, URL por vista, título y `<h1>` por vista, aviso de sesión por vencer,
+  rótulos en español y contraste de 3:1 o más en los controles.
+- Nuevo sistema visual de la GUI («acero templado»): degradado de templado en la barra superior, que hace un barrido
+  mientras hay consultas en curso; profundidad en tres niveles; tipografía Atkinson Hyperlegible Next alojada en el
+  servidor; micro-animaciones que respetan `prefers-reduced-motion`; silueta de disco de sierra en el ingreso.
 
 ### Corregido
 
 - Dictamen a Materiales: el identificador del conflicto se envía siempre con seis dígitos y el título se corta a 60
   caracteres, como exige su contrato (hay patentes de 61 y 62 caracteres); el dictamen del barrido envía como máximo 50
   patentes.
-- Simulador de patentes: las aplicaciones de prueba reconocen también `FALLO SIMULADO` y `LENTA SIMULADA` (sin guion), que
-  son los textos cargados en Materiales; los textos con guion siguen funcionando.
+- Simulador de patentes: las aplicaciones de prueba reconocen también `FALLO SIMULADO` y `LENTA SIMULADA` (sin guion),
+  que son los textos cargados en Materiales; los textos con guion siguen funcionando.
 - Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
   (`formulas[]`, `totalPaginas`) y no un arreglo; el cliente lo lee con `PaginaFormulasAprobadasDTO`, acepta
   `formulaId` como código y ya no deserializa `fechaUltimaActualizacion`, que no se usaba. Los mocks y las
@@ -44,55 +109,6 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   medía 512 px y los encabezados de orden se veían como botones.
 - GUI: las fechas con hora se mostraban con el día y el mes intercambiados (`new Date()` leía `dd/MM` como `MM/dd`)
   y en UTC.
-
-### Cambiado
-
-- GUI: todas las tablas muestran 10 filas por página como máximo (antes 3 alertas, 7 eventos de historial y 4
-  elementos en búsqueda manual). En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos no
-  desplazan la página: los filtros quedan arriba, la paginación abajo y las filas se desplazan dentro de su marco con
-  el encabezado fijo. En conflictos el código y el título de la patente van en una línea.
-- GUI: preparada para restringir la consulta de conflictos al rol `ADMINISTRADOR`: el menú oculta Gestión de Conflictos
-  al rol `SERVICIO`, los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la ficha
-  lo devuelve a su vista. El backend sigue autorizando cada endpoint.
-- Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
-  convierte las fechas existentes (ADR-013).
-- GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al
-  campo, un solo sistema de avisos, URL por vista, título y `<h1>` por vista, aviso de sesión por vencer,
-  rótulos en español y contraste de 3:1 o más en los controles.
-- Content-Security-Policy estricta en la GUI y favicon público.
-- Nuevo sistema visual de la GUI («acero templado»): degradado de templado en la barra superior, que hace un barrido
-  mientras hay consultas en curso; profundidad en tres niveles; tipografía Atkinson Hyperlegible Next alojada en el
-  servidor; micro-animaciones que respetan `prefers-reduced-motion`; silueta de disco de sierra en el ingreso.
-- Selector de tema (Claro, Oscuro y Sistema) al pie del menú. La elección se recuerda, «Sistema» sigue a
-  `prefers-color-scheme` en vivo y el tema se aplica antes de pintar, sin destellos.
-- Seguridad: se restringió el acceso a los endpoints de patentes según los roles `ADMINISTRADOR` y `SERVICIO`, asegurando respuestas `403 Forbidden` en denegaciones de autorización y actualizando las pruebas correspondientes.
-
-### Añadido
-
-- HU-03: los rechazos HTTP de Materiales al recibir un dictamen conservan el mensaje y `X-Trace-Id` remotos en los
-  logs y en el estado de la evaluación, para identificar la causa del rechazo sin exponerla en respuestas públicas.
-- HU-03: los nombres de campos del dictamen fijan explícitamente el camelCase del contrato de Materiales.
-- Integración con el detalle de Materiales: se mapean `formulaId`, los campos `sku`/`nombre` de los componentes y sus
-  cantidades/unidades para que la búsqueda manual pueda persistir la fórmula recibida.
-- Integración con Materiales: el listado aprobado usa el endpoint real
-  `GET /formulas/aprobadas?pagina={n}&tamanoPagina=50`, en lugar de
-  `GET /formulas?estado=APROBADA&pagina={n}`.
-- Las llamadas a Materiales pueden autenticarse con `X-API-Key`; la clave se configura mediante
-  `MATERIALES_API_KEY` y se propaga desde `.env` al contenedor de la API.
-- HU-07: el listado de conflictos se puede ordenar por conflicto, versión o fecha (`ordenarPor` y `direccion`; en la
-  GUI, desde las cabeceras), y marca en verde la versión vista en la última revisión de cada fórmula
-  (`esUltimaVersion`).
-- GUI: las pestañas superiores pasan a un menú lateral con las páginas de Patentes, y la barra superior muestra la
-  ruta de navegación («Patentes › página actual»). En pantallas angostas el menú queda arriba.
-- HU-06: `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`) cambia la frecuencia del
-  barrido automático: `HORAS` de 1 a 720, `DIAS` de 1 a 30 o `SEMANAS` de 1 a 4. Responde 200/400/401/403/500
-  con los mensajes del PB.
-  - Guarda una nueva configuración activa que conserva las clasificaciones y el rango de HU-10.
-  - Registra quién hizo el cambio, la fecha, el valor anterior y el nuevo.
-  - El planificador la usa desde la ejecución que sigue al barrido ya agendado (D-20).
-- HU-06: bloque «Frecuencia» en Configuración de Barrido de la GUI, con validación en el navegador y toasts.
-- Pruebas `FrecuenciaBarridoServiceTest`, `FrecuenciaControllerTest` y `FrecuenciaBarridoIntegracionTest`, y
-  carpeta HU-06 en la colección de Postman.
 
 ---
 
@@ -410,7 +426,8 @@ conservan; el código Java se recupera desde `5d13af5`.
 
 ---
 
-[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.6...HEAD
+[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.7...HEAD
+[1.0.0-beta.7]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.3...v1.0.0-beta.4

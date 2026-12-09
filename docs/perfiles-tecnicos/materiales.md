@@ -12,7 +12,7 @@ Todas las llamadas llevan el encabezado `X-API-Key`. Materiales identifica a Pat
 |---|---|---|
 | `GET /formulas/aprobadas?pagina={n}&tamanoPagina=50` | Sí | Barrido (HU-01): páginas de 50 hasta recibir una vacía |
 | `GET /formulas/{id}` | Sí | Detalle con componentes (HU-01 a HU-05, HU-07); `404` si no existe |
-| `POST /formulas/{id}/dictamen-patente` | Sí (probado hasta el `409`) | Envío del dictamen (HU-03) |
+| `POST /formulas/{id}/dictamen-patente` | Sí (probado hasta el `409`) | Envío del dictamen (HU-03) y, sin ticket y con `origen: BARRIDO_AUTOMATICO`, del aviso del barrido (HU-12, apagado por defecto) |
 | `GET /formulas` | No (`403`) | No se usa |
 | `POST /formulas` | No (`403`) | No se usa |
 

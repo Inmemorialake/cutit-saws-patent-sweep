@@ -1,6 +1,6 @@
 # Cómo ejecutar y probar la API Patent Sweep
 
-Backend Patent Sweep, versión `v1.0.0-beta.6` (alcance actual: Sprint 2 y HU-08 del Sprint 3; ver [`docs/progress.md`](../docs/progress.md)).
+Backend Patent Sweep, versión `v1.0.0-beta.7` (alcance actual: Sprints 1 a 3, las doce historias; ver [`docs/progress.md`](../docs/progress.md)).
 Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 
 ---
@@ -13,14 +13,16 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 | Interfaz web | Login y menú lateral con «Búsqueda Manual», «Estado de Barrido», «Historial de Patentes», «Gestión de Conflictos» y «Configuración de Barrido» | `http://localhost:8085/` |
 | Buscar conflictos (HU-02) | Ejecuta una búsqueda manual para una fórmula; requiere rol `ADMINISTRADOR` | `POST /api/v1/patentes/busqueda` |
 | Evaluar una fórmula (HU-03) | Recibe la solicitud de Materiales/Fórmulas con un ticket único, responde 202 y envía el dictamen en segundo plano; roles `SERVICIO` o `ADMINISTRADOR` | `POST /api/v1/patentes/evaluar-formula` |
-| Ficha de un conflicto (HU-08) | Muestra la patente en conflicto, el estado y, si aplica, los datos del descarte; en la web se abre al hacer clic en una fila de conflictos | `GET /api/v1/patentes/conflictos/{conflictoId}` |
+| Ficha de un conflicto (HU-08) | Muestra la patente en conflicto, la fórmula histórica que la originó, el estado y, si aplica, los datos del descarte; en la web se abre al hacer clic en una fila de conflictos; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/conflictos/{conflictoId}` |
 | Descartar un conflicto (HU-09) | Marca un conflicto `DETECTADO` como falso positivo, de forma permanente; requiere rol `ADMINISTRADOR` | `PATCH /api/v1/patentes/conflictos/{conflictoId}/descarte` |
 | Consultar estado (HU-04) | Calcula el estado actual de una fórmula y sus alertas activas | `GET /api/v1/patentes/estado/{formulaId}` |
 | Historial de auditoría (HU-05) | Eventos de revisión de una fórmula, 20 por página y del más reciente al más antiguo; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/historial/{formulaId}?pagina=1` |
-| Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros y orden opcionales | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
+| Listar conflictos (HU-07) | Lista paginada (20 por página) de los conflictos detectados, con filtros y orden opcionales; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/conflictos?estadoConflicto=DETECTADO&formulaId=form-001&pagina=1` |
 | Frecuencia del barrido (HU-06) | Cambia cada cuánto corre el barrido automático (entre 1 hora y 30 días); requiere rol `ADMINISTRADOR` | `PUT /api/v1/patentes/configuracion/frecuencia` |
 | Criterios de búsqueda (HU-10) | Cambia las clasificaciones IPC/CPC y el rango de fechas que usan los siguientes barridos, búsquedas y evaluaciones; requiere rol `ADMINISTRADOR` | `PUT /api/v1/patentes/configuracion/criterios-busqueda` |
+| Consultar la configuración vigente (HU-11) | Devuelve las clasificaciones, el rango de fechas, la frecuencia del barrido y desde cuándo rigen; requiere rol `ADMINISTRADOR` | `GET /api/v1/patentes/configuracion/criterios-busqueda` |
 | Barrido automático (HU-01) | Revisa las fórmulas aprobadas 30 s después de arrancar y luego cada 24 h (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`) | Sin endpoint; se ve en Grafana |
+| Aviso de conflictos (HU-12) | Si el barrido deja conflictos vigentes en una fórmula aprobada, envía a Materiales/Fórmulas el dictamen `INFRACCION` sin ticket. **Apagado por defecto** (`BARRIDO_DICTAMEN_MATERIALES=false`) | Sin endpoint propio; sale hacia `POST /formulas/{codigo}/dictamen-patente` |
 | Operación | Health check público; Prometheus consulta métricas por el puerto interno de management | `GET /actuator/health`; `http://api-patent-sweep:9091/actuator/prometheus` (solo red Docker) |
 | Monitoreo | Tableros de la API y del servidor en Grafana | `http://localhost:3000` |
 | Documentación | Swagger UI y contrato OpenAPI | `/swagger-ui.html`, `/v3/api-docs` |
@@ -28,9 +30,9 @@ Curso 750021C Desarrollo de Software II, Universidad del Valle, 2026-2.
 **Tecnología:** Java 21, Spring Boot 3.5, arquitectura multicapa, PostgreSQL 16 con Flyway, errores ProblemDetail
 (RFC 9457) con `traceId`, Docker multi-etapa y Docker Compose.
 
-**Qué no trae todavía:** registro o administración de usuarios ni las historias HU-11 (consulta de los criterios) y
-HU-12 (notificaciones). El acceso a los
-endpoints protegidos requiere un JWT obtenido mediante el login.
+**Qué no trae todavía:** registro o administración de usuarios, ni el aviso por correo con la API de Notificaciones
+(HU-12 avisa a Materiales con un dictamen, D-24). El acceso a los endpoints protegidos requiere un JWT obtenido
+mediante el login; la cuenta `SERVICIO` solo puede evaluar fórmulas y consultar el estado, y recibe 403 en el resto.
 
 ---
 
@@ -84,6 +86,10 @@ Copie `.env.example` como `.env`. Los valores que trae funcionan tal cual para p
 | `JWT_SECRET`, `JWT_EXPIRACION_MINUTOS` | Firma y duración del JWT (60 minutos por defecto) |
 | `ADMIN_USUARIO`, `ADMIN_CLAVE` | Usuario administrador inicial para el demo |
 | `SERVICIO_USUARIO`, `SERVICIO_CLAVE` | Cuenta opcional para integraciones; no se usa en la GUI |
+| `MATERIALES_URL`, `MATERIALES_API_KEY` | URL de Materiales/Fórmulas y su llave (`X-API-Key`); la llave no se versiona |
+| `BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL` | Primer barrido al arrancar (`true`) y cuánto espera (`30s`) |
+| `BARRIDO_DICTAMEN_MATERIALES` | HU-12: `true` envía a Materiales el dictamen `INFRACCION` cuando el barrido deja conflictos vigentes; `false` (por defecto) no lo envía |
+| `ZONA_HORARIA` | Zona de las fechas de la API y de la GUI (`America/Bogota` por defecto, ADR-013) |
 | `MANAGEMENT_PUERTO` | Puerto interno de Actuator para Prometheus (9091; no se publica y debe ser distinto de `API_PUERTO`) |
 | `GRAFANA_ADMIN_USUARIO`, `GRAFANA_ADMIN_CLAVE` | Usuario administrador de Grafana |
 | `API_DOMINIO`, `GRAFANA_DOMINIO` | Solo producción: subdominios que Caddy sirve por HTTPS |
@@ -163,6 +169,7 @@ con conflicto y 1 sin conflicto. `MocksDelRepositorioIntegracionTest` lo comprue
 | Uno de `alertasActivas` de `form-001` | **200** con la ficha de la patente; datos del descarte en `null` mientras esté `DETECTADO` |
 | `12345` | **400** «El identificador del conflicto no es válido» |
 | `999999` | **404** «El conflicto consultado no fue encontrado» |
+| Sin token / usuario `SERVICIO` | **401** / **403** |
 
 En la web, la ficha se abre al hacer clic en una fila de los resultados de la búsqueda manual o de las alertas
 activas. Con rol `ADMINISTRADOR` y el conflicto `DETECTADO` aparece el botón «Descartar Conflicto».
@@ -220,6 +227,16 @@ Parámetros opcionales: `estadoConflicto` (`DETECTADO` o `DESCARTADO`), `formula
 | `?pagina=9999` | **200** con `conflictos: []` y «No se encontraron conflictos con los filtros aplicados» |
 | `?estadoConflicto=ABIERTO` | **400** «El estado de conflicto indicado no es válido» |
 | `?formulaId=form-999` | **404** «La fórmula consultada no fue encontrada» |
+| Sin token / usuario `SERVICIO` | **401** / **403** |
+
+### `GET /api/v1/patentes/configuracion/criterios-busqueda`
+
+Consulta de solo lectura (HU-11). La GUI la usa al abrir «Configuración de Barrido».
+
+| Petición | Resultado esperado |
+|---|---|
+| Con token `ADMINISTRADOR` | **200** con `clasificaciones`, `rangoFechaRelativo` (`null` si no hay límite), `frecuencia`, `fechaVigencia` y «Criterios de búsqueda vigentes obtenidos correctamente»; si nunca se modificó, la configuración inicial |
+| Sin token / usuario `SERVICIO` | **401** / **403** |
 
 ### `PUT /api/v1/patentes/configuracion/frecuencia`
 

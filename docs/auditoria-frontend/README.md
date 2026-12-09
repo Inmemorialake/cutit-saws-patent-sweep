@@ -6,13 +6,13 @@
 | **Versión auditada** | `agonzalez` @ `ddee6c4` (`v1.0.0-beta.6` + HU-06) |
 | **Alcance** | GUI en `patent-sweep/backend/src/main/resources/static/`: `index.html` (355 líneas), `estilos.css` (675) y `app.js` (1452) |
 | **Marcos** | WCAG 2.2 nivel AA, 10 heurísticas de Nielsen, OWASP (frontend), rendimiento y mantenibilidad |
-| **Estado** | Correcciones de las fases 0 y 1 y parte de la 2 hechas en local (ver §0); nada subido al repositorio remoto todavía |
+| **Estado** | Correcciones integradas en `v1.0.0-beta.7` (ver `CHANGELOG.md`); el detalle de lo medido y corregido está en §0 |
 
 ---
 
-## 0. Estado de las correcciones (2026-12-02, local)
+## 0. Estado de las correcciones (medido el 2026-12-02)
 
-Las correcciones no cambian el estilo visual, que se decidirá aparte. Los colores, radios y sombras quedaron en las
+Estas correcciones no cambiaron el estilo visual; el nuevo sistema visual («acero templado») se aplicó después, en el Sprint 3. Los colores, radios y sombras quedaron en las
 variables de `:root` de `estilos.css`, así que un tema nuevo se aplica cambiando solo esos valores.
 
 ### Verificación
