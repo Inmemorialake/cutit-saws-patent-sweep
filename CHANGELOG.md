@@ -9,10 +9,16 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar `v1.0.0-beta.7`.
+## [1.0.0-beta.8] — 2026-12-09 · Cierre de documentación y deuda técnica del Sprint 3
+
+Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar `v1.0.0-beta.7`, más el resumen de
+auditoría en la vista de Historial (HU-05).
 
 ### Añadido
 
+- HU-05 (GUI): la vista «Historial de Patentes» muestra un «Resumen de auditoría» con el total de eventos y la última
+  revisión (fecha, origen, resultado y usuario responsable), que se mantiene al paginar, y debajo el historial
+  completo.
 - `ArquitecturaTest` (ArchUnit) verifica las reglas del DAS: los controladores no dependen de los repositorios, solo
   `integration` usa `RestClient` (`config` solo construye los beans), los controladores no exponen entidades en sus
   firmas públicas, los repositorios del historial no exponen borrados y las capas van en el sentido
@@ -466,7 +472,8 @@ conservan; el código Java se recupera desde `5d13af5`.
 
 ---
 
-[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.7...HEAD
+[Unreleased]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.8...HEAD
+[1.0.0-beta.8]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.7...v1.0.0-beta.8
 [1.0.0-beta.7]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/Inmemorialake/cutit-saws-patent-sweep/compare/v1.0.0-beta.4...v1.0.0-beta.5

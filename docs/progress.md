@@ -147,7 +147,7 @@ Fuente de verdad para saber qué está implementado. La arquitectura vigente est
       ADR-014) y etiqueta `v1.0.0-beta.7` sobre el merge de `develop` en `main`. `mvn clean verify` pasa (con Docker), JaCoCo y
       Checkstyle en verde; el conteo de pruebas está en [`pruebas/plan-e-informe-de-pruebas.md`](pruebas/plan-e-informe-de-pruebas.md).
 
-## Después de `v1.0.0-beta.7` (cierre de documentación y deuda técnica)
+## `v1.0.0-beta.8`: cierre de documentación y deuda técnica
 
 - [x] ADR-015: se conservan sin uso `ConflictoDetectadoEvent`, `Notificacion`, su repositorio, la tabla
       `notificacion` y el pool `notificacionExecutor`, como punto de extensión para un aviso por correo con
@@ -159,6 +159,8 @@ Fuente de verdad para saber qué está implementado. La arquitectura vigente est
       por tipo, cobertura, Newman y lo que no se prueba automáticamente.
 - [x] Documentación al día (README del backend, `AGENTS.md`, DAS V4.0 con sus fuentes PlantUML, ADR-013 aceptada,
       `.mailmap`) y etiqueta y GitHub Releases de `v1.0.0-beta.1` a `v1.0.0-beta.7`.
+- [x] HU-05 (GUI, #76): «Resumen de auditoría» con el total de eventos y la última revisión en la vista de Historial;
+      revisada en Chrome headless (paginación y cambio de fórmula, sin errores de JavaScript).
 
 **Pendientes después del Sprint 3** (no bloquean la versión):
 

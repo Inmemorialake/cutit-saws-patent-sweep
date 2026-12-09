@@ -24,7 +24,7 @@ Esta API (**Patent Sweep**) es responsable de la **vigilancia y validación cruz
 | **Es consumida por** | Materiales / Fórmulas — validación de componentes contra patentes |
 | **Es consumida por** | Fabricación — validación de lotes de producción |
 
-### Estado actual: Sprint 3 cerrado · `v1.0.0-beta.7`
+### Estado actual: Sprint 3 cerrado · `v1.0.0-beta.8`
 
 El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto), HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso automático de conflictos) del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; Estado detallado en [`docs/progress.md`](docs/progress.md).
 

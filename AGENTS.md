@@ -2,7 +2,7 @@
 
 ## Identidad y prioridad
 
-Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad del Valle). Backend Java 21 + Spring Boot 3.5.16 en `patent-sweep/backend`, paquete raíz `co.edu.univalle.patentsweep`. Versión vigente: `v1.0.0-beta.7`; Sprint 0, Sprint 1 (HU-00, HU-01, HU-02 y HU-04), Sprint 2 (HU-03, HU-05, HU-07, HU-09 y HU-10; HU-08 se adelantó a este sprint) y Sprint 3 (HU-06, HU-11 y HU-12) cerrados. Las doce historias del backlog están implementadas.
+Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad del Valle). Backend Java 21 + Spring Boot 3.5.16 en `patent-sweep/backend`, paquete raíz `co.edu.univalle.patentsweep`. Versión vigente: `v1.0.0-beta.8` (cierre de documentación y deuda técnica sobre `v1.0.0-beta.7`); Sprint 0, Sprint 1 (HU-00, HU-01, HU-02 y HU-04), Sprint 2 (HU-03, HU-05, HU-07, HU-09 y HU-10; HU-08 se adelantó a este sprint) y Sprint 3 (HU-06, HU-11 y HU-12) cerrados. Las doce historias del backlog están implementadas.
 
 **Regla de oro: el estado real del proyecto manda.** Ante discrepancias, este es el orden de precedencia:
 
