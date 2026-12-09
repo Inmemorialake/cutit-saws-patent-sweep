@@ -1029,6 +1029,22 @@ textarea {
 .dialogo-ancho {
   width: min(68rem, calc(100vw - 2rem));
 }
+/* La ficha siempre tiene el mismo tamaño: si el contenido no cabe, se desplaza solo el cuerpo y los botones quedan a la vista. */
+#ficha-dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(48rem, calc(100vh - 2rem));
+}
+#ficha-dialogo #ficha-contenido {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+#ficha-dialogo .acciones {
+  flex: none;
+  padding-top: 1rem;
+}
 .dialogo::backdrop {
   background: rgb(14 19 26 / 45%);
   -webkit-backdrop-filter: blur(3px);
