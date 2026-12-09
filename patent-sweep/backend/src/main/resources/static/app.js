@@ -914,20 +914,6 @@
     $("conflictos-filtro-estado").focus();
   }
 
-  function enlaceFormula(conflicto) {
-    const boton = el(
-      "button",
-      {
-        type: "button",
-        class: "enlace-formula",
-        "aria-label": `Comparar la fórmula ${conflicto.formulaId} con la patente ${conflicto.patenteId}`,
-      },
-      conflicto.formulaId,
-    );
-    boton.addEventListener("click", () => abrirFicha(conflicto.conflictoId, true));
-    return boton;
-  }
-
   /* Cabecera que ordena: alterna descendente y ascendente. aria-sort indica el orden actual (WCAG 1.3.1). */
   function cabecera(titulo, campo) {
     if (!campo) return el("th", { scope: "col" }, titulo);
@@ -970,7 +956,7 @@
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", {}, enlaceFormula(c)),
+        el("td", {}, c.formulaId),
         el(
           "td",
           {},

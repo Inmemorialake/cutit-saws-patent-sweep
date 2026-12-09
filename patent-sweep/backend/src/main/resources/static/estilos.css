@@ -922,25 +922,6 @@ button.th-orden:hover:not(:disabled) {
 .enlace-conflicto:hover {
   text-decoration-thickness: 2px;
 }
-button.enlace-formula {
-  min-height: 0;
-  padding: 0;
-  color: var(--primario);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-button.enlace-formula:hover:not(:disabled) {
-  color: var(--texto);
-  text-decoration-thickness: 2px;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-}
 small.suave {
   display: block;
   color: var(--suave);
