@@ -30,6 +30,19 @@ Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar
 - Los ADR citan en «Relacionado con» las decisiones DA-14 a DA-20 del DAS V4.0 según su tabla 19 (anexo A), y la
   sección 8 de `patent-sweep/README.md` relaciona cada decisión DA vigente con el código (DA-05 a DA-11 ya volvieron).
 
+### Añadido
+
+- `ArquitecturaTest` (ArchUnit) verifica las reglas del DAS: los controladores no dependen de los repositorios, solo
+  `integration` usa `RestClient` (`config` solo construye los beans), los controladores no exponen entidades en sus
+  firmas públicas, los repositorios del historial no exponen borrados y las capas van en el sentido
+  controller → service → (integration | repository). Las excepciones acordadas (`controller.dto` como contrato
+  compartido y `BarridoRecovery` con acceso al repositorio) quedan documentadas en la prueba.
+
+### Cambiado (código)
+
+- `ConfiguracionRepository` extiende `Repository` en lugar de `JpaRepository` y solo declara `findByActivaTrue` y
+  `saveAndFlush`: el historial de configuraciones deja de exponer borrados (DA-10).
+
 ### Documentado
 
 - ADR-015: `ConflictoDetectadoEvent`, la entidad `Notificacion`, su repositorio, la tabla `notificacion` y el pool
