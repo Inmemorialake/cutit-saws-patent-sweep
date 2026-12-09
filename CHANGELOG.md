@@ -32,6 +32,9 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Dictamen a Materiales: el identificador del conflicto se envía siempre con seis dígitos y el título se corta a 60
+  caracteres, como exige su contrato (hay patentes de 61 y 62 caracteres); el dictamen del barrido envía como máximo 50
+  patentes.
 - Simulador de patentes: las aplicaciones de prueba reconocen también `FALLO SIMULADO` y `LENTA SIMULADA` (sin guion), que
   son los textos cargados en Materiales; los textos con guion siguen funcionando.
 - Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
@@ -45,6 +48,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- GUI: Gestión de Conflictos ajusta las filas por página a la altura de la ventana (2, 4, 5 o 10) para que la página
+  no se desplace y los filtros queden siempre a la vista; se recalcula al cambiar el tamaño de la ventana.
 - GUI: preparada para restringir la consulta de conflictos al rol `ADMINISTRADOR`: el menú oculta Gestión de Conflictos
   al rol `SERVICIO`, los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la ficha
   lo devuelve a su vista. El backend sigue autorizando cada endpoint.
