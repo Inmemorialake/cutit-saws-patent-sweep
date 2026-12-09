@@ -639,7 +639,7 @@
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", { class: "ancho" }, c.tituloPatente || "—"),
+        el("td", { class: "ancho", title: c.tituloPatente || null }, c.tituloPatente || "—"),
         el("td", {}, c.tipoProducto || "—"),
         el("td", {}, insignia(ESTADOS_PATENTE, c.estadoPatente)),
         el("td", {}, fmtFecha(c.fechaConcesion)),

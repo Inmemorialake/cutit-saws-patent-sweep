@@ -1385,8 +1385,15 @@ textarea {
 #conflictos-resultado td.ancho {
   min-width: 0;
 }
-#conflictos-resultado td {
+#conflictos-resultado td,
+#busqueda-resultado td {
   padding-block: 0.45rem;
+}
+#busqueda-resultado td.ancho {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 #conflictos-resultado td.ancho {
   white-space: nowrap;
@@ -1412,35 +1419,48 @@ textarea {
     flex-direction: column;
     height: calc(100vh - var(--alto-barra) - 3rem);
   }
+  /* Todo se escala con el alto de la ventana (la tipografía y los espacios usan rem) para que quepan las 10 filas. */
+  :root:has(#pantalla-conflictos:not([hidden])),
+  :root:has(#pantalla-historial:not([hidden])),
+  :root:has(#pantalla-busqueda:not([hidden])),
+  :root:has(#pantalla-estado:not([hidden])) {
+    font-size: clamp(8px, 1.85vh, 16px);
+    --alto-barra: 4.25rem;
+  }
   /* Menos espacio perdido arriba para que quepan más filas. */
   .contenido:has(#pantalla-conflictos:not([hidden])),
   .contenido:has(#pantalla-historial:not([hidden])),
-  .contenido:has(#pantalla-busqueda:not([hidden])) {
+  .contenido:has(#pantalla-busqueda:not([hidden])),
+  .contenido:has(#pantalla-estado:not([hidden])) {
     padding-top: 1rem;
     padding-bottom: 1rem;
   }
   #pantalla-conflictos .titulo-vista,
   #pantalla-historial .titulo-vista,
-  #pantalla-busqueda .titulo-vista {
+  #pantalla-busqueda .titulo-vista,
+  #pantalla-estado .titulo-vista {
     margin-bottom: 0.6rem;
     font-size: 1.35rem;
   }
   #pantalla-conflictos .fila-form,
   #pantalla-historial .fila-form,
-  #pantalla-busqueda .fila-form {
+  #pantalla-busqueda .fila-form,
+  #pantalla-estado .fila-form {
     padding: 0.7rem 1rem;
   }
   #pantalla-conflictos .ayuda,
   #pantalla-historial .ayuda,
-  #pantalla-busqueda .ayuda {
+  #pantalla-busqueda .ayuda,
+  #pantalla-estado .ayuda {
     display: none;
   }
   #pantalla-conflictos .tabla-wrap,
   #pantalla-historial .tabla-wrap,
-  #pantalla-busqueda .tabla-wrap {
+  #pantalla-busqueda .tabla-wrap,
+  #pantalla-estado .tabla-wrap {
     margin-top: 0.6rem;
     /* Mínimo de unas 6 filas: si la ventana es más baja, la página se desplaza en vez de aplastar la tabla. */
-    min-height: 17rem;
+    min-height: 10rem;
   }
   #pantalla-conflictos .resumen,
   #pantalla-historial .resumen,
