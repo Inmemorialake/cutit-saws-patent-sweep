@@ -1419,13 +1419,9 @@ textarea {
     flex-direction: column;
     height: calc(100vh - var(--alto-barra) - 3rem);
   }
-  /* Todo se escala con el alto de la ventana (la tipografía y los espacios usan rem) para que quepan las 10 filas. */
-  :root:has(#pantalla-conflictos:not([hidden])),
-  :root:has(#pantalla-historial:not([hidden])),
-  :root:has(#pantalla-busqueda:not([hidden])),
-  :root:has(#pantalla-estado:not([hidden])),
-  :root:has(#pantalla-configuracion:not([hidden])) {
-    font-size: clamp(8px, 1.85vh, 16px);
+  /* Todo (incluido el menú lateral) se escala igual en todas las pantallas con el alto de la ventana, para que quepan las 10 filas. */
+  :root {
+    font-size: clamp(8px, 1.75vh, 16px);
     --alto-barra: 4.25rem;
   }
   /* Menos espacio perdido arriba para que quepan más filas. */
@@ -1455,7 +1451,8 @@ textarea {
   #pantalla-historial .ayuda,
   #pantalla-busqueda .ayuda,
   #pantalla-estado .ayuda {
-    display: none;
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
   }
   #pantalla-conflictos .tabla-wrap,
   #pantalla-historial .tabla-wrap,
@@ -1543,9 +1540,5 @@ textarea {
   #pantalla-configuracion .sub,
   #pantalla-configuracion .ayuda {
     margin-bottom: 0.5rem;
-  }
-  /* Es una pantalla corta: admite una letra más grande que las tablas. */
-  :root:has(#pantalla-configuracion:not([hidden])) {
-    font-size: clamp(9px, 2.4vh, 16px);
   }
 }
