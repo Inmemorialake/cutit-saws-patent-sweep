@@ -3,11 +3,17 @@
   "request": {
     "method": "GET",
     "urlPath": "/patentes/buscar",
-    "queryParameters": { "terminos": { "contains": "Disco de corte liviano" } }
+    "queryParameters": {
+      "terminos": {
+        "contains": "Disco de corte liviano"
+      }
+    }
   },
   "response": {
     "status": 200,
-    "headers": { "Content-Type": "application/json" },
+    "headers": {
+      "Content-Type": "application/json"
+    },
     "jsonBody": [
       {
         "patenteId": "PAT-200001",
@@ -19,8 +25,12 @@
         "fechaVencimiento": "01/02/2045",
         "jurisdiccion": "US",
         "resumen": "Disco de corte con capa de titanio y aluminio.",
-        "reivindicaciones": ["Reivindicación 1: Disco con recubrimiento de titanio y aluminio."],
-        "clasificaciones": ["B24D 3/00"]
+        "reivindicaciones": [
+          "Reivindicación 1: Disco con recubrimiento de titanio y aluminio."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
       },
       {
         "patenteId": "PAT-200002",
@@ -32,8 +42,46 @@
         "fechaVencimiento": "01/02/2045",
         "jurisdiccion": "US",
         "resumen": "Disco de corte con capa de titanio.",
-        "reivindicaciones": ["Reivindicación 1: Disco con recubrimiento de titanio."],
-        "clasificaciones": ["B24D 3/00"]
+        "reivindicaciones": [
+          "Reivindicación 1: Disco con recubrimiento de titanio."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-200003",
+        "tituloPatente": "Disco con refuerzo de magnesio",
+        "tipoProducto": "Materiales",
+        "estadoPatente": "CONCEDIDA",
+        "fechaSolicitud": "08/07/2025",
+        "fechaConcesion": "22/01/2026",
+        "fechaVencimiento": "08/07/2045",
+        "jurisdiccion": "US",
+        "resumen": "Disco de corte con un núcleo reforzado con magnesio.",
+        "reivindicaciones": [
+          "Reivindicación 1: Disco con núcleo de magnesio."
+        ],
+        "clasificaciones": [
+          "B24D 3/00"
+        ]
+      },
+      {
+        "patenteId": "PAT-200004",
+        "tituloPatente": "Sistema de refrigeración para discos de corte",
+        "tipoProducto": "Mecánica",
+        "estadoPatente": "EN_TRAMITE",
+        "fechaSolicitud": "11/11/2025",
+        "fechaConcesion": null,
+        "fechaVencimiento": null,
+        "jurisdiccion": "EP",
+        "resumen": "Circuito de aire para enfriar el disco durante el corte.",
+        "reivindicaciones": [
+          "Reivindicación 1: Canal de aire dirigido al disco."
+        ],
+        "clasificaciones": [
+          "B23Q 11/10"
+        ]
       }
     ]
   }

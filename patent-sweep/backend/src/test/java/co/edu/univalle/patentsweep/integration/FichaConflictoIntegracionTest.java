@@ -50,6 +50,7 @@ class FichaConflictoIntegracionTest extends IntegracionBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conflictoId").value(conflictoId))
                 .andExpect(jsonPath("$.formulaId").value("form-001"))
+                .andExpect(jsonPath("$.versionFormula").value("1"))
                 .andExpect(jsonPath("$.patenteId").value("PAT-108001"))
                 .andExpect(jsonPath("$.tituloPatente").value("Aleación de hierro, cobalto y níquel"))
                 .andExpect(jsonPath("$.estadoPatente").value("CONCEDIDA"))
@@ -58,6 +59,12 @@ class FichaConflictoIntegracionTest extends IntegracionBase {
                 .andExpect(jsonPath("$.fechaVencimiento").value("15/03/2045"))
                 .andExpect(jsonPath("$.reivindicaciones.length()").value(2))
                 .andExpect(jsonPath("$.reivindicaciones[1]").value("2. Con cobalto"))
+                .andExpect(jsonPath("$.formulaEvaluada.nombre").value("Aleación Cuchilla Diamante A"))
+                .andExpect(jsonPath("$.formulaEvaluada.aplicacionTecnica")
+                        .value("Cadena de corte para motosierra Ripit 5000"))
+                .andExpect(jsonPath("$.formulaEvaluada.componentes.length()").value(4))
+                .andExpect(jsonPath("$.formulaEvaluada.componentes[0].nombreMaterial").value("Hierro"))
+                .andExpect(jsonPath("$.formulaEvaluada.componentes[0].porcentaje").value(60.0))
                 .andExpect(jsonPath("$.motivoDescarte").isEmpty())
                 .andExpect(jsonPath("$.usuarioDescarte").isEmpty());
     }

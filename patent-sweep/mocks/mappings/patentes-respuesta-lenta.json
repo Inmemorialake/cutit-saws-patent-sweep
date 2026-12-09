@@ -3,7 +3,7 @@
   "request": {
     "method": "GET",
     "urlPath": "/patentes/buscar",
-    "queryParameters": { "terminos": { "contains": "LENTA-SIMULADA" } }
+    "queryParameters": { "terminos": { "matches": ".*LENTA[ -]SIMULADA.*" } }
   },
   "response": {
     "status": 200,

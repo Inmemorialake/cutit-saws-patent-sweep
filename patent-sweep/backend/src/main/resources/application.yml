@@ -77,6 +77,9 @@ patentsweep:
     # D-14: primer barrido poco después de arrancar; los siguientes, según la frecuencia de HU-06 (1 día por defecto).
     al-iniciar: ${BARRIDO_AL_INICIAR:true}
     retraso-inicial: ${BARRIDO_RETRASO_INICIAL:30s}
+    # Envía a Materiales el dictamen INFRACCION (sin ticket) al detectar conflictos en una fórmula aprobada.
+    dictamen-materiales:
+      habilitado: ${BARRIDO_DICTAMEN_MATERIALES:false}
   materiales:
     url-base: ${MATERIALES_URL:http://apis-simuladas:8080}
     api-key: ${MATERIALES_API_KEY:}

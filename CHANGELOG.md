@@ -11,6 +11,18 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Agregado
 
+- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el
+  conflicto. En la GUI se puede abrir la comparación desde el código de fórmula o desde el botón de la ficha; los
+  conflictos sin instantánea histórica se identifican explícitamente.
+- GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
+  agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
+- HU-01: cuando el barrido automático registra conflictos vigentes en una fórmula aprobada, envía a Materiales el
+  dictamen `INFRACCION` sin ticket, con `origen: BARRIDO_AUTOMATICO` y un mensaje (`DictamenBarridoService`). Está
+  apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales lo acepte, y un fallo del envío no
+  interrumpe el barrido. `DictamenPatenteDTO` gana `origen` y `mensaje`, que se omiten cuando son nulos.
+- Simulador de patentes: nuevas patentes de un solo material o sin materiales (`PAT-100005` a `PAT-100009`,
+  `PAT-200003`, `PAT-200004`, `PAT-400001` a `PAT-400003`) y mock para «Aislante para herramienta industrial». No
+  cambian los conflictos esperados de las fórmulas simuladas.
 - HU-11: `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`) devuelve las clasificaciones, el
   rango de fecha relativo, la frecuencia del barrido y la fecha de vigencia de la configuración activa; si nunca se
   modificó, devuelve la inicial. Falla con 500 y el mensaje del PB si no se puede leer.
@@ -20,6 +32,11 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Dictamen a Materiales: el identificador del conflicto se envía siempre con seis dígitos y el título se corta a 60
+  caracteres, como exige su contrato (hay patentes de 61 y 62 caracteres); el dictamen del barrido envía como máximo 50
+  patentes.
+- Simulador de patentes: las aplicaciones de prueba reconocen también `FALLO SIMULADO` y `LENTA SIMULADA` (sin guion), que
+  son los textos cargados en Materiales; los textos con guion siguen funcionando.
 - Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
   (`formulas[]`, `totalPaginas`) y no un arreglo; el cliente lo lee con `PaginaFormulasAprobadasDTO`, acepta
   `formulaId` como código y ya no deserializa `fechaUltimaActualizacion`, que no se usaba. Los mocks y las
@@ -31,6 +48,13 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- GUI: todas las tablas muestran 10 filas por página como máximo (antes 3 alertas, 7 eventos de historial y 4
+  elementos en búsqueda manual). En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos no
+  desplazan la página: los filtros quedan arriba, la paginación abajo y las filas se desplazan dentro de su marco con
+  el encabezado fijo. En conflictos el código y el título de la patente van en una línea.
+- GUI: preparada para restringir la consulta de conflictos al rol `ADMINISTRADOR`: el menú oculta Gestión de Conflictos
+  al rol `SERVICIO`, los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la ficha
+  lo devuelve a su vista. El backend sigue autorizando cada endpoint.
 - Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
   convierte las fechas existentes (ADR-013).
 - GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al

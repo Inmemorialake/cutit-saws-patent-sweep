@@ -691,6 +691,60 @@ dl.detalle,
 .fila-agregar input {
   flex: 1;
 }
+.selector-clasificacion {
+  position: relative;
+}
+.sugerencias-clasificacion {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-control);
+  box-shadow: var(--sombra-2);
+}
+.sugerencia-clasificacion {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.sugerencia-clasificacion:hover:not(:disabled) {
+  color: var(--texto);
+  background: var(--elevada);
+  border-color: var(--borde);
+  box-shadow: none;
+  transform: none;
+}
+.sugerencia-clasificacion:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sugerencia-codigo,
+.sugerencia-tipo,
+.sugerencia-estado {
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sugerencia-tipo,
+.sugerencia-estado {
+  color: var(--suave);
+}
+.sugerencia-descripcion {
+  min-width: 0;
+  color: var(--suave);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
 .contador-cfg {
   margin: 0.45rem 0 0;
   font-size: 0.875rem;
@@ -735,6 +789,14 @@ dl.detalle,
   color: var(--error);
   box-shadow: none;
   transform: none;
+}
+@media (max-width: 560px) {
+  .sugerencia-clasificacion {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .sugerencia-descripcion {
+    grid-column: 1 / -1;
+  }
 }
 .check-rango {
   display: inline-flex;
@@ -965,7 +1027,23 @@ textarea {
   animation: abrir var(--normal) var(--curva) both;
 }
 .dialogo-ancho {
-  width: min(50rem, calc(100vw - 2rem));
+  width: min(68rem, calc(100vw - 2rem));
+}
+/* La ficha siempre tiene el mismo tamaño: si el contenido no cabe, se desplaza solo el cuerpo y los botones quedan a la vista. */
+#ficha-dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(48rem, calc(100vh - 2rem));
+}
+#ficha-dialogo #ficha-contenido {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+#ficha-dialogo .acciones {
+  flex: none;
+  padding-top: 1rem;
 }
 .dialogo::backdrop {
   background: rgb(14 19 26 / 45%);
@@ -990,6 +1068,23 @@ textarea {
 }
 .ficha-seccion {
   margin-top: 1.25rem;
+}
+.comparacion-fichas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.comparacion-fichas.sin-comparacion {
+  grid-template-columns: minmax(0, 1fr);
+}
+.comparacion-fichas > [hidden] {
+  display: none;
+}
+.comparacion-fichas .ficha-seccion {
+  min-width: 0;
+}
+.comparacion-fichas .tabla-wrap {
+  margin-top: 1rem;
 }
 .ficha-seccion + .ficha-seccion {
   padding-top: 1.25rem;
@@ -1156,6 +1251,9 @@ textarea {
 
 /* ---------- Pantallas angostas: el menú pasa arriba (WCAG 1.4.10) ---------- */
 @media (max-width: 720px) {
+  .comparacion-fichas {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .app {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -1269,5 +1367,175 @@ textarea {
   .tarjeta-login::before,
   .centrado::before {
     display: none;
+  }
+}
+
+/* ---------- Tablas largas: la página no se desplaza, la tabla sí ----------
+   En pantallas anchas y altas, Búsqueda Manual, Historial y Gestión de Conflictos ocupan exactamente la ventana: los
+   filtros quedan arriba, la paginación abajo y las filas (10 por página) se desplazan dentro de su marco con el
+   encabezado fijo. En pantallas pequeñas la página se desplaza como siempre. --alto-barra es el alto de la barra
+   superior; los 5rem son el relleno del contenido. */
+:root {
+  --alto-barra: 68px;
+}
+/* Código y título de la patente van en una sola línea (el título completo está en el atributo title) para que quepan más filas. */
+#conflictos-resultado td.ancho {
+  min-width: 0;
+}
+#conflictos-resultado td,
+#busqueda-resultado td {
+  padding-block: 0.45rem;
+}
+#busqueda-resultado td.ancho {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#conflictos-resultado td.ancho {
+  white-space: nowrap;
+}
+#conflictos-resultado td.ancho div {
+  display: inline;
+  margin-right: 0.6rem;
+  font-weight: 600;
+}
+#conflictos-resultado td.ancho small {
+  display: inline-block;
+  max-width: 13ch;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  #pantalla-conflictos:not([hidden]),
+  #pantalla-historial:not([hidden]),
+  #pantalla-busqueda:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--alto-barra) - 3rem);
+  }
+  /* Todo (incluido el menú lateral) se escala igual en todas las pantallas con el alto de la ventana, para que quepan las 10 filas. */
+  :root {
+    font-size: clamp(8px, 1.75vh, 16px);
+    --alto-barra: 4.25rem;
+  }
+  /* Menos espacio perdido arriba para que quepan más filas. */
+  .contenido:has(#pantalla-conflictos:not([hidden])),
+  .contenido:has(#pantalla-historial:not([hidden])),
+  .contenido:has(#pantalla-busqueda:not([hidden])),
+  .contenido:has(#pantalla-estado:not([hidden])),
+  .contenido:has(#pantalla-configuracion:not([hidden])) {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  #pantalla-conflictos .titulo-vista,
+  #pantalla-historial .titulo-vista,
+  #pantalla-busqueda .titulo-vista,
+  #pantalla-estado .titulo-vista,
+  #pantalla-configuracion .titulo-vista {
+    margin-bottom: 0.6rem;
+    font-size: 1.35rem;
+  }
+  #pantalla-conflictos .fila-form,
+  #pantalla-historial .fila-form,
+  #pantalla-busqueda .fila-form,
+  #pantalla-estado .fila-form {
+    padding: 0.7rem 1rem;
+  }
+  #pantalla-conflictos .ayuda,
+  #pantalla-historial .ayuda,
+  #pantalla-busqueda .ayuda,
+  #pantalla-estado .ayuda {
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
+  }
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap,
+  #pantalla-estado .tabla-wrap {
+    margin-top: 0.6rem;
+    /* Mínimo de unas 6 filas: si la ventana es más baja, la página se desplaza en vez de aplastar la tabla. */
+    min-height: 10rem;
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-historial .resumen,
+  #pantalla-busqueda .resumen {
+    margin-top: 0.6rem;
+  }
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .paginacion {
+    margin-top: 0.6rem;
+  }
+  #conflictos-resultado,
+  #historial-resultado,
+  #busqueda-resultado {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #pantalla-conflictos .tabla-wrap,
+  #pantalla-historial .tabla-wrap,
+  #pantalla-busqueda .tabla-wrap {
+    flex: 0 1 auto;
+    overflow: auto;
+  }
+  /* Con la página llena (10 filas) la tabla reparte el alto sobrante entre las filas y la paginación queda abajo. */
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) {
+    flex: 1 1 auto;
+  }
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) table {
+    height: 100%;
+  }
+  #pantalla-conflictos .tabla-wrap thead th,
+  #pantalla-historial .tabla-wrap thead th,
+  #pantalla-busqueda .tabla-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 1px 0 var(--borde);
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-conflictos .paginacion,
+  #pantalla-historial .resumen,
+  #pantalla-historial .paginacion,
+  #pantalla-busqueda .resumen,
+  #pantalla-busqueda .paginacion {
+    flex: none;
+  }
+
+  /* Configuración: frecuencia y criterios lado a lado para que quepan en la pantalla sin desplazarla. */
+  #pantalla-configuracion:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-content: start;
+    gap: 0 1.5rem;
+  }
+  #pantalla-configuracion > .titulo-vista,
+  #pantalla-configuracion > .sub,
+  #pantalla-configuracion > #cfg-carga-estado {
+    grid-column: 1 / -1;
+  }
+  #pantalla-configuracion .bloque-vista {
+    margin-top: 0.4rem;
+  }
+  #pantalla-configuracion .separador-cfg {
+    margin-top: 0.4rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #pantalla-configuracion .bloque-cfg + .bloque-cfg {
+    margin-top: 0.8rem;
+  }
+  #pantalla-configuracion .sub,
+  #pantalla-configuracion .ayuda {
+    margin-bottom: 0.5rem;
   }
 }
