@@ -30,6 +30,12 @@ Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar
 - Los ADR citan en «Relacionado con» las decisiones DA-14 a DA-20 del DAS V4.0 según su tabla 19 (anexo A), y la
   sección 8 de `patent-sweep/README.md` relaciona cada decisión DA vigente con el código (DA-05 a DA-11 ya volvieron).
 
+### Documentado
+
+- ADR-015: `ConflictoDetectadoEvent`, la entidad `Notificacion`, su repositorio, la tabla `notificacion` y el pool
+  `notificacionExecutor` siguen sin uso desde D-24, pero se conservan como punto de extensión para un aviso por correo
+  con la API de Notificaciones. Sin cambios de código ni de esquema.
+
 ## [1.0.0-beta.7] — 2026-12-09 · Sprint 3
 
 Cierra el Sprint 3: HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso

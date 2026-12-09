@@ -61,7 +61,7 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 |---|---|
 | Documento de Arquitectura de Software (DAS V4.0, vigente) | [`docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf`](docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf) · fuentes de los diagramas en [`docs/arquitectura/diagramas/`](docs/arquitectura/diagramas/) |
 | Product Backlog V3.0 (HU-01 a HU-12) | [`docs/backlog/`](docs/backlog/) |
-| Decisiones de arquitectura (ADR-001 a 014) | [`docs/adrs/`](docs/adrs/) |
+| Decisiones de arquitectura (ADR-001 a 015) | [`docs/adrs/`](docs/adrs/) |
 | Guía de despliegue en AWS | [`docs/despliegue/EC2.md`](docs/despliegue/EC2.md) |
 
 ---
@@ -181,7 +181,7 @@ Flujo completo, convenciones de commits y Definición de Hecho: [`CONTRIBUTING.m
 .
 ├── .github/          workflows (ci.yml, cd.yml) y plantilla de PR
 ├── docs/
-│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-014)
+│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-015)
 │   ├── arquitectura/ DAS V4.0 (PDF, DOCX y fuentes PlantUML de los diagramas); la V3.0 queda como historial
 │   ├── backlog/      Product Backlog V3.0
 │   ├── HU/           una especificación por historia de usuario (HU-00 a HU-12)

@@ -10,7 +10,7 @@ Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad
 2. `CONTRIBUTING.md`, `.github/workflows/` y `pom.xml` (reglas de trabajo y calidad).
 3. `docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf` (DAS vigente, al día con el cierre del Sprint 3: DA-01 a DA-20), el backlog V3.0 y ADR-001…007 (diseño original). La V3.0 del DAS se conserva solo como historial.
 
-No implementes funcionalidad «porque está en el DAS»: si el DAS o el backlog no coinciden con el código, manda el código. Para el avance de los sprints, la fuente de verdad es `docs/progress.md` junto con ADR-008…ADR-014.
+No implementes funcionalidad «porque está en el DAS»: si el DAS o el backlog no coinciden con el código, manda el código. Para el avance de los sprints, la fuente de verdad es `docs/progress.md` junto con ADR-008…ADR-015.
 
 ## Estado actual (Sprint 3 cerrado)
 
@@ -41,7 +41,7 @@ No existe todavía:
 
 - Aviso por correo con la API de Notificaciones, reenvío de avisos fallidos en el siguiente barrido y envío de `SIN_INFRACCION` al descartar el último conflicto (fuera del alcance de HU-12, D-24).
 - Registro y administración de usuarios: las cuentas iniciales se siembran desde variables de entorno y se guardan en PostgreSQL (DA-11 restaurado parcialmente, ADR-008).
-- `ConflictoDetectadoEvent` se publica en `ConflictoService` cuando un conflicto es nuevo, pero ningún listener lo consume: HU-12 se resolvió con el dictamen del barrido y no con notificaciones. `Notificacion` y su repositorio existen sin uso; el resto del código anterior se recupera desde `238806c` solo cuando una HU lo pida.
+- `ConflictoDetectadoEvent` se publica en `ConflictoService` cuando un conflicto es nuevo, pero ningún listener lo consume: HU-12 se resolvió con el dictamen del barrido y no con notificaciones. `Notificacion`, su repositorio y el pool `notificacionExecutor` existen sin uso y se conservan a propósito como punto de extensión (ADR-015); el resto del código anterior se recupera desde `238806c` solo cuando una HU lo pida.
 
 ## Cómo trabajar en el código
 
@@ -81,6 +81,6 @@ API en `localhost:8085` y Grafana en `localhost:3000`; `GUIA_EJECUCION.md` tiene
 - `docs/ia/` y `docs/referencias/` describen **Materiales/Fórmulas**: son referencia de integración, no código de este módulo.
 - `docs/HU/` tiene un documento por HU implementada (HU-00 a HU-12). Consulta `docs/progress.md` antes de asumir qué HU está implementada.
 - ADR-001…004 recogen el diseño original (ADR-002 quedó superada por ADR-009 y ADR-012); ADR-005 y ADR-007 se leen juntos (SSH quedó sustituido por SSM).
-- ADR-008…ADR-014 dejan sin efecto parcial el arquetipo de ADR-006 y la unicidad por versión de ADR-002 (ADR-009 y ADR-012), y fijan las fechas en hora de Colombia (ADR-013) y el acceso por rol a la consulta de conflictos (ADR-014); el estado real se registra en `docs/progress.md`.
+- ADR-008…ADR-014 dejan sin efecto parcial el arquetipo de ADR-006 y la unicidad por versión de ADR-002 (ADR-009 y ADR-012), y fijan las fechas en hora de Colombia (ADR-013) y el acceso por rol a la consulta de conflictos (ADR-014); ADR-015 explica por qué se conserva el código de notificaciones sin uso; el estado real se registra en `docs/progress.md`.
 - WireMock (`apis-simuladas`) lee `mocks/mappings` solo al arrancar y el CD no lo reinicia: al cambiar un mock, suba la etiqueta `co.edu.univalle.patentsweep.mocks-version` en `docker-compose.yml` para que el despliegue lo recree. `MocksDelRepositorioIntegracionTest` valida los mocks en el CI.
 - No cargar datos reales de patentes en producción; health y Swagger son públicos, las métricas solo salen por el puerto interno de management (ADR-008, ADR-010).

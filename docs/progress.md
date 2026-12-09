@@ -147,6 +147,12 @@ Fuente de verdad para saber qué está implementado. La arquitectura vigente est
       ADR-014) y etiqueta `v1.0.0-beta.7` sobre el merge de `develop` en `main`. `mvn clean verify` pasa (con Docker), JaCoCo y
       Checkstyle en verde; el conteo de pruebas está en [`pruebas/plan-e-informe-de-pruebas.md`](pruebas/plan-e-informe-de-pruebas.md).
 
+## Después de `v1.0.0-beta.7` (cierre de documentación y deuda técnica)
+
+- [x] ADR-015: se conservan sin uso `ConflictoDetectadoEvent`, `Notificacion`, su repositorio, la tabla
+      `notificacion` y el pool `notificacionExecutor`, como punto de extensión para un aviso por correo con
+      Notificaciones; se retirarían con una migración y un ADR nuevo si esa integración se descarta.
+
 **Pendientes después del Sprint 3** (no bloquean la versión):
 
 - Prueba conjunta con Materiales del dictamen sin ticket (HU-12) y activación de `BARRIDO_DICTAMEN_MATERIALES`.
