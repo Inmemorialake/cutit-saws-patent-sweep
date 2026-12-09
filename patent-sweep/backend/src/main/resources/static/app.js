@@ -465,7 +465,7 @@
 
   function limpiarResultados() {
     for (const id of [
-      "busqueda-estado", "busqueda-resultado", "historial-estado", "historial-resultado",
+      "busqueda-estado", "busqueda-resultado", "historial-estado", "historial-resumen", "historial-resultado",
       "estado-estado", "estado-resultado", "conflictos-estado", "conflictos-resultado",
       "cfg-estado", "cfg-resultado", "frec-estado", "frec-resultado", "cfg-carga-estado",
     ])
@@ -671,6 +671,7 @@
      ========================================================================== */
   $("form-historial").addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    $("historial-resumen").replaceChildren();
     $("historial-resultado").replaceChildren();
     const formulaId = leerFormula($("historial-formula"), $("historial-error-campo"), MSG_FORMATO_HISTORIAL);
     if (!formulaId) return $("historial-estado").replaceChildren();
@@ -692,10 +693,12 @@
 
   async function cargarHistorial(formulaId, pagina, enfocar) {
     const estado = $("historial-estado");
+    const resumen = $("historial-resumen");
     const salida = $("historial-resultado");
     const boton = $("historial-boton");
     boton.disabled = true;
     salida.replaceChildren();
+    resumen.replaceChildren();
     cargando(estado, "Consultando historial…");
     try {
       // Una página visual de 7 puede cruzar el límite de 20 eventos del API.
@@ -717,6 +720,8 @@
         eventosPagina.push(...(respuesta.eventos || []).slice(desde, hasta));
       }
       const r = { ...respuestaInicial, eventos: eventosPagina };
+      const primeraPagina = paginaApiInicial === 1 ? respuestaInicial : await obtenerPaginaHistorial(formulaId, 1);
+      pintarResumenHistorial(primeraPagina, resumen, formulaId);
       pintarHistorial(r, salida, formulaId, pagina, enfocar);
       anunciar(estado, eventosPagina.length
         ? `Historial de ${formulaId}: página ${pagina} de ${
@@ -724,21 +729,65 @@
         }, ${plural(total, ["evento", "eventos"])}.`
         : r.mensaje || "No se encontraron registros de historial para esta fórmula");
     } catch (e) {
+      resumen.replaceChildren();
       if (e.estado !== 401) pintarError(estado, e);
     } finally {
       boton.disabled = false;
     }
   }
 
+  function pintarResumenHistorial(r, salida, formulaId) {
+    const total = Number(r.totalEventos || 0);
+    const ultimo = (r.eventos || [])[0];
+    const caja = el("section", { class: "tarjeta" });
+    caja.append(el("h2", { class: "subtitulo-resultado" }, "Resumen de auditoría"));
+    caja.append(
+      el(
+        "p",
+        { class: "resumen" },
+        "Se muestra la última revisión registrada. Debajo se conserva el historial completo para trazabilidad.",
+      ),
+    );
+    const detalle = el("dl", { class: "detalle" });
+    detalle.append(el("dt", {}, "Fórmula"), el("dd", {}, formulaId));
+    detalle.append(el("dt", {}, "Total de eventos"), el("dd", {}, String(total)));
+    if (ultimo) {
+      detalle.append(el("dt", {}, "Última revisión"), el("dd", {}, fmtFechaHora(ultimo.fechaEvento)));
+      detalle.append(
+        el("dt", {}, "Origen (última revisión)"),
+        el("dd", {}, ORIGENES_HISTORIAL[ultimo.tipoOrigen] || ultimo.tipoOrigen || "—"),
+      );
+      detalle.append(
+        el("dt", {}, "Resultado (última revisión)"),
+        el("dd", {}, insignia(RESULTADOS_HISTORIAL, ultimo.resultado)),
+      );
+      detalle.append(
+        el("dt", {}, "Usuario responsable (última revisión)"),
+        el("dd", {}, ultimo.usuarioResponsable || "SISTEMA"),
+      );
+    } else {
+      detalle.append(el("dt", {}, "Última revisión"), el("dd", {}, "Sin registros"));
+    }
+    caja.append(detalle);
+    if (!ultimo) {
+      mostrarAviso(caja, "info", "Sin registros", r.mensaje || "No se encontraron registros de historial para esta fórmula");
+    }
+    salida.append(caja);
+  }
+
   function pintarHistorial(r, salida, formulaId, pagina, enfocar) {
     const eventos = r.eventos || [];
     if (eventos.length === 0) {
-      const caja = el("div");
-      salida.append(caja);
-      mostrarAviso(caja, "info", "Sin registros", r.mensaje || "No se encontraron registros de historial para esta fórmula");
       return;
     }
-    if (r.mensaje) salida.append(el("p", { class: "resumen" }, r.mensaje));
+    salida.append(el("h2", { class: "subtitulo-resultado" }, "Historial completo"));
+    salida.append(
+      el(
+        "p",
+        { class: "resumen" },
+        "Eventos ordenados del más reciente al más antiguo. Use la paginación para revisar revisiones anteriores.",
+      ),
+    );
     const total = r.totalEventos || 0;
     const totalPaginas = paginasTotales(total, TAMANO_HISTORIAL_UI);
     const filas = eventos.map((evento) =>
