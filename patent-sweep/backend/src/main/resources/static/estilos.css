@@ -1003,7 +1003,11 @@ small.suave {
 .insignia.rol::before {
   display: none;
 }
-.nota-version {
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
   color: var(--suave);
   font-size: 0.85rem;
 }
@@ -1370,5 +1374,98 @@ textarea {
   .tarjeta-login::before,
   .centrado::before {
     display: none;
+  }
+}
+
+/* ---------- Ficha: cabecera con botón de cierre ---------- */
+.dialogo-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.dialogo-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  background: transparent;
+  color: var(--suave);
+  font-size: 1.6rem;
+  line-height: 1;
+  box-shadow: none;
+}
+.dialogo-x:hover:not(:disabled) {
+  background: var(--elevada);
+  color: var(--texto);
+  box-shadow: none;
+  transform: none;
+}
+
+/* La cabecera y los botones de la ficha quedan visibles al desplazar su contenido (es un diálogo largo). */
+#ficha-dialogo .dialogo-cabecera {
+  position: sticky;
+  top: -1.75rem;
+  z-index: 2;
+  margin: -1.75rem -1.75rem 0;
+  padding: 1.5rem 1.75rem 0.5rem;
+  background: var(--superficie);
+}
+#ficha-dialogo .acciones {
+  position: sticky;
+  bottom: -1.75rem;
+  z-index: 2;
+  margin: 1.25rem -1.75rem -1.75rem;
+  padding: 0.9rem 1.75rem;
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+}
+
+/* ---------- Filas que abren la ficha: la flecha final avisa que son clicables ---------- */
+tr.fila-clic td:last-child {
+  position: relative;
+  padding-right: 2.3rem;
+}
+tr.fila-clic td:last-child::after {
+  content: "\203A";
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  color: var(--suave);
+  font-size: 1.5rem;
+  line-height: 1;
+  transform: translateY(-55%);
+  transition: transform var(--rapida) var(--curva), color var(--rapida) var(--curva);
+}
+tr.fila-clic:hover td:last-child::after,
+tr.fila-clic:focus-within td:last-child::after {
+  color: var(--primario);
+  transform: translate(3px, -55%);
+}
+tr.fila-clic:focus-within {
+  background: var(--info-bg);
+}
+
+/* ---------- Filtros y encabezado de tabla fijos al desplazar ----------
+   Solo en pantallas anchas y altas: en celulares los filtros taparían la lista. Las variables
+   --pegado-filtros y --pegado-tabla las calcula app.js (medirElementosFijos) con las alturas reales.
+   overflow: clip recorta las esquinas redondeadas sin crear un contenedor de desplazamiento, que
+   rompería position: sticky. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .tabla-wrap {
+    overflow: clip;
+  }
+  .filtros-fijos {
+    position: sticky;
+    top: var(--pegado-filtros, 0);
+    z-index: 40;
+  }
+  .tabla-wrap thead th {
+    position: sticky;
+    top: var(--pegado-tabla, 0);
+    z-index: 30;
+    box-shadow: 0 1px 0 var(--borde);
   }
 }
