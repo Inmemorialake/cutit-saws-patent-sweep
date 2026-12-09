@@ -152,12 +152,18 @@ Fuente de verdad para saber qué está implementado. La arquitectura vigente est
 - [x] ADR-015: se conservan sin uso `ConflictoDetectadoEvent`, `Notificacion`, su repositorio, la tabla
       `notificacion` y el pool `notificacionExecutor`, como punto de extensión para un aviso por correo con
       Notificaciones; se retirarían con una migración y un ADR nuevo si esa integración se descarta.
+- [x] Pruebas de arquitectura con ArchUnit (`ArquitecturaTest`, 5 reglas del DAS) y `ConfiguracionRepository` sin
+      operaciones de borrado (DA-10).
+- [x] Carpeta de HU-11 en la colección de Postman (200, 401 y 403), probada con Newman en local.
+- [x] [`pruebas/plan-e-informe-de-pruebas.md`](pruebas/plan-e-informe-de-pruebas.md): estrategia, número de pruebas
+      por tipo, cobertura, Newman y lo que no se prueba automáticamente.
+- [x] Documentación al día (README del backend, `AGENTS.md`, DAS V4.0 con sus fuentes PlantUML, ADR-013 aceptada,
+      `.mailmap`) y etiqueta y GitHub Releases de `v1.0.0-beta.1` a `v1.0.0-beta.7`.
 
 **Pendientes después del Sprint 3** (no bloquean la versión):
 
 - Prueba conjunta con Materiales del dictamen sin ticket (HU-12) y activación de `BARRIDO_DICTAMEN_MATERIALES`.
 - Aviso por correo con la API de Notificaciones, si su equipo agrega un tipo de alerta de patentes.
-- Carpeta de HU-11 en la colección de Postman.
 
 Las integraciones con otros equipos (Materiales/Fórmulas y Notificaciones), sus pendientes y la guía de acceso
 para la cuenta `SERVICIO` están en [`docs/integraciones.md`](integraciones.md).

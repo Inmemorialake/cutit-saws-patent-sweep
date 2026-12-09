@@ -68,8 +68,8 @@ mvn clean verify
 
 | Qué | Detalle |
 |---|---|
-| Pruebas | JUnit 5 + Mockito (estilo AAA): pruebas de controladores (`@WebMvcTest`), servicios, clientes, `GlobalExceptionHandlerTest` y pruebas de integración con PostgreSQL (Testcontainers) |
-| Cobertura | JaCoCo. `verify` **falla** si `service` o `exception` bajan del 80 % de líneas o ramas. Reporte en `backend/target/site/jacoco/index.html`. Hoy: 100 % |
+| Pruebas | JUnit 5 + Mockito (estilo AAA): pruebas de controladores (`@WebMvcTest`), servicios, clientes (`MockRestServiceServer`), handlers, reglas de arquitectura (ArchUnit) y pruebas de integración con PostgreSQL (Testcontainers) y WireMock |
+| Cobertura | JaCoCo. `verify` **falla** si `service` o `exception` bajan del 80 % de líneas o ramas. Reporte en `backend/target/site/jacoco/index.html`. Cobertura actual y número de pruebas por tipo: [plan e informe de pruebas](../docs/pruebas/plan-e-informe-de-pruebas.md) |
 | Estilo | Checkstyle (`backend/config/checkstyle/checkstyle.xml`), también ligado a `verify` |
 
 ## 5. Integración continua y SonarCloud

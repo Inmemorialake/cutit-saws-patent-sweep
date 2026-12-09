@@ -190,6 +190,7 @@ Flujo completo, convenciones de commits y Definición de Hecho: [`CONTRIBUTING.m
 │   ├── ia/           prompts y salidas usados con asistentes de IA
 │   ├── perfiles-tecnicos/ integración con Materiales y Fabricación
 │   ├── postman/      colección y entornos de Postman
+│   ├── pruebas/      plan e informe de pruebas (tipos, conteo, cobertura, Newman)
 │   ├── progress.md · discrepancias.md · integraciones.md   estado, decisiones D-n y estado de las integraciones
 │   └── referencias/  material de apoyo (análisis de HU de Materiales)
 ├── infra/aws/        plantilla CloudFormation: documento SSM de despliegue, usuario de CD y perfil de instancia
