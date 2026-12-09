@@ -48,13 +48,14 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Cambiado
 
-- GUI: Gestión de Conflictos ajusta las filas por página a la altura de la ventana (2, 4, 5 o 10) para que la página
-  no se desplace y los filtros queden siempre a la vista; se recalcula al cambiar el tamaño de la ventana.
+- GUI: Gestión de Conflictos muestra 20 filas por página, como pide el PB. En pantallas anchas y altas la página no se
+  desplaza: los filtros quedan arriba, la paginación abajo y las filas se desplazan dentro de su marco con el
+  encabezado de la tabla fijo.
 - GUI: preparada para restringir la consulta de conflictos al rol `ADMINISTRADOR`: el menú oculta Gestión de Conflictos
   al rol `SERVICIO`, los números de conflicto de Estado de Barrido dejan de ser enlaces para ese rol y la ruta de la ficha
   lo devuelve a su vista. El backend sigue autorizando cada endpoint.
-- GUI: limita las filas visibles por página a 3 alertas, 7 eventos de historial y 4 elementos en búsqueda manual y
-  gestión de conflictos; el backend y sus tamaños de página no cambian.
+- GUI: limita las filas visibles por página a 3 alertas, 7 eventos de historial y 4 elementos en búsqueda
+  manual; el backend y sus tamaños de página no cambian.
 - Fechas en hora de Colombia (UTC-5) en toda la aplicación, configurable con `ZONA_HORARIA`. La migración V10
   convierte las fechas existentes (ADR-013).
 - GUI accesible (WCAG 2.2 AA, auditoría en `docs/auditoria-frontend/`): 0 violaciones de axe, errores junto al

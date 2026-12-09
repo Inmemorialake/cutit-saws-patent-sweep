@@ -12,10 +12,7 @@
   const TAMANO_BUSQUEDA_UI = 4;
   const TAMANO_ALERTAS_UI = 3;
   const TAMANO_HISTORIAL_UI = 7;
-  const TAMANO_CONFLICTOS_UI = 4;
-  /* Filas por página de Gestión de Conflictos: se ajustan a la altura de la pantalla para que la página no se desplace.
-     Tienen que dividir en partes iguales la página del backend (20); si no, una página de la GUI cruzaría dos. */
-  const FILAS_CONFLICTOS_POSIBLES = [2, 4, 5, 10];
+  const TAMANO_CONFLICTOS_UI = 20; // una página del backend; la tabla se desplaza dentro de su marco
 
   const MSG_FORMATO = "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
   const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
@@ -857,8 +854,6 @@
      HU-07: gestión de conflictos
      ========================================================================== */
   let filtrosConflictos = {}; // filtros aplicados: la paginación y el orden los conservan
-  let filasConflictos = TAMANO_CONFLICTOS_UI;
-  let paginaConflictos = 1;
   const cacheConflictos = new Map();
   const ORDEN_INICIAL = { ordenarPor: "fechaDeteccion", direccion: "desc" };
   let ordenConflictos = { ...ORDEN_INICIAL };
@@ -884,7 +879,7 @@
       params.set("ordenarPor", ordenarPor);
       params.set("direccion", direccion);
     }
-    const inicio = inicioPagina(pagina, filasConflictos);
+    const inicio = inicioPagina(pagina, TAMANO_CONFLICTOS_UI);
     const paginaApi = Math.floor(inicio / TAMANO_PAGINA_BACKEND) + 1;
     if (paginaApi > 1 || params.size > 0) params.set("pagina", String(paginaApi));
     const consulta = params.toString();
@@ -900,12 +895,10 @@
         cacheConflictos.set(claveCache, r);
       }
       filtrosConflictos = filtros;
-      paginaConflictos = pagina;
       pintarConflictos(r, salida, pagina, enfocar);
-      if (ajustarFilasConflictos()) return cargarConflictos(Math.floor(inicio / filasConflictos) + 1, filtros, enfocar);
       anunciar(estado, (r.conflictos || []).length
         ? `${plural(r.totalConflictos, ["conflicto", "conflictos"])}. Página ${pagina} de ${
-          paginasTotales(r.totalConflictos, filasConflictos)
+          paginasTotales(r.totalConflictos, TAMANO_CONFLICTOS_UI)
         }.`
         : r.mensaje || "No se encontraron conflictos con los filtros aplicados");
     } catch (e) {
@@ -914,37 +907,6 @@
       boton.disabled = false;
     }
   }
-
-  /* Mide cuánto se pasa (o cuánto sobra) la página frente a la ventana y elige cuántas filas muestra la tabla.
-     Devuelve true si cambió el número de filas y hay que volver a pintar. */
-  function ajustarFilasConflictos() {
-    const filas = document.querySelectorAll("#conflictos-resultado tbody tr");
-    if (!filas.length || $("pantalla-conflictos").hidden) return false;
-    const altoFila = filas[0].offsetHeight || 1;
-    // Base del contenido (con su margen inferior) frente a la altura de la ventana; scrollHeight no sirve porque
-    // nunca baja de la altura de la ventana y no deja ver cuánto sobra.
-    const base = document.querySelector(".contenido").getBoundingClientRect().bottom + window.scrollY;
-    const exceso = base - window.innerHeight;
-    // Con la tabla llena, cada fila de más cuesta altoFila píxeles; con filas de menos, sobran.
-    const filasPosibles = FILAS_CONFLICTOS_POSIBLES.filter((n) => {
-      const alturaConN = exceso + (n - filas.length) * altoFila;
-      return alturaConN <= 0;
-    });
-    const nuevas = filasPosibles.length ? Math.max(...filasPosibles) : FILAS_CONFLICTOS_POSIBLES[0];
-    if (nuevas === filasConflictos) return false;
-    // Solo se crece si la tabla estaba llena: con menos filas que el máximo, el alto no dice nada.
-    if (nuevas > filasConflictos && filas.length < filasConflictos) return false;
-    filasConflictos = nuevas;
-    return true;
-  }
-  let temporizadorAjuste = null;
-  window.addEventListener("resize", () => {
-    clearTimeout(temporizadorAjuste);
-    temporizadorAjuste = setTimeout(() => {
-      if ($("pantalla-conflictos").hidden || !$("vista-app") || $("vista-app").hidden) return;
-      if (ajustarFilasConflictos()) cargarConflictos(Math.floor(((paginaConflictos - 1) * filasConflictos) / filasConflictos) + 1, filtrosConflictos);
-    }, 250);
-  });
 
   function limpiarFiltrosConflictos() {
     abrirConflictos();
@@ -996,9 +958,9 @@
       return;
     }
     const total = r.totalConflictos || 0;
-    const totalPaginas = paginasTotales(total, filasConflictos);
-    const offset = inicioPagina(pagina, filasConflictos) % TAMANO_PAGINA_BACKEND;
-    const conflictosPagina = lista.slice(offset, offset + filasConflictos);
+    const totalPaginas = paginasTotales(total, TAMANO_CONFLICTOS_UI);
+    const offset = inicioPagina(pagina, TAMANO_CONFLICTOS_UI) % TAMANO_PAGINA_BACKEND;
+    const conflictosPagina = lista.slice(offset, offset + TAMANO_CONFLICTOS_UI);
     salida.append(
       el("p", { class: "resumen" }, `${plural(total, ["conflicto", "conflictos"])}, página ${pagina} de ${totalPaginas}`),
     );

@@ -1372,3 +1372,39 @@ textarea {
     display: none;
   }
 }
+
+/* ---------- Gestión de Conflictos: la página no se desplaza, la tabla sí ----------
+   En pantallas anchas y altas, la vista ocupa exactamente la ventana: los filtros quedan arriba, la paginación abajo
+   y las filas (hasta 20 por página) se desplazan dentro de su marco con el encabezado fijo. En pantallas pequeñas la
+   página se desplaza como siempre. --alto-barra es el alto de la barra superior; los 5rem son el relleno del contenido. */
+:root {
+  --alto-barra: 68px;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  #pantalla-conflictos:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--alto-barra) - 5rem);
+  }
+  #pantalla-conflictos #conflictos-resultado {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #pantalla-conflictos .tabla-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  #pantalla-conflictos .tabla-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 1px 0 var(--borde);
+  }
+  #pantalla-conflictos .resumen,
+  #pantalla-conflictos .paginacion {
+    flex: none;
+  }
+}
