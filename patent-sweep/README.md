@@ -3,8 +3,8 @@
 Servicio de vigilancia de patentes de la plataforma de Cutit Saws Ltd. — curso 750021C Desarrollo de Software II,
 Universidad del Valle, 2026-2.
 
-Este directorio contiene el backend de Patent Sweep: la estructura del DAS V3.0 hecha código, con HU-00, HU-01,
-HU-02 y HU-04 del Sprint 1, sus pruebas, CI y despliegue. El arquetipo de registro de patentes del Sprint 0 se
+Este directorio contiene el backend de Patent Sweep: la estructura del DAS V3.0 hecha código, con las historias
+HU-00 a HU-12 (Sprints 1 a 3), su interfaz web, sus pruebas, CI y despliegue. El arquetipo de registro de patentes del Sprint 0 se
 retiró (ver [ADR-006](../docs/adrs/ADR-006-arquetipo-sprint-0-una-transaccion.md) y `docs/progress.md`).
 
 ## 1. Resumen arquitectónico
@@ -125,7 +125,7 @@ patent-sweep/
         │   ├── model/        Data Access Layer: entidades y enums
         │   ├── config/       Utility Layer: OpenApiConfig
         │   └── exception/    Utility Layer: GlobalExceptionHandler (ProblemDetail) y excepciones propias
-        ├── main/resources/   application*.yml y db/migration (Flyway V1–V8)
+        ├── main/resources/   application*.yml y db/migration (Flyway V1–V10)
         └── test/             pruebas unitarias y de capa web
 ```
 
@@ -158,7 +158,7 @@ precalculado, JWT + RBAC) vuelven con las HU que las necesitan. Su última imple
   si se decide restringirla, se puede desactivar con `springdoc.swagger-ui.enabled=false`.
 - `/actuator/prometheus` solo es accesible sin JWT por el puerto interno de management; por el puerto de la API exige JWT
   (ADR-008, ADR-010).
-- HU-01, HU-02 y HU-04 están implementadas. HU-05 a HU-12 siguen pendientes; consulte el estado vigente en
+- Las doce historias están implementadas (HU-12 adaptada: avisa a Materiales con un dictamen, apagado por defecto); consulte el estado vigente en
   [`docs/progress.md`](../docs/progress.md).
 - `restart: unless-stopped` reinicia el contenedor si el proceso termina, pero no si queda `unhealthy`.
 - Spring Boot 3.5.x puede quedar fuera del soporte de código abierto. Migrar a 4.x es una tarea planificada: exige

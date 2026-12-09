@@ -6,7 +6,8 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 ## Estado actual
 
 - [x] **Fase 0 — Gobernanza**: ADR-008 (restauración Sprint 1), ADR-009 (dedupe por pareja),
-      ADR-010 (monitoreo y HTTPS), ADR-011 (TimeLimiter global para integraciones),
+      ADR-010 (monitoreo y HTTPS), ADR-011 (TimeLimiter global para integraciones), ADR-012 (`UNIQUE` por pareja),
+      ADR-013 (fechas en hora de Colombia), ADR-014 (acceso por rol a la consulta de conflictos),
       `docs/discrepancias.md`, este archivo y entrada en `CHANGELOG.md`.
 - [x] **Fase 1 — HU-00: cimientos** (commits `edc4a36`, `3a9fc6d` y el cierre de esta fase)
   - [x] 1/3 dependencias, configuración, seguridad JWT, clientes base y variables de entorno.
@@ -77,7 +78,7 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
   `mvn -f patent-sweep/backend/pom.xml clean verify` pasa con 263 pruebas, JaCoCo y Checkstyle en verde;
   la sintaxis de `app.js`, Compose y la imagen Docker también se verificaron.
 - [x] **HU-08 — ficha de la patente en conflicto (adelantada del Sprint 3)**: `GET /api/v1/patentes/conflictos/{conflictoId}`
-  (cualquier rol autenticado) lee la ficha de la base de PS, sin consultar la fuente externa; 400/404/500 con los
+  (solo `ADMINISTRADOR` desde el Sprint 3, ADR-014) lee la ficha de la base de PS, sin consultar la fuente externa; 400/403/404/500 con los
   mensajes del PB. La GUI la abre en un modal desde cualquier fila con `#conflicto/{id}` (HU-02, HU-04 y HU-07),
   con «Cerrar», «Descartar Conflicto» (HU-09) y «Volver a Conflictos» en el 404. Detalle en `docs/HU/HU-08.md`.
 
@@ -112,22 +113,44 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
 
   Después de la corrida se restauraron los criterios de búsqueda que había en producción.
 
-## Sprint 3 (pendiente)
+## Sprint 3 (cerrado — `v1.0.0-beta.7`)
 
-- [x] HU-08 — ficha del conflicto (adelantada; ver arriba).
+- [x] HU-08 — ficha del conflicto (adelantada al Sprint 2; ver arriba). En el Sprint 3 gana la fórmula histórica
+      (`formulaEvaluada`) y la comparación desde el botón de la ficha.
 - [x] HU-06 — `PUT /api/v1/patentes/configuracion/frecuencia` (solo `ADMINISTRADOR`), con `FrecuenciaController`
       y `FrecuenciaBarridoService`. Guarda una nueva configuración activa que conserva los criterios de HU-10, y
       la GUI suma el bloque «Frecuencia» en Configuración de Barrido. La frecuencia rige desde la ejecución que
-      sigue al barrido ya agendado (D-20), y el formulario arranca vacío hasta que exista HU-11 (D-21). Detalle en
-      `docs/HU/HU-06.md`. `mvn clean verify` pasa con 400 pruebas (con Docker), JaCoCo y Checkstyle en verde; la GUI se
-      revisó en Chrome headless (validaciones, guardado y restauración) y Newman pasa las carpetas de HU-06 y HU-10.
-- [ ] HU-11 — consultar los criterios de búsqueda vigentes (`ConfiguracionService.criteriosVigentes()` ya existe).
-- [ ] HU-12 — notificación automática ante un conflicto (`ConflictoDetectadoEvent` ya se publica; faltan los
-      listeners; `Notificacion` y su repositorio ya existen).
+      sigue al barrido ya agendado (D-20). Detalle en `docs/HU/HU-06.md`. `mvn clean verify` pasa con 400 pruebas
+      (con Docker), JaCoCo y Checkstyle en verde; la GUI se revisó en Chrome headless (validaciones, guardado y
+      restauración) y Newman pasa las carpetas de HU-06 y HU-10.
+- [x] HU-11 — `GET /api/v1/patentes/configuracion/criterios-busqueda` (solo `ADMINISTRADOR`): devuelve en una
+      respuesta las clasificaciones, el rango de fecha relativo, la frecuencia y la fecha de vigencia de la
+      configuración activa (la inicial si nunca se modificó), con 401/403/500 y el mensaje del PB. La GUI de
+      Configuración de Barrido carga esos valores al abrirse y bloquea los botones de guardar si la lectura falla;
+      cierra D-21. Detalle en `docs/HU/HU-11.md`.
+- [x] HU-12 — aviso automático de conflictos, **adaptado** (D-24): en lugar de la API de Notificaciones (que no
+      tiene un tipo de alerta de patentes), `DictamenBarridoService` envía a Materiales el dictamen `INFRACCION` sin
+      ticket (`origen: BARRIDO_AUTOMATICO`) cuando el barrido deja conflictos `DETECTADO` en una fórmula aprobada.
+      Apagado por defecto (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales acepte dictámenes sin ticket;
+      un fallo no interrumpe el barrido. Pruebas en `DictamenBarridoServiceTest` y `BarridoServiceTest`; falta la
+      prueba conjunta con Materiales. Detalle en `docs/HU/HU-12.md`.
+- [x] Restricción de acceso por rol (ADR-014, D-25): `GET /conflictos` (HU-07) y `GET /conflictos/{id}` (HU-08)
+      pasan a ser solo `ADMINISTRADOR` y responden 403 con `SERVICIO`; la GUI muestra a `SERVICIO` solo Estado de
+      Barrido. Pruebas de controlador e integración actualizadas.
+- [x] Auditoría y corrección del frontend: `docs/auditoria-frontend/`, ADR-013 (fechas en UTC-5, migración V10) y
+      D-22/D-23. 0 violaciones de axe en 14 estados; Content-Security-Policy estricta; nuevo sistema visual
+      («acero templado») con selector de tema claro/oscuro/sistema, 10 filas por página en las tablas y fuente
+      alojada en el servidor.
+- [x] **Cierre del Sprint 3 (`v1.0.0-beta.7`)**: documentación al día con el código (`README.md`, `AGENTS.md`,
+      `CHANGELOG.md`, `docs/progress.md`, `docs/discrepancias.md`, `docs/integraciones.md`, las HU, las guías y
+      ADR-014) y etiqueta `v1.0.0-beta.7` sobre el merge de `develop` en `main`. `mvn clean verify` pasa con más de
+      400 pruebas (con Docker), JaCoCo y Checkstyle en verde.
 
-- [x] Auditoría y corrección del frontend (local, sin subir todavía): `docs/auditoria-frontend/`, ADR-013 (fechas en
-      UTC-5, migración V10) y D-22/D-23. 0 violaciones de axe en 14 estados, 408 pruebas en verde. Falta decidir el
-      estilo visual.
+**Pendientes después del Sprint 3** (no bloquean la versión):
+
+- Prueba conjunta con Materiales del dictamen sin ticket (HU-12) y activación de `BARRIDO_DICTAMEN_MATERIALES`.
+- Aviso por correo con la API de Notificaciones, si su equipo agrega un tipo de alerta de patentes.
+- Carpeta de HU-11 en la colección de Postman.
 
 Las integraciones con otros equipos (Materiales/Fórmulas y Notificaciones), sus pendientes y la guía de acceso
 para la cuenta `SERVICIO` están en [`docs/integraciones.md`](integraciones.md).

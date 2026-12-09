@@ -35,8 +35,8 @@ desde esas nuevas ubicaciones.
 - **HU-03 Evaluación automática** genera un ticket `tck-NNN` aleatorio en cada ejecución. Solo hay 1000 posibles: si
   sale uno ya usado, la primera petición responde 409 (la prueba lo acepta) y basta con volver a ejecutarla. La
   evaluación corre en segundo plano y envía el dictamen al Materiales simulado.
-- **HU-07 Gestión de conflictos** acepta cualquier rol autenticado; con la base vacía las consultas responden 200 con
-  la lista vacía.
+- **HU-07 Gestión de conflictos** y la ficha de **HU-08** exigen rol `ADMINISTRADOR`; con una cuenta `SERVICIO`
+  responden 403 (ADR-014). Con la base vacía las consultas responden 200 con la lista vacía.
 - **HU-06 Frecuencia del barrido** cambia la frecuencia del entorno a 12 HORAS, prueba los cinco 400 del PB y termina
   restaurando la frecuencia inicial (1 DIAS). Si se corta a la mitad, ejecute la última petición. Solo `ADMINISTRADOR`.
 - **HU-10 Criterios de búsqueda** cambia la configuración activa del entorno: la petición válida guarda los valores

@@ -9,7 +9,7 @@ API REST del módulo de **Patent Sweep (Equipo 1)** para la plataforma modular d
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=Inmemorialake_cutit-saws-patent-sweep&metric=bugs)](https://sonarcloud.io/summary/new_code?id=Inmemorialake_cutit-saws-patent-sweep)
 [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=Inmemorialake_cutit-saws-patent-sweep&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=Inmemorialake_cutit-saws-patent-sweep)
 [![Versión](https://img.shields.io/github/v/tag/Inmemorialake/cutit-saws-patent-sweep?include_prereleases&label=versi%C3%B3n)](CHANGELOG.md)
-[![Status](https://img.shields.io/badge/status-Sprint%200%20%E2%80%94%20arquetipo-blue.svg)](docs/adrs/ADR-006-arquetipo-sprint-0-una-transaccion.md)
+[![Status](https://img.shields.io/badge/status-Sprint%203%20cerrado-blue.svg)](docs/progress.md)
 
 ---
 
@@ -24,9 +24,17 @@ Esta API (**Patent Sweep**) es responsable de la **vigilancia y validación cruz
 | **Es consumida por** | Materiales / Fórmulas — validación de componentes contra patentes |
 | **Es consumida por** | Fabricación — validación de lotes de producción |
 
-### Estado actual: Sprint 2 cerrado · `v1.0.0-beta.6`
+### Estado actual: Sprint 3 cerrado · `v1.0.0-beta.7`
 
-El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto) y HU-06 (frecuencia del barrido) del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; HU-11 y HU-12 siguen pendientes. Estado detallado en [`docs/progress.md`](docs/progress.md).
+El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto), HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso automático de conflictos) del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; Estado detallado en [`docs/progress.md`](docs/progress.md).
+
+| Sprint | Historias |
+|---|---|
+| 1 | HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) |
+| 2 | HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda); HU-08 (ficha del conflicto) se adelantó a este sprint |
+| 3 | HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso automático de conflictos), más la GUI renovada y la restricción de la consulta de conflictos al rol `ADMINISTRADOR` |
+
+HU-12 se adaptó: en lugar de la API de Notificaciones, el barrido avisa a Materiales/Fórmulas con un dictamen `INFRACCION`. Ese envío viene **apagado por defecto** (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales acepte dictámenes sin ticket (D-24). El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró. Estado detallado en [`docs/progress.md`](docs/progress.md) y cambios por versión en [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -36,15 +44,15 @@ Arquitectura **multicapa** sobre Java 21 y Spring Boot 3 (DAS DA-02), con base d
 
 ```
 Cliente ──► Busqueda · Evaluacion · EstadoFormula · Historial · Conflicto · FichaConflicto
-            · Descarte · Configuracion  (*Controller: REST, DTO, validación)     /api/v1/patentes/...
+            · Descarte · Configuracion · Frecuencia  (*Controller: REST, DTO, validación)     /api/v1/patentes/...
                  │
                  ▼
             Busqueda · Evaluacion · Barrido · EstadoFormula · ListadoConflictos · Descarte
-            · Configuracion ...  (*Service: reglas de negocio, @Transactional)
+            · Configuracion · FrecuenciaBarrido · DictamenBarrido ...  (*Service: reglas de negocio, @Transactional)
                  │
                  ├──► MaterialesClient · FuentePatentesClient (Resilience4j)
                  ▼
-            Repositorios (Spring Data JPA) ──► PostgreSQL 16 (migraciones Flyway V1–V9)
+            Repositorios (Spring Data JPA) ──► PostgreSQL 16 (migraciones Flyway V1–V10)
 
 Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAPI · Actuator/Prometheus
 ```
@@ -53,7 +61,7 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 |---|---|
 | Documento de Arquitectura de Software (DAS V3.0) | [`docs/arquitectura/`](docs/arquitectura/) |
 | Product Backlog V3.0 (HU-01 a HU-12) | [`docs/backlog/`](docs/backlog/) |
-| Decisiones de arquitectura (ADR-001 a 012) | [`docs/adrs/`](docs/adrs/) |
+| Decisiones de arquitectura (ADR-001 a 014) | [`docs/adrs/`](docs/adrs/) |
 | Guía de despliegue en AWS | [`docs/despliegue/EC2.md`](docs/despliegue/EC2.md) |
 
 ---
@@ -64,17 +72,23 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 |---|---|---|---|
 | `POST` | `/api/v1/patentes/busqueda` | 200 · 400 · 401 · 403 · 404 · 409 · 503 | Búsqueda manual de conflictos (HU-02, solo `ADMINISTRADOR`) |
 | `POST` | `/api/v1/patentes/evaluar-formula` | 202 · 400 · 401 · 403 · 409 · 500 | Evaluación asíncrona de una fórmula con ticket único; el dictamen se envía a Materiales/Fórmulas (HU-03, roles `SERVICIO` o `ADMINISTRADOR`) |
-| `GET` | `/api/v1/patentes/estado/{formulaId}` | 200 · 400 · 401 · 404 · 500 · 503 | Estado calculado de una fórmula, con sus alertas activas (HU-04) |
+| `GET` | `/api/v1/patentes/estado/{formulaId}` | 200 · 400 · 401 · 404 · 500 · 503 | Estado calculado de una fórmula, con sus alertas activas (HU-04, roles `SERVICIO` o `ADMINISTRADOR`) |
 | `GET` | `/api/v1/patentes/historial/{formulaId}?pagina={n}` | 200 · 400 · 401 · 403 · 404 · 500 · 503 | Historial de auditoría paginado de una fórmula (HU-05, solo `ADMINISTRADOR`) |
-| `GET` | `/api/v1/patentes/conflictos` | 200 · 400 · 401 · 404 · 500 · 503 | Listado paginado de conflictos, con filtros opcionales por estado y fórmula y orden por columna (HU-07) |
-| `GET` | `/api/v1/patentes/conflictos/{conflictoId}` | 200 · 400 · 401 · 404 · 500 | Ficha técnica de la patente en conflicto (HU-08) |
+| `GET` | `/api/v1/patentes/conflictos` | 200 · 400 · 401 · 403 · 404 · 500 · 503 | Listado paginado de conflictos, con filtros opcionales por estado y fórmula y orden por columna (HU-07, solo `ADMINISTRADOR`) |
+| `GET` | `/api/v1/patentes/conflictos/{conflictoId}` | 200 · 400 · 401 · 403 · 404 · 500 | Ficha técnica de la patente en conflicto, con la fórmula histórica que la originó (HU-08, solo `ADMINISTRADOR`) |
 | `PATCH` | `/api/v1/patentes/conflictos/{conflictoId}/descarte` | 200 · 400 · 401 · 403 · 404 · 409 · 500 | Descarte permanente de un conflicto como falso positivo (HU-09, solo `ADMINISTRADOR`) |
 | `PUT` | `/api/v1/patentes/configuracion/frecuencia` | 200 · 400 · 401 · 403 · 500 | Frecuencia del barrido automático: HORAS 1–720, DIAS 1–30 o SEMANAS 1–4 (HU-06, solo `ADMINISTRADOR`) |
 | `PUT` | `/api/v1/patentes/configuracion/criterios-busqueda` | 200 · 400 · 401 · 403 · 500 | Clasificaciones IPC/CPC y rango de fechas para los siguientes barridos, búsquedas y evaluaciones (HU-10, solo `ADMINISTRADOR`) |
+| `GET` | `/api/v1/patentes/configuracion/criterios-busqueda` | 200 · 401 · 403 · 500 | Criterios de búsqueda, frecuencia del barrido y fecha de vigencia de la configuración activa (HU-11, solo `ADMINISTRADOR`) |
+| `POST` | `/api/v1/auth/login` | 200 · 400 · 401 | Inicio de sesión: devuelve un JWT Bearer con vencimiento, usuario y rol (público) |
 | `GET` | `/actuator/health` | 200 · 503 | Salud de la API y de PostgreSQL (público) |
 | `GET` | `/swagger-ui.html` · `/v3/api-docs` | 200 | Documentación OpenAPI |
 
-Los errores se devuelven en formato **ProblemDetail** con `traceId`.
+Los errores se devuelven en formato **ProblemDetail** con `traceId`. El acceso por rol (ADR-014) es: `ADMINISTRADOR` para todo salvo `POST /evaluar-formula` y `GET /estado/{formulaId}`, que también acepta `SERVICIO` (la cuenta técnica de Materiales y Fabricación); con `SERVICIO` el resto responde `403`.
+
+### Interfaz web
+
+La API sirve una interfaz web en `/` (`http://localhost:8085/` en local): inicio de sesión, menú lateral con *Búsqueda Manual*, *Estado de Barrido*, *Historial de Patentes*, *Gestión de Conflictos* y *Configuración de Barrido* (frecuencia y criterios de búsqueda, con los valores vigentes cargados al abrirla), más las fichas de conflicto y el descarte. El rol `SERVICIO` solo ve *Estado de Barrido*. Es accesible (WCAG 2.2 AA, ver [`docs/auditoria-frontend/`](docs/auditoria-frontend/)), con tema claro, oscuro o del sistema y fechas en hora de Colombia.
 
 ### Monitoreo y acceso (ADR-010)
 
@@ -84,10 +98,10 @@ Los errores se devuelven en formato **ProblemDetail** con `traceId`.
 
 ### Barrido automático (HU-01)
 
-- El planificador lee la frecuencia de la fila activa de `configuracion` (`frecuencia_valor`, `frecuencia_unidad` y `frecuencia_horas`) en cada ciclo. Para cambiarla, actualice esa fila (o inserte una nueva activa); el nuevo intervalo aplica en la siguiente ejecución sin reiniciar. HU-10 añadirá el endpoint de configuración.
 - El barrido consulta `GET /formulas/aprobadas` en páginas de 50 fórmulas aprobadas, busca patentes candidatas, reutiliza el motor de coincidencias de HU-02 y registra cada resultado con origen `BARRIDO_AUTOMATICO` y usuario `SISTEMA`. Un fallo por fórmula la deja `NO_PROCESADO` y no detiene el barrido.
 - El planificador lee la frecuencia de la fila activa de `configuracion` en cada ciclo. Se cambia con `PUT /api/v1/patentes/configuracion/frecuencia` (HU-06) o desde la GUI, sin reiniciar. El nuevo intervalo rige desde la ejecución que sigue al barrido ya agendado (D-20). Las clasificaciones y el rango de fechas se cambian con HU-10, y también los toma el siguiente barrido.
-- El barrido consulta Materiales/Fórmulas en páginas de 10 fórmulas aprobadas, busca patentes candidatas, reutiliza el motor de coincidencias de HU-02 y registra cada resultado con origen `BARRIDO_AUTOMATICO` y usuario `SISTEMA`. Un fallo por fórmula la deja `NO_PROCESADO` y no detiene el barrido.
+- El primer barrido corre 30 s después de arrancar la API (`BARRIDO_AL_INICIAR`, `BARRIDO_RETRASO_INICIAL`, D-14) y los siguientes siguen la frecuencia vigente.
+- **Aviso a Materiales (HU-12, D-24):** cuando una fórmula aprobada queda con conflictos vigentes, el barrido envía a `POST /formulas/{codigo}/dictamen-patente` un dictamen `INFRACCION` con `origen: BARRIDO_AUTOMATICO`, sin ticket y con los conflictos `DETECTADO` (máximo 50). Está apagado por defecto: se activa con `BARRIDO_DICTAMEN_MATERIALES=true` cuando Materiales acepte dictámenes sin ticket, y un fallo del envío nunca detiene el barrido.
 - `@SchedulerLock` con ShedLock evita dos ejecuciones concurrentes aunque haya varias réplicas. Si el proceso se reinicia con un barrido `EN_CURSO`, el recuperador lo marca `FALLIDO` al arrancar.
 - Métricas en `/actuator/prometheus`, solo por el puerto interno de management (`MANAGEMENT_PUERTO`, ADR-010), que Prometheus recolecta y Grafana muestra en el tablero *Patent Sweep · API*: `patentsweep.barrido.duracion` (Timer) y `patentsweep.barrido.formulas{resultado="con_conflicto|sin_conflicto|no_procesado"}` (Counter), `patentsweep.barrido.ejecuciones{estado="COMPLETADO|FALLIDO|OMITIDO"}` (Counter) y `patentsweep.barrido.ultima.ejecucion{estado}` (Gauge, segundos epoch). El tablero muestra hace cuánto fue el último barrido, su estado y una barra por ejecución en 7 días. Los logs del barrido incluyen `traceId`.
 
@@ -167,11 +181,16 @@ Flujo completo, convenciones de commits y Definición de Hecho: [`CONTRIBUTING.m
 .
 ├── .github/          workflows (ci.yml, cd.yml) y plantilla de PR
 ├── docs/
-│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-010)
+│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-014)
 │   ├── arquitectura/ DAS V3.0
 │   ├── backlog/      Product Backlog V3.0
+│   ├── HU/           una especificación por historia de usuario (HU-00 a HU-12)
+│   ├── auditoria-frontend/ auditoría de accesibilidad y seguridad de la GUI
 │   ├── despliegue/   guía de EC2
 │   ├── ia/           prompts y salidas usados con asistentes de IA
+│   ├── perfiles-tecnicos/ integración con Materiales y Fabricación
+│   ├── postman/      colección y entornos de Postman
+│   ├── progress.md · discrepancias.md · integraciones.md   estado, decisiones D-n y estado de las integraciones
 │   └── referencias/  material de apoyo (análisis de HU de Materiales)
 ├── infra/aws/        plantilla CloudFormation: documento SSM de despliegue, usuario de CD y perfil de instancia
 ├── patent-sweep/     backend/ (Spring Boot), mocks/ (WireMock), docker-compose*.yml, .env.example

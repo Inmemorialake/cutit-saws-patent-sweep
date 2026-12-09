@@ -1,0 +1,21 @@
+diff a/README.md b/README.md	(rejected hunks)
+@@ -24,9 +24,17 @@
+ | **Es consumida por** | Materiales / Fórmulas — validación de componentes contra patentes |
+ | **Es consumida por** | Fabricación — validación de lotes de producción |
+ 
+-### Estado actual: Sprint 2 cerrado · `v1.0.0-beta.6`
++### Estado actual: Sprint 3 cerrado · `v1.0.0-beta.7`
+ 
+-El backend implementa HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) del Sprint 1; HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda) del Sprint 2, y HU-08 (ficha del conflicto) y HU-06 (frecuencia del barrido) del Sprint 3. Todo con pruebas, CI, análisis de calidad y despliegue continuo. El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró; Estado detallado en [`docs/progress.md`](docs/progress.md).
++El backend implementa las doce historias del producto, con pruebas, CI, análisis de calidad y despliegue continuo:
++
++| Sprint | Historias |
++|---|---|
++| 1 | HU-00 (JWT y cimientos), HU-01 (barrido automático), HU-02 (búsqueda manual de conflictos) y HU-04 (estado de la fórmula) |
++| 2 | HU-03 (evaluación automática), HU-05 (historial de auditoría), HU-07 (gestión de conflictos), HU-09 (descarte de conflictos) y HU-10 (criterios de búsqueda); HU-08 (ficha del conflicto) se adelantó a este sprint |
++| 3 | HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso automático de conflictos), más la GUI renovada y la restricción de la consulta de conflictos al rol `ADMINISTRADOR` |
++
++HU-12 se adaptó: en lugar de la API de Notificaciones, el barrido avisa a Materiales/Fórmulas con un dictamen `INFRACCION`. Ese envío viene **apagado por defecto** (`BARRIDO_DICTAMEN_MATERIALES=false`) hasta que Materiales acepte dictámenes sin ticket (D-24). El arquetipo de registro y consulta de patentes del Sprint 0 (ADR-006) se retiró. Estado detallado en [`docs/progress.md`](docs/progress.md) y cambios por versión en [`CHANGELOG.md`](CHANGELOG.md).
+ 
+ ---
+ 
