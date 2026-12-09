@@ -32,6 +32,8 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Simulador de patentes: las aplicaciones de prueba reconocen también `FALLO SIMULADO` y `LENTA SIMULADA` (sin guion), que
+  son los textos cargados en Materiales; los textos con guion siguen funcionando.
 - Integración con Materiales real: `GET /formulas/aprobadas` devuelve un objeto paginado
   (`formulas[]`, `totalPaginas`) y no un arreglo; el cliente lo lee con `PaginaFormulasAprobadasDTO`, acepta
   `formulaId` como código y ya no deserializa `fechaUltimaActualizacion`, que no se usaba. Los mocks y las
