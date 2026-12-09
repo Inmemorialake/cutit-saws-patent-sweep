@@ -1,7 +1,7 @@
 # ADR-009: Conflicto único por fórmula y patente, sin importar la versión
 
 - **Estado:** Aceptada; sustituye parcialmente ADR-002 (DA-17)
-- **Relacionado con:** ADR-002, HU-01 (criterio 6.2), HU-02 (criterio 3.3), HU-09
+- **Relacionado con:** DA-17, ADR-002, HU-01 (criterio 6.2), HU-02 (criterio 3.3), HU-09
 - **Fecha:** 2026-11-23
 
 ## Contexto

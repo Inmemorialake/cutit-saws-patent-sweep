@@ -3,7 +3,7 @@
 Servicio de vigilancia de patentes de la plataforma de Cutit Saws Ltd. — curso 750021C Desarrollo de Software II,
 Universidad del Valle, 2026-2.
 
-Este directorio contiene el backend de Patent Sweep: la estructura del DAS V3.0 hecha código, con las historias
+Este directorio contiene el backend de Patent Sweep: la arquitectura del [DAS V4.0](../docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf) hecha código, con las historias
 HU-00 a HU-12 (Sprints 1 a 3), su interfaz web, sus pruebas, CI y despliegue. El arquetipo de registro de patentes del Sprint 0 se
 retiró (ver [ADR-006](../docs/adrs/ADR-006-arquetipo-sprint-0-una-transaccion.md) y `docs/progress.md`).
 
@@ -154,13 +154,29 @@ patent-sweep/
 | Decisión | Dónde se ve en el código |
 |---|---|
 | DA-01 base de datos propia | `application.yml`, `db/migration/V1__esquema.sql` |
-| DA-02 multicapa, Java 21, Spring Boot 3 | paquetes `controller`, `service`, `repository`, `model` |
-| DA-12 errores ProblemDetail con `traceId` | `exception/GlobalExceptionHandler`, Micrometer Tracing |
-| P23/P28 salud y métricas | Actuator (`health`, `prometheus`) |
-| P24 contrato OpenAPI | `config/OpenApiConfig`, anotaciones del controlador |
+| DA-02 multicapa, Java 21, Spring Boot 3 | paquetes `controller`, `service`, `integration`, `repository`, `model` |
+| DA-03 barrido con planificador dinámico | `scheduler/BarridoScheduler` (`Trigger` que lee la frecuencia en cada ciclo) |
+| DA-04 evaluación asíncrona con dictamen por callback | `EvaluacionService`, `EvaluacionProcesador` (`@Async`), `MaterialesClient.enviarDictamen` |
+| DA-05 puerto de la fuente de patentes | `integration/port/FuentePatentesPort`, `FuentePatentesClient` (ADR-001) |
+| DA-06 resiliencia de las integraciones | `integration/ResilientExternalCallExecutor`, Resilience4j (ADR-011) |
+| DA-07 avisos desacoplados del barrido (modificada, D-24) | `DictamenBarridoService`; `ConflictoDetectadoEvent` se publica, pero nadie lo consume |
+| DA-08 estado precalculado (reemplazada) | `EstadoFormulaService` calcula el estado en cada consulta (ADR-003) |
+| DA-09 catálogo IPC/CPC con caché | `CatalogoClasificacionCacheService`, `config/CacheConfig` (Caffeine) |
+| DA-10 historial append-only | `HistorialService`, `RevisionFormulaRepository`, configuraciones con una sola activa (ADR-004) |
+| DA-11 login, JWT y RBAC | `config/SecurityConfig`, `JwtProvider`, `JwtAuthFilter`, `@PreAuthorize` (ADR-008) |
+| DA-12 errores ProblemDetail con `traceId` | `exception/GlobalExceptionHandler` y los handlers por HU, Micrometer Tracing |
+| DA-14 interfaz web ligera | `src/main/resources/static/` |
+| DA-15 HTTPS y management interno | Caddy en producción, `MANAGEMENT_PUERTO` (ADR-010) |
+| DA-17 conflicto único por fórmula y patente | `ConflictoService`, `V8__conflicto_unico_por_formula_y_patente.sql` (ADR-009, ADR-012) |
+| DA-18 fechas en hora de Colombia | `config/ZonaHoraria`, `V10__fechas_en_hora_de_colombia.sql` (ADR-013) |
+| DA-19 Flyway y ShedLock | `db/migration`, `V7__shedlock.sql`, `@SchedulerLock` |
+| DA-20 mínimo privilegio por rol | `@PreAuthorize` de cada controlador (ADR-014) |
+| P23/P28 salud y métricas | Actuator (`health`, `prometheus`) en el puerto interno de management (ADR-010) |
+| P24 contrato OpenAPI | `config/OpenApiConfig`, anotaciones de los controladores |
 
-Las decisiones DA-05 a DA-11 (puerto de la fuente de patentes, Resilience4j, notificaciones asíncronas, estado
-precalculado, JWT + RBAC) vuelven con las HU que las necesitan. Su última implementación está en el commit `5d13af5`.
+Las decisiones DA-05 a DA-11 volvieron con las HU que las necesitaban (ADR-008). La relación completa entre
+decisiones, ADR e historias está en la tabla 19 (anexo A) del
+[DAS V4.0](../docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf).
 
 ### Adiciones que no están en el DAS ([Archetype Convention Addition])
 

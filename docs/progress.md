@@ -1,6 +1,7 @@
 # Progreso de los sprints
 
-Fuente de verdad para saber qué está implementado. Antes de continuar, leer `AGENTS.md`, este archivo y
+Fuente de verdad para saber qué está implementado. La arquitectura vigente está en el
+[DAS V4.0](arquitectura/DAS_Patent_Sweep_V4.0.pdf). Antes de continuar, leer `AGENTS.md`, este archivo y
 `git status --short --branch`. Ramas de trabajo: `agonzalez` / `ibermudez` / `jmarin` / `dtaborda` / `vyuan`.
 
 ## Estado actual

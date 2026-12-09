@@ -1,7 +1,7 @@
 # ADR-011: TimeLimiter global para integraciones externas bloqueantes
 
 - **Estado:** Aceptada
-- **Relacionado con:** ADR-008, D-5, HU-01, HU-02 y HU-04
+- **Relacionado con:** DA-06, ADR-008, D-5, HU-01, HU-02 y HU-04
 - **Fecha:** 2026-11-24
 
 ## Contexto

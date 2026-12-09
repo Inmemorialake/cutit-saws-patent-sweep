@@ -1,0 +1,75 @@
+@startuml
+!include estilo.iuml
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 40
+title Vista física (componentes) – API Patent Sweep, v1.0.0-beta.7
+
+actor "Administrador\n(navegador)" as admin
+component "API Fabricación" as fab
+component "API Materiales/Fórmulas" as mat
+
+node "AWS EC2 · Docker Compose" {
+  component "Caddy\n(HTTPS, 80/443)" as caddy
+  component "apis-simuladas\n(WireMock: fuente\nde patentes)" as fuente
+  database "postgres\nPostgreSQL 16\n(Flyway V1–V10)" as db
+  component "Prometheus\n→ Grafana" as prom
+  package "Contenedor api-patent-sweep (Spring Boot 3.5, Java 21)" {
+    package "Presentación (Controllers Layer)" as pres {
+      component "GUI web estática\nindex.html · app.js\nestilos.css · tema.js" as gui
+      component "11 RestController\nBusqueda · Evaluacion · EstadoFormula\nHistorial · Conflicto · FichaConflicto\nDescarte · Configuracion · Frecuencia\nAutenticacion · Salud" as ctrl
+      component "DTO (record) + mappers" as dto
+    }
+    package "Lógica (Logic Layer)" as logic {
+      component "BarridoScheduler\n(Trigger dinámico + ShedLock)\nBarridoRecovery" as sched
+      component "Servicios @Transactional\nBarrido · Busqueda · Evaluacion\nEvaluacionProcesador (@Async)\nEstadoFormula · Conflicto · Descarte\nListadoConflictos · FichaConflicto\nHistorial · Configuracion\nFrecuenciaBarrido · DictamenBarrido\nAutenticacion" as svc
+      component "MotorCoincidencias" as motor
+    }
+    package "Integración (Integration Layer)" as integ {
+      component "MaterialesClient" as mc
+      component "FuentePatentesClient\n«implements» FuentePatentesPort" as fc
+      component "ResilientExternalCallExecutor\n(TimeLimiter + Retry + CircuitBreaker)" as rex
+    }
+    package "Acceso a datos (Data Access Layer)" as dal {
+      component "Repositorios\nSpring Data JPA\n(+ Specification)" as repo
+      component "Model (entidades JPA)" as model
+    }
+    package "Transversal (Utility Layer)" as util {
+      component "Spring Security\nJwtAuthFilter · JwtProvider\nRBAC @PreAuthorize · CSP" as sec
+      component "GlobalExceptionHandler\n+ handlers por HU\n(ProblemDetail + traceId)" as exc
+      component "springdoc OpenAPI\n(Swagger UI)" as oas
+      component "Caffeine\n(catálogo IPC/CPC)" as cache
+      component "Actuator + Micrometer\n(puerto 9091 interno)" as act
+      component "Resilience4j" as r4j
+      component "Clock / ZonaHoraria\n(America/Bogota)" as clk
+    }
+  }
+}
+
+admin --> caddy : HTTPS
+caddy --> gui : HTTP interno
+caddy --> ctrl
+fab --> caddy : HTTPS + JWT
+mat --> caddy : HTTPS + JWT
+gui ..> ctrl : fetch JSON + JWT
+ctrl ..> svc : <<inject>>
+ctrl ..> dto : <<use>>
+sched ..> svc : <<inject>>
+svc ..> motor : <<inject>>
+svc ..> mc : <<inject>>
+svc ..> fc : <<inject>>
+svc ..> repo : <<inject>>
+mc ..> rex : <<use>>
+fc ..> rex : <<use>>
+rex ..> r4j : <<use>>
+repo ..> model : <<use>>
+ctrl ..> sec : <<use>>
+ctrl ..> exc : <<use>>
+ctrl ..> oas : <<use>>
+svc ..> cache : <<use>>
+svc ..> clk : <<use>>
+repo --> db : JDBC (HikariCP)
+mc --> mat : HTTP/JSON + X-API-Key
+fc --> fuente : HTTP/JSON
+prom --> act : scrape /actuator/prometheus
+@enduml

@@ -1,7 +1,7 @@
 # ADR-008: Restauración del alcance Sprint 1 y fin del arquetipo de una transacción
 
 - **Estado:** Aceptada
-- **Relacionado con:** ADR-006 (arquetipo Sprint 0), DA-02, DA-11, DA-12, HU-00, HU-02, HU-04 y HU-01
+- **Relacionado con:** ADR-006 (arquetipo Sprint 0), DA-02, DA-11, DA-12, DA-19, HU-00, HU-02, HU-04 y HU-01
 - **Fecha:** 2026-11-23
 
 ## Contexto

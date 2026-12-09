@@ -1,7 +1,7 @@
 # ADR-014: La consulta de conflictos y de su ficha queda solo para `ADMINISTRADOR`
 
 - **Estado:** Aceptada (cierre del Sprint 3); sustituye la decisión D-15
-- **Relacionado con:** HU-04, HU-07 (D-15), HU-08, HU-12, ADR-008 (restauración de JWT y roles), D-25
+- **Relacionado con:** DA-20, HU-04, HU-07 (D-15), HU-08, HU-12, ADR-008 (restauración de JWT y roles), D-25
 - **Fecha:** 2026-12-09
 
 ## Contexto

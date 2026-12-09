@@ -8,7 +8,7 @@ Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad
 
 1. Código actual, `README.md`, `CHANGELOG.md` y ADR-006 (alcance real del Sprint 0).
 2. `CONTRIBUTING.md`, `.github/workflows/` y `pom.xml` (reglas de trabajo y calidad).
-3. `docs/arquitectura/DAS_Patent_Sweep_V3.0.pdf`, backlog V3.0 y ADR-001…007 (diseño y backlog, aún no implementado).
+3. `docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf` (DAS vigente, al día con el cierre del Sprint 3: DA-01 a DA-20), el backlog V3.0 y ADR-001…007 (diseño original). La V3.0 del DAS se conserva solo como historial.
 
 No implementes funcionalidad «porque está en el DAS»: si el DAS o el backlog no coinciden con el código, manda el código. Para el avance de los sprints, la fuente de verdad es `docs/progress.md` junto con ADR-008…ADR-014.
 

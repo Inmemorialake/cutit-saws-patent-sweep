@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptada
   > **Implementada de nuevo** con HU-02 (ADR-008): `FuentePatentesClient` consume el simulador de `patent-sweep/mocks/`. Durante el Sprint 0 la implementación se retiró por el arquetipo ([ADR-006](ADR-006-arquetipo-sprint-0-una-transaccion.md)).
-- **Relacionado con:** DA-05, HU-02
+- **Relacionado con:** DA-05, P33, HU-02
 
 ## Contexto
 

@@ -1,0 +1,55 @@
+@startuml
+!include estilo.iuml
+autonumber
+title Secuencia del barrido periódico y del aviso a Materiales (HU-01, HU-06, HU-10, HU-12)
+participant "BarridoScheduler\n(Trigger + ShedLock)" as S
+participant "BarridoService" as B
+participant "ConfiguracionService" as C
+participant "MaterialesClient" as M
+participant "MotorCoincidencias" as MC
+participant "FuentePatentesClient\n(FuentePatentesPort)" as F
+participant "ConflictoService\nHistorialService" as CS
+participant "DictamenBarridoService" as D
+database "PostgreSQL" as DB
+participant "API Materiales/\nFórmulas" as API
+
+S -> S : se cumple el intervalo vigente\n(primer barrido 30 s tras arrancar, D-14)
+S -> B : ejecutar()  [@SchedulerLock]
+alt ya hay un barrido EN_CURSO
+  B -> DB : barrido OMITIDO
+else
+  B -> DB : barrido EN_CURSO (traceId en MDC)
+  B -> M : listarAprobadas()
+  M -> API : GET /formulas/aprobadas?pagina=n&tamanoPagina=50
+  API --> M : página {formulas[], totalPaginas}
+  B -> C : criteriosVigentes()  (HU-10; frecuencia de HU-06)
+  loop por cada fórmula aprobada (aislamiento de fallos)
+    B -> M : obtenerFormula(codigo)
+    M -> API : GET /formulas/{codigo}
+    alt fórmula DESCONTINUADA
+      B -> B : se omite (no es fallo, C-9)
+    else
+      B -> MC : terminosDeBusqueda(formula)
+      B -> F : buscarPatentes(términos, clasificaciones, fechaDesde)
+      B -> MC : filtrarConflictos (≥ 50 % y ≥ 2 materiales)
+      B -> CS : registrarNuevos(..., BARRIDO_AUTOMATICO)
+      CS -> DB : revision_formula (append-only)\n+ conflictos nuevos por pareja (ADR-009/012)
+      opt hay conflictos vigentes
+        B -> D : notificarConflictos(formulaId, conflictos)
+        opt BARRIDO_DICTAMEN_MATERIALES = true (D-24)
+          D -> M : enviarDictamen(INFRACCION, origen BARRIDO_AUTOMATICO, sin ticket)
+          M -> API : POST /formulas/{codigo}/dictamen-patente
+        end
+      end
+    end
+    note right of B
+      Si falla Materiales, la fuente o la
+      persistencia: revisión FALLO_TECNICO,
+      la fórmula cuenta como NO_PROCESADO
+      y el barrido continúa (P14).
+    end note
+  end
+  B -> DB : barrido COMPLETADO + conteos\n(FALLIDO si cae el listado)
+  B -> B : métricas patentsweep.barrido.*
+end
+@enduml

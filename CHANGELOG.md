@@ -23,6 +23,12 @@ Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar
 - ADR-013 (fechas en hora de Colombia) pasa de «Propuesta» a «Aceptada».
 - `docs/HU/HU-01.MD` pasa a `HU-01.md` y los archivos de `docs/ia/` dejan de tener espacios en el nombre.
 - `.mailmap` une las identidades duplicadas del historial.
+- DAS V4.0 en `docs/arquitectura/` (PDF y DOCX), con las fuentes PlantUML de sus figuras en
+  `docs/arquitectura/diagramas/` y cómo regenerarlas. La V3.0 se conserva como historial. Los enlaces de `README.md`,
+  `patent-sweep/README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/progress.md`, `docs/HU/HU-00.md` y la plantilla
+  de PR apuntan a la V4.0.
+- Los ADR citan en «Relacionado con» las decisiones DA-14 a DA-20 del DAS V4.0 según su tabla 19 (anexo A), y la
+  sección 8 de `patent-sweep/README.md` relaciona cada decisión DA vigente con el código (DA-05 a DA-11 ya volvieron).
 
 ## [1.0.0-beta.7] — 2026-12-09 · Sprint 3
 

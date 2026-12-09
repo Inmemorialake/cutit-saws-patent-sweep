@@ -1,7 +1,7 @@
 # ADR-012: `UNIQUE (formula_id, patente_id)` en la tabla `conflicto`
 
 - **Estado:** Aceptada (2026-11-25, por el equipo antes de la release del Sprint 1; amplía el límite de migraciones nuevas de ADR-008)
-- **Relacionado con:** ADR-002, ADR-009, HU-01 (criterio 6.2), HU-02 (criterio 3.3), tarea de Trello 9
+- **Relacionado con:** DA-17, ADR-002, ADR-009, HU-01 (criterio 6.2), HU-02 (criterio 3.3), tarea de Trello 9
 - **Fecha:** 2026-11-24
 
 ## Contexto

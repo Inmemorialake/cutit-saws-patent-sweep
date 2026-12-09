@@ -1,0 +1,163 @@
+@startuml
+!include estilo.iuml
+hide circle
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #F5FBFF
+  BorderColor #1F2937
+  HeaderBackgroundColor #81CFF5
+}
+title Diagrama entidad-relación – base de datos de Patent Sweep (Flyway V1–V10)
+
+entity "usuario" as usuario {
+  * usuario_id : BIGINT <<PK>>
+  --
+  * username : VARCHAR(80) <<UK>>
+  * password_hash : VARCHAR(255)
+  * rol : VARCHAR(30)  {ADMINISTRADOR | SERVICIO}
+  * activo : BOOLEAN
+  * created_at : TIMESTAMP
+}
+
+entity "barrido" as barrido {
+  * barrido_id : BIGINT <<PK>>
+  --
+  * estado : VARCHAR(30)
+    {EN_CURSO | COMPLETADO | FALLIDO | OMITIDO}
+  * fecha_inicio : TIMESTAMP
+  fecha_fin : TIMESTAMP
+  total_formulas / total_procesadas : INTEGER
+  total_con_conflicto / total_sin_conflicto : INTEGER
+  total_fallidos (= no procesadas) : INTEGER
+  mensaje_error : TEXT
+}
+
+entity "evaluacion_formula" as evaluacion {
+  * evaluacion_id : UUID <<PK>>
+  --
+  * formula_id : VARCHAR(20)  form-NNN
+  * ticket : VARCHAR(100) <<UK>>  tck-NNN
+  * estado : VARCHAR(30)
+    {EN_PROCESO | COMPLETADA | PENDIENTE_DE_ENVIO | FALLIDA}
+  dictamen : {SIN_INFRACCION | INFRACCION}
+  componentes : JSONB (foto de la fórmula)
+  * fecha_solicitud : TIMESTAMP
+  fecha_finalizacion : TIMESTAMP
+  * intentos_callback : INTEGER
+  mensaje_error : TEXT
+}
+
+entity "revision_formula\n(append-only)" as revision {
+  * revision_id : BIGINT <<PK>>
+  --
+  * formula_id : VARCHAR(20)  form-NNN
+  version_formula : VARCHAR(20)
+  barrido_id : BIGINT <<FK>>
+  usuario_id : BIGINT <<FK>>
+  evaluacion_id : UUID <<FK>>
+  * origen : {BARRIDO_AUTOMATICO | BUSQUEDA_MANUAL |
+     EVALUACION_AUTOMATICA}
+  * fecha_revision : TIMESTAMP
+  * resultado : {CON_CONFLICTO | SIN_CONFLICTO | FALLO_TECNICO}
+  parametros : JSONB (foto + términos + filtros)
+  trace_id : VARCHAR(100)
+  mensaje_error : TEXT
+}
+
+entity "conflicto" as conflicto {
+  * conflicto_id : BIGINT <<PK>> (desde 100000)
+  --
+  * revision_id : BIGINT <<FK>>
+  * formula_id : VARCHAR(20)  form-NNN
+  * version_formula : VARCHAR(20)
+  * patente_id : BIGINT <<FK>>
+  usuario_descarte_id : BIGINT <<FK>>
+  * estado : {DETECTADO | DESCARTADO}
+  * fecha_deteccion : TIMESTAMP
+  motivo_descarte : TEXT
+  fecha_descarte : TIMESTAMP
+  * created_at / updated_at : TIMESTAMP
+  ..
+  UNIQUE (formula_id, patente_id)  V8, ADR-012
+  CHECK motivo y fecha solo si DESCARTADO
+}
+
+entity "patente" as patente {
+  * patente_id : BIGINT <<PK>>
+  --
+  * codigo_patente : VARCHAR(100) <<UK>>  PAT-NNNNNN
+  * titulo : VARCHAR(255)
+  tipo_producto : VARCHAR(60)
+  resumen / reivindicaciones : TEXT
+  fecha_solicitud / concesion / vencimiento : DATE
+  jurisdiccion : VARCHAR(50)
+  estado_vigencia : {CONCEDIDA | EN_TRAMITE | EXPIRADA}
+  fuente : VARCHAR(100)
+  url_fuente : TEXT
+  * created_at : TIMESTAMP
+}
+
+entity "notificacion\n(sin uso desde D-24)" as notificacion #EEEEEE {
+  * notificacion_id : BIGINT <<PK>>
+  --
+  * conflicto_id : BIGINT <<FK>> <<UK>>
+  * tipo : VARCHAR(40)
+  * estado : {PENDIENTE_NOTIFICACION | NOTIFICADO}
+  * fecha_creacion : TIMESTAMP
+  fecha_envio : TIMESTAMP
+  * intentos : INTEGER
+  mensaje_error : TEXT
+}
+
+entity "configuracion\n(append-only, una activa)" as configuracion {
+  * configuracion_id : BIGINT <<PK>>
+  --
+  usuario_id : BIGINT <<FK>>
+  * frecuencia_valor : INTEGER
+  * frecuencia_unidad : {HORAS | DIAS | SEMANAS}
+  * frecuencia_horas : INTEGER
+  rango_cantidad : INTEGER
+  rango_unidad : {MESES | ANOS}
+  * clasificaciones : JSONB (1 a 20 códigos)
+  * activa : BOOLEAN  (índice único parcial)
+  * vigente_desde : TIMESTAMP
+  trace_id : VARCHAR(100)
+}
+
+entity "clasificacion_patente\n(catálogo IPC/CPC)" as clasif {
+  * clasificacion_id : BIGINT <<PK>>
+  --
+  * codigo : VARCHAR(15) <<UK>>
+  descripcion : TEXT
+  * tipo : {IPC | CPC}
+}
+
+entity "shedlock" as shedlock {
+  * name : VARCHAR(64) <<PK>>
+  --
+  * lock_until : TIMESTAMP
+  * locked_at : TIMESTAMP
+  * locked_by : VARCHAR(255)
+}
+
+barrido |o--o{ revision : incluye
+usuario |o--o{ revision : ejecuta (manual)
+evaluacion |o--o{ revision : origina
+revision ||--o{ conflicto : detecta
+patente ||--o{ conflicto : aparece en
+usuario |o--o{ conflicto : descarta
+conflicto ||--o| notificacion : genera (máx. una)
+usuario |o--o{ configuracion : configura
+configuracion .. clasif : se valida contra
+
+note bottom of shedlock
+  Bloqueo distribuido del barrido (V7).
+  No se relaciona con el modelo de negocio.
+end note
+
+note as N1
+  formula_id es una referencia lógica (texto form-NNN) a la fórmula
+  de Materiales/Fórmulas, su dueña. La tabla formula se eliminó en V4
+  (ADR-003). Todas las fechas se guardan en hora de Colombia (V10, ADR-013).
+end note
+@enduml
