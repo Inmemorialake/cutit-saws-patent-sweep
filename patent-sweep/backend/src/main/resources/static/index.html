@@ -41,7 +41,7 @@
           <button type="button" class="nav-btn" data-vista="busqueda" data-roles="ADMINISTRADOR">Búsqueda Manual</button>
           <button type="button" class="nav-btn" data-vista="historial" data-roles="ADMINISTRADOR">Historial de Patentes</button>
           <button type="button" class="nav-btn" data-vista="estado">Estado de Barrido</button>
-          <button type="button" class="nav-btn" data-vista="conflictos">Gestión de Conflictos</button>
+          <button type="button" class="nav-btn" data-vista="conflictos" data-roles="ADMINISTRADOR">Gestión de Conflictos</button>
           <button type="button" class="nav-btn" data-vista="configuracion" data-roles="ADMINISTRADOR">Configuración de Barrido</button>
         </nav>
 
@@ -88,7 +88,7 @@
             <form id="form-busqueda" class="fila-form" novalidate>
               <div class="campo">
                 <label for="busqueda-formula">Código de fórmula</label>
-                <input id="busqueda-formula" type="text" maxlength="8" autocomplete="off" spellcheck="false"
+                <input id="busqueda-formula" type="text" maxlength="8" placeholder="Ej.: form-001" autocomplete="off" spellcheck="false"
                        required aria-describedby="busqueda-ayuda" />
                 <p class="ayuda" id="busqueda-ayuda">Obligatorio. Formato: form-001</p>
                 <p class="error-campo" id="busqueda-error-campo" hidden></p>
@@ -105,7 +105,7 @@
             <form id="form-historial" class="fila-form" novalidate>
               <div class="campo">
                 <label for="historial-formula">Código de fórmula</label>
-                <input id="historial-formula" type="text" maxlength="8" autocomplete="off" spellcheck="false"
+                <input id="historial-formula" type="text" maxlength="8" placeholder="Ej.: form-001" autocomplete="off" spellcheck="false"
                        required aria-describedby="historial-ayuda" />
                 <p class="ayuda" id="historial-ayuda">Obligatorio. Formato: form-001</p>
                 <p class="error-campo" id="historial-error-campo" hidden></p>
@@ -122,7 +122,7 @@
             <form id="form-estado" class="fila-form" novalidate>
               <div class="campo">
                 <label for="estado-formula">Código de fórmula</label>
-                <input id="estado-formula" type="text" maxlength="8" autocomplete="off" spellcheck="false"
+                <input id="estado-formula" type="text" maxlength="8" placeholder="Ej.: form-001" autocomplete="off" spellcheck="false"
                        required aria-describedby="estado-ayuda" />
                 <p class="ayuda" id="estado-ayuda">Obligatorio. Formato: form-001</p>
                 <p class="error-campo" id="estado-error-campo" hidden></p>
@@ -147,7 +147,7 @@
               </div>
               <div class="campo">
                 <label for="conflictos-filtro-formula">Código de fórmula</label>
-                <input id="conflictos-filtro-formula" type="text" maxlength="8" autocomplete="off" spellcheck="false"
+                <input id="conflictos-filtro-formula" type="text" maxlength="8" placeholder="Ej.: form-001" autocomplete="off" spellcheck="false"
                        aria-describedby="conflictos-ayuda" />
                 <p class="ayuda" id="conflictos-ayuda">Opcional. Formato: form-001</p>
                 <p class="error-campo" id="conflictos-error-campo" hidden></p>

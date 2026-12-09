@@ -9,10 +9,11 @@
   const FORMATO_FORMULA = /^form-\d{3}$/;
   const AVISO_SESION_MS = 2 * 60 * 1000; // aviso dos minutos antes de que venza la sesión (WCAG 2.2.1)
   const TAMANO_PAGINA_BACKEND = 20;
-  const TAMANO_BUSQUEDA_UI = 4;
-  const TAMANO_ALERTAS_UI = 3;
-  const TAMANO_HISTORIAL_UI = 7;
-  const TAMANO_CONFLICTOS_UI = 4;
+  // Filas por página de las tablas de la GUI: 10 como máximo en todas (el backend pagina de 20 en 20).
+  const TAMANO_BUSQUEDA_UI = 10;
+  const TAMANO_ALERTAS_UI = 10;
+  const TAMANO_HISTORIAL_UI = 10;
+  const TAMANO_CONFLICTOS_UI = 10;
 
   const MSG_FORMATO = "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
   const MSG_FORMATO_HISTORIAL = "El identificador de la fórmula no es válido";
@@ -248,6 +249,11 @@
   let temporizadorSesion = null;
   let temporizadorAvisoSesion = null;
 
+  function esAdministrador() {
+    const sesion = leerSesion();
+    return Boolean(sesion && sesion.role === "ADMINISTRADOR");
+  }
+
   function leerSesion() {
     try {
       const s = JSON.parse(sessionStorage.getItem(CLAVE_SESION));
@@ -444,6 +450,10 @@
     const ficha = RUTA_FICHA.exec(location.hash);
     if (ficha) {
       if (!vistaActual) mostrarVista(vistaInicial(sesion), { enfocar: false });
+      if (sesion.role !== "ADMINISTRADOR") {
+        history.replaceState(null, "", "#/" + vistaActual); // sin permiso para la ficha: se queda en la vista
+        return;
+      }
       return abrirFicha(ficha[1]);
     }
     const ruta = RUTA_VISTA.exec(location.hash);
@@ -579,6 +589,8 @@
 
   /* Cada enlace abre la ficha de HU-08; un clic en cualquier parte de la fila hace lo mismo (ver más abajo). */
   function enlaceConflicto(conflictoId, texto) {
+    // La ficha es solo para el ADMINISTRADOR: el rol SERVICIO ve el número sin enlace.
+    if (!esAdministrador()) return el("span", {}, texto);
     return el("a", { href: "#conflicto/" + conflictoId, class: "enlace-conflicto" }, texto);
   }
 
@@ -627,7 +639,7 @@
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", { class: "ancho" }, c.tituloPatente || "—"),
+        el("td", { class: "ancho", title: c.tituloPatente || null }, c.tituloPatente || "—"),
         el("td", {}, c.tipoProducto || "—"),
         el("td", {}, insignia(ESTADOS_PATENTE, c.estadoPatente)),
         el("td", {}, fmtFecha(c.fechaConcesion)),
@@ -815,7 +827,7 @@
     const filas = alertasPagina.map((a) =>
       el(
         "tr",
-        { class: "fila-clic" },
+        { class: esAdministrador() ? "fila-clic" : null },
         el("td", {}, enlaceConflicto(a.conflictoId, a.conflictoId)),
         el("td", { class: "ancho" }, a.tituloPatente || "—"),
         el("td", {}, fmtFechaHora(a.fechaDeteccion)),
@@ -902,20 +914,6 @@
     $("conflictos-filtro-estado").focus();
   }
 
-  function enlaceFormula(conflicto) {
-    const boton = el(
-      "button",
-      {
-        type: "button",
-        class: "enlace-formula",
-        "aria-label": `Comparar la fórmula ${conflicto.formulaId} con la patente ${conflicto.patenteId}`,
-      },
-      conflicto.formulaId,
-    );
-    boton.addEventListener("click", () => abrirFicha(conflicto.conflictoId, true));
-    return boton;
-  }
-
   /* Cabecera que ordena: alterna descendente y ascendente. aria-sort indica el orden actual (WCAG 1.3.1). */
   function cabecera(titulo, campo) {
     if (!campo) return el("th", { scope: "col" }, titulo);
@@ -958,14 +956,14 @@
         "tr",
         { class: "fila-clic" },
         el("td", {}, enlaceConflicto(c.conflictoId, c.conflictoId)),
-        el("td", {}, enlaceFormula(c)),
+        el("td", {}, c.formulaId),
         el(
           "td",
           {},
           el("span", { class: "insignia " + (c.esUltimaVersion ? "ok" : "gris") }, c.versionFormula || "—"),
           c.esUltimaVersion ? el("span", { class: "nota-version" }, " (última revisión)") : null,
         ),
-        el("td", { class: "ancho" }, el("div", {}, c.patenteId), el("small", { class: "suave" }, c.tituloPatente)),
+        el("td", { class: "ancho" }, el("div", {}, c.patenteId), el("small", { class: "suave", title: c.tituloPatente }, c.tituloPatente)),
         el("td", {}, insignia(ESTADOS_CONFLICTO, c.estadoConflicto)),
         el("td", {}, fmtFechaHora(c.fechaDeteccion)),
       ),

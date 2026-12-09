@@ -57,7 +57,24 @@ class DictamenBarridoServiceTest {
         assertThat(dictamen.origen()).isEqualTo("BARRIDO_AUTOMATICO");
         assertThat(dictamen.mensaje()).contains("barrido automático");
         assertThat(dictamen.patentesEnConflicto()).extracting(DictamenPatenteDTO.PatenteEnConflictoDTO::conflictoId)
-                .containsExactly("1", "2");
+                .containsExactly("000001", "000002");
+    }
+
+    @Test
+    @DisplayName("ajusta al contrato de Materiales: título de 60 caracteres y no más de 50 patentes")
+    void deberiaAjustarseAlContratoDeMateriales() {
+        List<Conflicto> conflictos = new java.util.ArrayList<>();
+        conflictos.add(conflictoConTitulo(1L, "PAT-000", "x".repeat(75)));
+        for (long i = 2; i <= 60; i++) {
+            conflictos.add(conflicto(i, String.format("PAT-%03d", i), EstadoConflicto.DETECTADO));
+        }
+
+        new DictamenBarridoService(materialesClient, true).notificarConflictos("form-001", conflictos);
+
+        ArgumentCaptor<DictamenPatenteDTO> captor = ArgumentCaptor.forClass(DictamenPatenteDTO.class);
+        verify(materialesClient).enviarDictamen(eq("form-001"), captor.capture(), any());
+        assertThat(captor.getValue().patentesEnConflicto()).hasSize(50);
+        assertThat(captor.getValue().patentesEnConflicto().get(0).titulo()).hasSize(60);
     }
 
     @Test
@@ -80,6 +97,15 @@ class DictamenBarridoServiceTest {
                 .notificarConflictos("form-001", List.of(conflicto(1L, "PAT-1", EstadoConflicto.DETECTADO)));
 
         assertThat(enviado).isFalse();
+    }
+
+    private static Conflicto conflictoConTitulo(Long id, String codigoPatente, String titulo) {
+        return Conflicto.builder()
+                .conflictoId(id)
+                .formulaId("form-001")
+                .estado(EstadoConflicto.DETECTADO)
+                .patente(Patente.builder().codigoPatente(codigoPatente).titulo(titulo).build())
+                .build();
     }
 
     private static Conflicto conflicto(Long id, String codigoPatente, EstadoConflicto estado) {

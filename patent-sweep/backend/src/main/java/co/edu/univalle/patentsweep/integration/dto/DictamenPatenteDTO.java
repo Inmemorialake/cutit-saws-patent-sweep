@@ -28,10 +28,25 @@ public record DictamenPatenteDTO(
         this(ticketEvaluacionId, resultado, patentesEnConflicto, null, null);
     }
 
-    /** Identificación y título del conflicto reportado a Materiales/Fórmulas. */
+    /**
+     * Identificación y título del conflicto reportado a Materiales/Fórmulas. Su contrato exige el identificador con
+     * seis dígitos y un título de 60 caracteres como máximo, así que se ajustan aquí para todos los dictámenes.
+     */
     public record PatenteEnConflictoDTO(
             @JsonProperty("conflictoId") String conflictoId,
             @JsonProperty("titulo") String titulo) {
+
+        static final int DIGITOS_CONFLICTO = 6;
+        static final int MAXIMO_TITULO = 60;
+
+        public PatenteEnConflictoDTO {
+            if (conflictoId != null && conflictoId.matches("\\d{1," + DIGITOS_CONFLICTO + "}")) {
+                conflictoId = "0".repeat(DIGITOS_CONFLICTO - conflictoId.length()) + conflictoId;
+            }
+            if (titulo != null && titulo.length() > MAXIMO_TITULO) {
+                titulo = titulo.substring(0, MAXIMO_TITULO);
+            }
+        }
     }
 
 }
