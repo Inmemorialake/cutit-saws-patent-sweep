@@ -23,6 +23,8 @@ public class DictamenBarridoService {
 
     static final String RESULTADO = "INFRACCION";
     static final String ORIGEN = "BARRIDO_AUTOMATICO";
+    /** Máximo de patentes por dictamen que acepta Materiales/Fórmulas. */
+    static final int MAXIMO_PATENTES = 50;
     static final String MENSAJE = "Conflicto de patente detectado por barrido automático (BARRIDO_AUTOMATICO) "
             + "en una fórmula aprobada; requiere nueva revisión.";
 
@@ -48,6 +50,7 @@ public class DictamenBarridoService {
                 .sorted(Comparator.comparing(conflicto -> conflicto.getPatente().getCodigoPatente()))
                 .map(conflicto -> new DictamenPatenteDTO.PatenteEnConflictoDTO(
                         conflicto.getConflictoId().toString(), conflicto.getPatente().getTitulo()))
+                .limit(MAXIMO_PATENTES)
                 .toList();
         if (patentes.isEmpty()) {
             return false;
