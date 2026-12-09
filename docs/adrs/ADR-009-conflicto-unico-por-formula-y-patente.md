@@ -7,7 +7,7 @@
 ## Contexto
 
 El backlog y las HU exigen que un conflicto sea único por pareja `formulaId + patenteId`, aunque la fórmula
-cambie de versión y aunque el conflicto existente esté `DESCARTADO` (`docs/HU/HU-01.MD:96`,
+cambie de versión y aunque el conflicto existente esté `DESCARTADO` (`docs/HU/HU-01.md:96`,
 `docs/HU/HU-02.md:86`). ADR-002 decidió lo contrario —único por fórmula + patente + versión— para que un
 descarte antiguo no ocultara un problema nuevo, y la migración V3 materializó ese criterio con el
 `UNIQUE (formula_id, patente_id, version_formula)`.

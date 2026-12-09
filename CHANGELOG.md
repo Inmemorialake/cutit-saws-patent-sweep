@@ -9,6 +9,21 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar `v1.0.0-beta.7`.
+
+### Cambiado
+
+- `patent-sweep/README.md`: la sección 1 describe el flujo real de `POST /api/v1/patentes/busqueda`
+  (`BusquedaController` → `BusquedaService` → `MaterialesClient`, `FuentePatentesClient`, `MotorCoincidencias` y
+  `ConflictoService` → `ProblemDetail`) en lugar del arquetipo retirado del Sprint 0; la estructura lista los
+  paquetes y clases reales, y WireMock deja de describirse en futuro.
+- `AGENTS.md`: se retira la trampa del nombre `cutit-saws-materiales-api` (el directorio y el remoto ya se llaman
+  `cutit-saws-patent-sweep`) y el número de pruebas deja de repetirse en varios documentos.
+- `docs/progress.md`: las ramas de trabajo incluyen `agonzalez` e `ibermudez`.
+- ADR-013 (fechas en hora de Colombia) pasa de «Propuesta» a «Aceptada».
+- `docs/HU/HU-01.MD` pasa a `HU-01.md` y los archivos de `docs/ia/` dejan de tener espacios en el nombre.
+- `.mailmap` une las identidades duplicadas del historial.
+
 ## [1.0.0-beta.7] — 2026-12-09 · Sprint 3
 
 Cierra el Sprint 3: HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso

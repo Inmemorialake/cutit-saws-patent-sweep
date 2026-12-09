@@ -9,7 +9,7 @@
 El Sprint 0 redujo el backend a una sola transacción (`POST /api/v1/patentes/busqueda` para registrar y
 `GET /api/v1/patentes/estado/{id}` para consultar) y retiró seguridad, Resilience4j, caché, clientes HTTP,
 el puerto `FuentePatentesPort` y sus pruebas (ADR-006). Esa decisión fue correcta para entregar y desplegar
-el arquetipo, pero HU-01 da por existentes HU-00, HU-02 y HU-04 (`docs/HU/HU-01.MD:17-32`), es decir,
+el arquetipo, pero HU-01 da por existentes HU-00, HU-02 y HU-04 (`docs/HU/HU-01.md:17-32`), es decir,
 exactamente el código retirado.
 
 El último estado completo antes del recorte está en el commit `238806c` (`5d13af5^1`). Las migraciones

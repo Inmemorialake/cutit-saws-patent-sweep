@@ -1,0 +1,8 @@
+# Une las identidades duplicadas del historial (git shortlog, git log --use-mailmap, git blame).
+# Formato: Nombre canónico <correo canónico> Nombre del commit <correo del commit>
+David Taborda <taborda.david@correounivalle.edu.co> DaTaMon <taborda.david@correounivalle.edu.co>
+David Taborda <taborda.david@correounivalle.edu.co> davidtaborda2025 <taborda.david@correounivalle.edu.co>
+Isabela Bermúdez <isabela.bermudez@correounivalle.edu.co> Isabela <isabela.bermudez@correounivalle.edu.co>
+Isabela Bermúdez <isabela.bermudez@correounivalle.edu.co> isabelabermudez <isabela.bermudez@correounivalle.edu.co>
+Inmemorialake <inmemorialake2@gmail.com> <andresgerardogonzales@gmail.com>
+Juan Marin <juanmarinorozco6@gmail.com> <194938342+JuanmoCode@users.noreply.github.com>

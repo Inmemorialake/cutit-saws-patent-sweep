@@ -1,7 +1,7 @@
 # Progreso de los sprints
 
 Fuente de verdad para saber qué está implementado. Antes de continuar, leer `AGENTS.md`, este archivo y
-`git status --short --branch`. Ramas de trabajo: `jmarin` / `dtaborda` / `vyuan`.
+`git status --short --branch`. Ramas de trabajo: `agonzalez` / `ibermudez` / `jmarin` / `dtaborda` / `vyuan`.
 
 ## Estado actual
 
@@ -143,8 +143,8 @@ Fuente de verdad para saber qué está implementado. Antes de continuar, leer `A
       alojada en el servidor.
 - [x] **Cierre del Sprint 3 (`v1.0.0-beta.7`)**: documentación al día con el código (`README.md`, `AGENTS.md`,
       `CHANGELOG.md`, `docs/progress.md`, `docs/discrepancias.md`, `docs/integraciones.md`, las HU, las guías y
-      ADR-014) y etiqueta `v1.0.0-beta.7` sobre el merge de `develop` en `main`. `mvn clean verify` pasa con más de
-      400 pruebas (con Docker), JaCoCo y Checkstyle en verde.
+      ADR-014) y etiqueta `v1.0.0-beta.7` sobre el merge de `develop` en `main`. `mvn clean verify` pasa (con Docker), JaCoCo y
+      Checkstyle en verde; el conteo de pruebas está en [`pruebas/plan-e-informe-de-pruebas.md`](pruebas/plan-e-informe-de-pruebas.md).
 
 **Pendientes después del Sprint 3** (no bloquean la versión):
 
