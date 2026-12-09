@@ -5,10 +5,13 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
@@ -29,10 +32,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
@@ -42,22 +45,40 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /** Criterios de aceptación de HU-07 vistos desde el contrato REST: códigos HTTP, JSON y mensajes exactos. */
 @WebMvcTest(ConflictoController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({GlobalExceptionHandler.class, ListadoConflictosExceptionHandler.class, JacksonConfig.class,
-        ConflictoMapper.class})
+@Import({ConflictoControllerTest.ConfiguracionSeguridadTest.class, GlobalExceptionHandler.class,
+        ListadoConflictosExceptionHandler.class, JacksonConfig.class, ConflictoMapper.class})
+@WithMockUser(username = "ingeniera", roles = "ADMINISTRADOR")
 class ConflictoControllerTest {
 
     private static final String RUTA = "/api/v1/patentes/conflictos";
     private static final String MENSAJE_VACIO = "No se encontraron conflictos con los filtros aplicados";
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private ListadoConflictosService listadoConflictosService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: sin filtros devuelve la página 1 con el formato del PB")
@@ -247,6 +268,15 @@ class ConflictoControllerTest {
                 .andExpect(jsonPath("$.detail").value("La dirección de orden no es válida"));
     }
 
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario tiene rol SERVICIO")
+    void deberiaResponder403CuandoTieneRolServicio() throws Exception {
+        mockMvc.perform(solicitud().with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(listadoConflictosService);
+    }
+
     private static Conflicto conflicto() {
         Patente patente = Patente.builder().codigoPatente("PAT-998822")
                 .titulo("Aleación para cadenas de corte").build();
@@ -259,5 +289,19 @@ class ConflictoControllerTest {
         return get(RUTA)
                 .principal(new UsernamePasswordAuthenticationToken("supervisor", null))
                 .accept(MediaType.APPLICATION_JSON);
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }

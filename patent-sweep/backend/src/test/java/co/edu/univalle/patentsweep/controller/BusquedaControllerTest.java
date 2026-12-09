@@ -3,9 +3,13 @@ package co.edu.univalle.patentsweep.controller;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.mapper.ConflictoMapper;
@@ -21,8 +25,8 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -30,10 +34,17 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @WebMvcTest(BusquedaController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({ConflictoMapper.class, GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({BusquedaControllerTest.ConfiguracionSeguridadTest.class, ConflictoMapper.class, GlobalExceptionHandler.class, JacksonConfig.class})
 @WithMockUser(username = "ingeniera", roles = "ADMINISTRADOR")
 class BusquedaControllerTest {
 
@@ -42,10 +53,19 @@ class BusquedaControllerTest {
             "El código de la fórmula es obligatorio y debe tener el formato form-NNN";
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private BusquedaService busquedaService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: devuelve conflictos con id de 6 dígitos y fecha dd/MM/yyyy")
@@ -99,6 +119,16 @@ class BusquedaControllerTest {
         mockMvc.perform(solicitud("no es json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El cuerpo de la petición no es válido"));
+    }
+
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario tiene rol SERVICIO")
+    void deberiaResponder403CuandoTieneRolServicio() throws Exception {
+        mockMvc.perform(solicitud("{\"formulaId\":\"form-001\"}")
+                        .with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(busquedaService);
     }
 
     @Test
@@ -157,7 +187,22 @@ class BusquedaControllerTest {
 
     private static MockHttpServletRequestBuilder solicitud(String cuerpo) {
         return post(RUTA)
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(cuerpo);
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }

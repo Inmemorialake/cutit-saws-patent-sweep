@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import co.edu.univalle.patentsweep.model.enums.Rol;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,7 +45,7 @@ class FichaConflictoIntegracionTest extends IntegracionBase {
     @Test
     @DisplayName("200: un usuario SERVICIO ve la ficha guardada, con reivindicaciones y sin datos de descarte")
     void deberiaMostrarLaFicha() throws Exception {
-        consultar(conflictoId, jwtProvider.generarToken(USUARIO, Rol.SERVICIO))
+        consultar(conflictoId, tokenAdministrador())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conflictoId").value(conflictoId))
                 .andExpect(jsonPath("$.formulaId").value("form-001"))

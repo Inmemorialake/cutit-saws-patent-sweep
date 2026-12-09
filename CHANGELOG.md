@@ -11,8 +11,7 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Agregado
 
-- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el
-  conflicto. En la GUI se puede abrir la comparación desde el código de fórmula o desde el botón de la ficha; los
+- HU-08: la ficha del conflicto incluye la fórmula histórica y su composición desde la revisión que detectó el conflicto. En la GUI se puede abrir la comparación desde el botón de la ficha; los
   conflictos sin instantánea histórica se identifican explícitamente.
 - GUI: el campo de clasificaciones de búsqueda sugiere las seis opciones IPC/CPC precargadas en V2 y permite
   agregarlas con un clic; también conserva la entrada libre de clasificaciones del catálogo.
@@ -66,6 +65,7 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
   servidor; micro-animaciones que respetan `prefers-reduced-motion`; silueta de disco de sierra en el ingreso.
 - Selector de tema (Claro, Oscuro y Sistema) al pie del menú. La elección se recuerda, «Sistema» sigue a
   `prefers-color-scheme` en vivo y el tema se aplica antes de pintar, sin destellos.
+- Seguridad: se restringió el acceso a los endpoints de patentes según los roles `ADMINISTRADOR` y `SERVICIO`, asegurando respuestas `403 Forbidden` en denegaciones de autorización y actualizando las pruebas correspondientes.
 
 ### Añadido
 

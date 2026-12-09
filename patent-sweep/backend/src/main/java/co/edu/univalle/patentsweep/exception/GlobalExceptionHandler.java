@@ -17,6 +17,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 
 /** Convierte cada excepción en un ProblemDetail (RFC 9457) con traceId (P07, P19). */
 @Slf4j
@@ -94,8 +95,8 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.UNAUTHORIZED, "No autenticado", "Credenciales inválidas");
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ProblemDetail> manejarAccesoDenegado(AccessDeniedException ex) {
+    @ExceptionHandler({AuthorizationDeniedException.class, AccessDeniedException.class})
+    public ResponseEntity<ProblemDetail> manejarAccesoDenegado(Exception ex) {
         return responder(HttpStatus.FORBIDDEN, "Acceso denegado",
                 "No tiene permisos para realizar esta operación");
     }

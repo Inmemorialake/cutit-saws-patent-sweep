@@ -3,9 +3,12 @@ package co.edu.univalle.patentsweep.controller;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.controller.mapper.HistorialMapper;
@@ -24,20 +27,27 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /** Criterios de aceptación de HU-05 vistos desde el contrato REST: códigos HTTP y mensajes exactos. */
 @WebMvcTest(HistorialController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({GlobalExceptionHandler.class, HistorialExceptionHandler.class, JacksonConfig.class,
-        HistorialMapper.class})
+@Import({HistorialControllerTest.ConfiguracionSeguridadTest.class, GlobalExceptionHandler.class,
+        HistorialExceptionHandler.class, JacksonConfig.class, HistorialMapper.class})
 @WithMockUser(username = "ingeniera", roles = "ADMINISTRADOR")
 class HistorialControllerTest {
 
@@ -45,10 +55,19 @@ class HistorialControllerTest {
     private static final LocalDateTime FECHA = LocalDateTime.of(2026, 10, 15, 10, 30);
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private HistorialConsultaService historialService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: devuelve la página del historial con fecha, origen, resultado y usuario")
@@ -168,6 +187,15 @@ class HistorialControllerTest {
                         .value("No fue posible obtener el historial. Intente nuevamente"));
     }
 
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario tiene rol SERVICIO")
+    void deberiaResponder403CuandoTieneRolServicio() throws Exception {
+        mockMvc.perform(solicitud("form-001", 1).with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(historialService);
+    }
+
     private static RevisionFormula revision(OrigenRevision origen, Usuario usuario) {
         return RevisionFormula.builder()
                 .formulaId("form-001")
@@ -180,5 +208,19 @@ class HistorialControllerTest {
 
     private static MockHttpServletRequestBuilder solicitud(String formulaId, int pagina) {
         return get(RUTA + "/" + formulaId).param("pagina", String.valueOf(pagina));
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }

@@ -6,10 +6,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import co.edu.univalle.patentsweep.config.JacksonConfig;
 import co.edu.univalle.patentsweep.exception.ConflictoNoEncontradoException;
@@ -22,8 +26,8 @@ import co.edu.univalle.patentsweep.service.DescarteService;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -32,11 +36,19 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 /** Criterios de aceptación de HU-09 vistos desde el contrato REST: códigos HTTP y mensajes exactos. */
 @WebMvcTest(DescarteController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({GlobalExceptionHandler.class, DescarteExceptionHandler.class, JacksonConfig.class})
+@Import({DescarteControllerTest.ConfiguracionSeguridadTest.class, GlobalExceptionHandler.class,
+        DescarteExceptionHandler.class, JacksonConfig.class})
 @WithMockUser(username = "jperez", roles = "ADMINISTRADOR")
 class DescarteControllerTest {
 
@@ -48,10 +60,19 @@ class DescarteControllerTest {
     private static final String MENSAJE_MAXIMO = "El motivo de descarte no puede superar los 500 caracteres";
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
     private DescarteService descarteService;
+
+    @BeforeEach
+    void prepararMockMvc() {
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
 
     @Test
     @DisplayName("200: devuelve el conflicto DESCARTADO con el usuario del token y la fecha dd/MM/yyyy HH:mm:ss")
@@ -173,8 +194,17 @@ class DescarteControllerTest {
                 .andExpect(status().isMethodNotAllowed());
     }
 
+    @Test
+    @DisplayName("403: rechaza petición cuando el usuario tiene rol SERVICIO")
+    void deberiaResponder403CuandoTieneRolServicio() throws Exception {
+        mockMvc.perform(solicitud("123456", CUERPO).with(user("servicio").roles("SERVICIO")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(descarteService);
+    }
+
     private void esperar400(MockHttpServletRequestBuilder peticion, String mensaje) throws Exception {
-        mockMvc.perform(peticion)
+        mockMvc.perform(peticion.with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(mensaje));
         verify(descarteService, never()).descartar(anyLong(), anyString(), anyString());
@@ -182,7 +212,22 @@ class DescarteControllerTest {
 
     private static MockHttpServletRequestBuilder solicitud(String conflictoId, String cuerpo) {
         return patch("/api/v1/patentes/conflictos/" + conflictoId + "/descarte")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(cuerpo);
+    }
+
+    @EnableWebSecurity
+    @EnableMethodSecurity
+    static class ConfiguracionSeguridadTest {
+        @Bean
+        SecurityFilterChain filtroSeguridadTest(HttpSecurity http) throws Exception {
+            return http
+                    .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                    .exceptionHandling(ex -> ex.authenticationEntryPoint(
+                            (request, response, authException) ->
+                                    response.sendError(HttpStatus.UNAUTHORIZED.value(), "No autenticado")))
+                    .build();
+        }
     }
 }
