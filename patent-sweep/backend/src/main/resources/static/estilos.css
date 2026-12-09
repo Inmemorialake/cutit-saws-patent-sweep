@@ -1423,7 +1423,8 @@ textarea {
   :root:has(#pantalla-conflictos:not([hidden])),
   :root:has(#pantalla-historial:not([hidden])),
   :root:has(#pantalla-busqueda:not([hidden])),
-  :root:has(#pantalla-estado:not([hidden])) {
+  :root:has(#pantalla-estado:not([hidden])),
+  :root:has(#pantalla-configuracion:not([hidden])) {
     font-size: clamp(8px, 1.85vh, 16px);
     --alto-barra: 4.25rem;
   }
@@ -1431,14 +1432,16 @@ textarea {
   .contenido:has(#pantalla-conflictos:not([hidden])),
   .contenido:has(#pantalla-historial:not([hidden])),
   .contenido:has(#pantalla-busqueda:not([hidden])),
-  .contenido:has(#pantalla-estado:not([hidden])) {
+  .contenido:has(#pantalla-estado:not([hidden])),
+  .contenido:has(#pantalla-configuracion:not([hidden])) {
     padding-top: 1rem;
     padding-bottom: 1rem;
   }
   #pantalla-conflictos .titulo-vista,
   #pantalla-historial .titulo-vista,
   #pantalla-busqueda .titulo-vista,
-  #pantalla-estado .titulo-vista {
+  #pantalla-estado .titulo-vista,
+  #pantalla-configuracion .titulo-vista {
     margin-bottom: 0.6rem;
     font-size: 1.35rem;
   }
@@ -1486,6 +1489,17 @@ textarea {
     flex: 0 1 auto;
     overflow: auto;
   }
+  /* Con la página llena (10 filas) la tabla reparte el alto sobrante entre las filas y la paginación queda abajo. */
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)),
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) {
+    flex: 1 1 auto;
+  }
+  #pantalla-conflictos .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-historial .tabla-wrap:has(tbody tr:nth-child(10)) table,
+  #pantalla-busqueda .tabla-wrap:has(tbody tr:nth-child(10)) table {
+    height: 100%;
+  }
   #pantalla-conflictos .tabla-wrap thead th,
   #pantalla-historial .tabla-wrap thead th,
   #pantalla-busqueda .tabla-wrap thead th {
@@ -1501,5 +1515,37 @@ textarea {
   #pantalla-busqueda .resumen,
   #pantalla-busqueda .paginacion {
     flex: none;
+  }
+
+  /* Configuración: frecuencia y criterios lado a lado para que quepan en la pantalla sin desplazarla. */
+  #pantalla-configuracion:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-content: start;
+    gap: 0 1.5rem;
+  }
+  #pantalla-configuracion > .titulo-vista,
+  #pantalla-configuracion > .sub,
+  #pantalla-configuracion > #cfg-carga-estado {
+    grid-column: 1 / -1;
+  }
+  #pantalla-configuracion .bloque-vista {
+    margin-top: 0.4rem;
+  }
+  #pantalla-configuracion .separador-cfg {
+    margin-top: 0.4rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #pantalla-configuracion .bloque-cfg + .bloque-cfg {
+    margin-top: 0.8rem;
+  }
+  #pantalla-configuracion .sub,
+  #pantalla-configuracion .ayuda {
+    margin-bottom: 0.5rem;
+  }
+  /* Es una pantalla corta: admite una letra más grande que las tablas. */
+  :root:has(#pantalla-configuracion:not([hidden])) {
+    font-size: clamp(9px, 2.4vh, 16px);
   }
 }
