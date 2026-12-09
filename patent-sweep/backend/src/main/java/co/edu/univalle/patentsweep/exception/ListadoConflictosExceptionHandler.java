@@ -11,6 +11,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 
 /**
  * Mensajes de error propios de HU-07 (PB 5): solo aplica al listado de conflictos. Igual que
@@ -38,6 +40,9 @@ public class ListadoConflictosExceptionHandler {
         }
         if (ex instanceof FormulaNoEncontradaException noEncontrada) {
             return general.manejarFormulaNoEncontrada(noEncontrada);
+        }
+        if (ex instanceof AuthorizationDeniedException || ex instanceof AccessDeniedException) {
+            return general.manejarAccesoDenegado(ex);
         }
         if (ex instanceof ServicioNoDisponibleException || ex instanceof CallNotPermittedException) {
             log.error("Materiales no disponible al listar los conflictos: {}", ex.getMessage());

@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,6 +45,7 @@ public class ConflictoController {
 
     /** GET /api/v1/patentes/conflictos: lista paginada (20 por página), con filtros y orden opcionales. */
     @GetMapping("/conflictos")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Operation(summary = "Listar los conflictos de patentes detectados",
             description = "Devuelve el listado consolidado de conflictos, del más reciente al más antiguo, en páginas "
                     + "de 20 ítems. Los filtros son opcionales; si se filtra por fórmula, se verifica en Materiales. "
@@ -51,6 +53,7 @@ public class ConflictoController {
     @ApiResponse(responseCode = "200", description = "Listado obtenido (puede venir vacío)")
     @ApiResponse(responseCode = "400", description = "Estado, fórmula o página con formato inválido")
     @ApiResponse(responseCode = "401", description = "No autenticado")
+    @ApiResponse(responseCode = "403", description = "Sin rol ADMINISTRADOR")
     @ApiResponse(responseCode = "404", description = "La fórmula filtrada no existe en Materiales")
     @ApiResponse(responseCode = "503", description = "Materiales no respondió en 5 s")
     @ApiResponse(responseCode = "500", description = "Fallo al consultar la base de datos")

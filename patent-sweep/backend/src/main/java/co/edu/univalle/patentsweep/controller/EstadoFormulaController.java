@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,6 +36,7 @@ public class EstadoFormulaController {
     }
 
     @GetMapping("/estado/{formulaId}")
+    @PreAuthorize("hasAnyRole('SERVICIO', 'ADMINISTRADOR')")
     @Operation(summary = "Consultar el estado de una fórmula frente al barrido de patentes",
             description = "Permite a Fabricación verificar el estado de la fórmula para autorizar su "
                     + "producción. El estado se calcula en cada consulta (HU-04) y la fórmula se verifica "
@@ -42,6 +44,7 @@ public class EstadoFormulaController {
     @ApiResponse(responseCode = "200", description = "Estado consultado exitosamente")
     @ApiResponse(responseCode = "400", description = "El formulaId no tiene el formato form-NNN")
     @ApiResponse(responseCode = "401", description = "No autenticado")
+    @ApiResponse(responseCode = "403", description = "Sin rol SERVICIO o ADMINISTRADOR")
     @ApiResponse(responseCode = "404", description = "La fórmula no existe")
     @ApiResponse(responseCode = "503", description = "Materiales no respondió en 5 s")
     @ApiResponse(responseCode = "500", description = "Error interno del servidor")
