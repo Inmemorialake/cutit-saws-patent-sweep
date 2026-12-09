@@ -1,7 +1,7 @@
 # ADR-007: Despliegue continuo por SSM Run Command con un documento propio, sin SSH
 
 - **Estado:** Aceptada. Reemplaza los puntos 3 y 5 de [ADR-005](ADR-005-despliegue-ec2-compose-ghcr.md)
-- **Relacionado con:** ADR-005, guía [docs/despliegue/EC2.md](../despliegue/EC2.md), plantilla `infra/aws/cd-ssm.yml`
+- **Relacionado con:** DA-16, ADR-005, guía [docs/despliegue/EC2.md](../despliegue/EC2.md), plantilla `infra/aws/cd-ssm.yml`
 
 ## Contexto
 

@@ -1,0 +1,43 @@
+@startuml
+!include estilo.iuml
+autonumber
+title Secuencia de la evaluación asíncrona de una fórmula (HU-03)
+participant "API Materiales/\nFórmulas" as API
+participant "EvaluacionController" as EC
+participant "EvaluacionService" as ES
+participant "EvaluacionProcesador\n(@Async, evaluacionExecutor)" as P
+participant "MaterialesClient" as M
+participant "FuentePatentesClient\n+ MotorCoincidencias" as F
+participant "ConflictoService\nHistorialService" as CS
+database "PostgreSQL" as DB
+
+API -> EC : POST /api/v1/patentes/evaluar-formula\n{formulaId, ticketEvaluacionId}  (JWT SERVICIO)
+EC -> ES : recibir(formulaId, ticket)
+alt ticket repetido
+  ES --> EC : 409
+else
+  ES -> DB : evaluacion_formula EN_PROCESO
+  ES -> P : procesar(evaluacionId, traceId)
+  EC --> API : 202 Accepted {ticket, estado}
+end
+group procesamiento en segundo plano
+  P -> M : obtenerFormula(formulaId)
+  P -> F : buscarPatentes + filtrarConflictos\n(criterios vigentes de HU-10)
+  P -> CS : registrarNuevos(..., EVALUACION_AUTOMATICA)
+  CS -> DB : revisión + conflictos nuevos
+  P -> DB : dictamen SIN_INFRACCION | INFRACCION\n+ foto de componentes
+  P -> M : enviarDictamen(ticketEvaluacionId, resultado, patentesEnConflicto)
+  M -> API : POST /formulas/{codigo}/dictamen-patente\n(3 intentos, 5 s entre intentos, solo timeout/5xx)
+  alt 2xx
+    P -> DB : COMPLETADA
+  else 4xx de Materiales
+    P -> DB : FALLIDA (mensaje y X-Trace-Id remotos)
+  else timeout, 5xx o circuito abierto
+    P -> DB : PENDIENTE_DE_ENVIO
+  end
+end
+note over P, DB
+  Si falla la evaluación (Materiales, fuente o base de datos), no se envía dictamen:
+  la evaluación queda FALLIDA y el historial registra FALLO_TECNICO.
+end note
+@enduml

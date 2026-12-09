@@ -1,7 +1,7 @@
 # ADR-013: Fechas en hora de Colombia (UTC-5)
 
-- **Estado:** Propuesta (2026-12-02, pendiente de revisión del equipo)
-- **Relacionado con:** auditoría del frontend (F-02 y F-03), HU-04, HU-05, HU-07, HU-08, HU-09 y HU-10
+- **Estado:** Aceptada (2026-12-09; propuesta el 2026-12-02 e implementada en la migración V10)
+- **Relacionado con:** DA-18, auditoría del frontend (F-02 y F-03), HU-04, HU-05, HU-07, HU-08, HU-09 y HU-10
 - **Fecha:** 2026-12-02
 
 ## Contexto

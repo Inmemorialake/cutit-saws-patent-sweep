@@ -20,3 +20,6 @@ postman/
 # Entornos virtuales de Python (herramientas locales)
 venv/
 .venv/
+
+# PNG generados desde las fuentes PlantUML del DAS (ver docs/arquitectura/diagramas/README.md)
+docs/arquitectura/diagramas/*.png

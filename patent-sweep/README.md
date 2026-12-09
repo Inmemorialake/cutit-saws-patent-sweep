@@ -3,7 +3,7 @@
 Servicio de vigilancia de patentes de la plataforma de Cutit Saws Ltd. — curso 750021C Desarrollo de Software II,
 Universidad del Valle, 2026-2.
 
-Este directorio contiene el backend de Patent Sweep: la estructura del DAS V3.0 hecha código, con las historias
+Este directorio contiene el backend de Patent Sweep: la arquitectura del [DAS V4.0](../docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf) hecha código, con las historias
 HU-00 a HU-12 (Sprints 1 a 3), su interfaz web, sus pruebas, CI y despliegue. El arquetipo de registro de patentes del Sprint 0 se
 retiró (ver [ADR-006](../docs/adrs/ADR-006-arquetipo-sprint-0-una-transaccion.md) y `docs/progress.md`).
 
@@ -13,18 +13,28 @@ Arquitectura **multicapa** sobre **Java 21 y Spring Boot 3** (DAS DA-02), con ba
 (DA-01). Cada capa depende solo de la inferior o de la capa transversal:
 
 ```
-controller ──► service ──► repository + model ──► PostgreSQL 16 (Flyway)
- (REST, DTO)   (reglas,     (Spring Data JPA)
-                transacción)
-   config / exception: capa transversal (OpenAPI, errores ProblemDetail con traceId)
+controller ──► service ──┬──► integration ──► Materiales/Fórmulas y fuente de patentes (RestClient + Resilience4j)
+ (REST, DTO)  (reglas,   └──► repository + model ──► PostgreSQL 16 (Flyway)
+               transacción)    (Spring Data JPA)
+   scheduler: barrido automático (llama a service)
+   config / exception: capa transversal (seguridad JWT, OpenAPI, errores ProblemDetail con traceId)
 ```
 
-Flujo de la transacción `POST /api/v1/patentes/busqueda`:
+Flujo de la búsqueda manual `POST /api/v1/patentes/busqueda` (HU-02):
 
-1. `PatenteController` valida el `PatenteRequestDTO` (Bean Validation: `PAT-NNNNNN`, título obligatorio y longitudes).
-2. `PatenteService.registrar` (`@Transactional`) verifica que el código no exista (409 si existe) y guarda.
-3. `Patente` (`@PrePersist`) fija `createdAt` y el estado inicial `EN_TRAMITE`.
-4. La respuesta 201 se arma con `PatenteResponseDTO`. Los errores pasan por `GlobalExceptionHandler` (400/404/409/500 en ProblemDetail, con `traceId`).
+1. `BusquedaController` exige el rol `ADMINISTRADOR` (`@PreAuthorize`) y valida el `BusquedaRequestDTO` (Bean Validation:
+   `formulaId` con el formato `form-NNN`). Toma el usuario de la sesión del token JWT.
+2. `BusquedaService.buscar` pide la fórmula a `MaterialesClient.obtenerFormula` (404 si no existe, 409 si está
+   `DESCONTINUADA`, 503 si Materiales no responde tras los reintentos de `ResilientExternalCallExecutor`).
+3. `ConfiguracionService.criteriosVigentes` aporta las clasificaciones y el rango de fechas activos (HU-10), y
+   `MotorCoincidencias.terminosDeBusqueda` arma los términos a partir de los componentes de la fórmula.
+4. `FuentePatentesClient` (detrás de `FuentePatentesPort`) consulta las patentes candidatas. Si falla, se registra la
+   revisión con `FALLO_TECNICO` en el historial y la API responde 503.
+5. `MotorCoincidencias.filtrarConflictos` se queda con las coincidencias y `ConflictoService.registrarNuevos`
+   (`@Transactional`) guarda la revisión en el historial y los conflictos nuevos, sin duplicar la pareja fórmula-patente
+   (ADR-009, ADR-012), y publica `ConflictoDetectadoEvent` por cada conflicto nuevo.
+6. `ConflictoMapper` arma el `BusquedaResponseDTO` (200). Los errores pasan por `GlobalExceptionHandler` y los
+   *handlers* de cada HU, que responden en `ProblemDetail` (RFC 9457) con `traceId`.
 
 ## 2. Requisitos
 
@@ -58,8 +68,8 @@ mvn clean verify
 
 | Qué | Detalle |
 |---|---|
-| Pruebas | JUnit 5 + Mockito (estilo AAA): pruebas de controladores (`@WebMvcTest`), servicios, clientes, `GlobalExceptionHandlerTest` y pruebas de integración con PostgreSQL (Testcontainers) |
-| Cobertura | JaCoCo. `verify` **falla** si `service` o `exception` bajan del 80 % de líneas o ramas. Reporte en `backend/target/site/jacoco/index.html`. Hoy: 100 % |
+| Pruebas | JUnit 5 + Mockito (estilo AAA): pruebas de controladores (`@WebMvcTest`), servicios, clientes (`MockRestServiceServer`), handlers, reglas de arquitectura (ArchUnit) y pruebas de integración con PostgreSQL (Testcontainers) y WireMock |
+| Cobertura | JaCoCo. `verify` **falla** si `service` o `exception` bajan del 80 % de líneas o ramas. Reporte en `backend/target/site/jacoco/index.html`. Cobertura actual y número de pruebas por tipo: [plan e informe de pruebas](../docs/pruebas/plan-e-informe-de-pruebas.md) |
 | Estilo | Checkstyle (`backend/config/checkstyle/checkstyle.xml`), también ligado a `verify` |
 
 ## 5. Integración continua y SonarCloud
@@ -118,15 +128,25 @@ patent-sweep/
     ├── config/checkstyle/    reglas de inspección estática
     └── src/
         ├── main/java/co/edu/univalle/patentsweep/
-        │   ├── controller/   Controllers Layer: BusquedaController, EstadoFormulaController y dto/
-        │   ├── service/      Logic Layer: BusquedaService, EstadoFormulaService, BarridoService
-        │   ├── integration/  Integration Layer: MaterialesClient y FuentePatentesClient
-        │   ├── repository/   Data Access Layer: repositorios Spring Data
-        │   ├── model/        Data Access Layer: entidades y enums
-        │   ├── config/       Utility Layer: OpenApiConfig
-        │   └── exception/    Utility Layer: GlobalExceptionHandler (ProblemDetail) y excepciones propias
+        │   ├── controller/   Controllers Layer: Autenticacion, Busqueda, Evaluacion, EstadoFormula, Historial,
+        │   │                 Conflicto, FichaConflicto, Descarte, Frecuencia, Configuracion y Salud (*Controller)
+        │   │   ├── dto/      records de petición y respuesta
+        │   │   └── mapper/   ConflictoMapper e HistorialMapper (entidad → DTO)
+        │   ├── service/      Logic Layer: Busqueda, Evaluacion (+ EvaluacionProcesador asíncrono), Barrido,
+        │   │                 DictamenBarrido, EstadoFormula, Historial, HistorialConsulta, Conflicto,
+        │   │                 ListadoConflictos, FichaConflicto, Descarte, Configuracion, FrecuenciaBarrido,
+        │   │                 CatalogoClasificacionCache y Autenticacion (*Service), y MotorCoincidencias
+        │   │   └── event/    ConflictoDetectadoEvent
+        │   ├── scheduler/    BarridoScheduler (Trigger dinámico + ShedLock) y BarridoRecovery
+        │   ├── integration/  Integration Layer: MaterialesClient, FuentePatentesClient (port/FuentePatentesPort),
+        │   │                 ResilientExternalCallExecutor (Resilience4j) y dto/ de las APIs externas
+        │   ├── repository/   Data Access Layer: un repositorio Spring Data por tabla
+        │   ├── model/        Data Access Layer: entidades JPA y enums/
+        │   ├── config/       Utility Layer: seguridad JWT (SecurityConfig, JwtProvider, JwtAuthFilter), usuarios
+        │   │                 sembrados, RestClient, pools asíncronos, caché, reloj, zona horaria, Jackson y OpenAPI
+        │   └── exception/    Utility Layer: GlobalExceptionHandler, handlers por HU (ProblemDetail) y excepciones propias
         ├── main/resources/   application*.yml y db/migration (Flyway V1–V10)
-        └── test/             pruebas unitarias y de capa web
+        └── test/             pruebas unitarias, de capa web (@WebMvcTest) y de integración (Testcontainers + WireMock)
 ```
 
 ## 8. Decisiones arquitectónicas clave (DAS)
@@ -134,13 +154,29 @@ patent-sweep/
 | Decisión | Dónde se ve en el código |
 |---|---|
 | DA-01 base de datos propia | `application.yml`, `db/migration/V1__esquema.sql` |
-| DA-02 multicapa, Java 21, Spring Boot 3 | paquetes `controller`, `service`, `repository`, `model` |
-| DA-12 errores ProblemDetail con `traceId` | `exception/GlobalExceptionHandler`, Micrometer Tracing |
-| P23/P28 salud y métricas | Actuator (`health`, `prometheus`) |
-| P24 contrato OpenAPI | `config/OpenApiConfig`, anotaciones del controlador |
+| DA-02 multicapa, Java 21, Spring Boot 3 | paquetes `controller`, `service`, `integration`, `repository`, `model` |
+| DA-03 barrido con planificador dinámico | `scheduler/BarridoScheduler` (`Trigger` que lee la frecuencia en cada ciclo) |
+| DA-04 evaluación asíncrona con dictamen por callback | `EvaluacionService`, `EvaluacionProcesador` (`@Async`), `MaterialesClient.enviarDictamen` |
+| DA-05 puerto de la fuente de patentes | `integration/port/FuentePatentesPort`, `FuentePatentesClient` (ADR-001) |
+| DA-06 resiliencia de las integraciones | `integration/ResilientExternalCallExecutor`, Resilience4j (ADR-011) |
+| DA-07 avisos desacoplados del barrido (modificada, D-24) | `DictamenBarridoService`; `ConflictoDetectadoEvent` se publica, pero nadie lo consume |
+| DA-08 estado precalculado (reemplazada) | `EstadoFormulaService` calcula el estado en cada consulta (ADR-003) |
+| DA-09 catálogo IPC/CPC con caché | `CatalogoClasificacionCacheService`, `config/CacheConfig` (Caffeine) |
+| DA-10 historial append-only | `HistorialService`, `RevisionFormulaRepository`, configuraciones con una sola activa (ADR-004) |
+| DA-11 login, JWT y RBAC | `config/SecurityConfig`, `JwtProvider`, `JwtAuthFilter`, `@PreAuthorize` (ADR-008) |
+| DA-12 errores ProblemDetail con `traceId` | `exception/GlobalExceptionHandler` y los handlers por HU, Micrometer Tracing |
+| DA-14 interfaz web ligera | `src/main/resources/static/` |
+| DA-15 HTTPS y management interno | Caddy en producción, `MANAGEMENT_PUERTO` (ADR-010) |
+| DA-17 conflicto único por fórmula y patente | `ConflictoService`, `V8__conflicto_unico_por_formula_y_patente.sql` (ADR-009, ADR-012) |
+| DA-18 fechas en hora de Colombia | `config/ZonaHoraria`, `V10__fechas_en_hora_de_colombia.sql` (ADR-013) |
+| DA-19 Flyway y ShedLock | `db/migration`, `V7__shedlock.sql`, `@SchedulerLock` |
+| DA-20 mínimo privilegio por rol | `@PreAuthorize` de cada controlador (ADR-014) |
+| P23/P28 salud y métricas | Actuator (`health`, `prometheus`) en el puerto interno de management (ADR-010) |
+| P24 contrato OpenAPI | `config/OpenApiConfig`, anotaciones de los controladores |
 
-Las decisiones DA-05 a DA-11 (puerto de la fuente de patentes, Resilience4j, notificaciones asíncronas, estado
-precalculado, JWT + RBAC) vuelven con las HU que las necesitan. Su última implementación está en el commit `5d13af5`.
+Las decisiones DA-05 a DA-11 volvieron con las HU que las necesitaban (ADR-008). La relación completa entre
+decisiones, ADR e historias está en la tabla 19 (anexo A) del
+[DAS V4.0](../docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf).
 
 ### Adiciones que no están en el DAS ([Archetype Convention Addition])
 
@@ -148,7 +184,7 @@ precalculado, JWT + RBAC) vuelven con las HU que las necesitan. Su última imple
 |---|---|
 | Flyway (`db/migration`) | El ER exige índices únicos parciales, columnas JSONB y el catálogo IPC/CPC precargado. Las migraciones son versionadas (guía del curso) |
 | JaCoCo | Umbral mínimo de 80 % de líneas y ramas en `service` y `exception` |
-| WireMock (`apis-simuladas`) | Permitirá probar las HU de integración sin depender de las APIs de otros equipos |
+| WireMock (`apis-simuladas`) | Simula Materiales/Fórmulas y la fuente de patentes para probar las HU de integración sin depender de las APIs de otros equipos, en Compose y en las pruebas de integración |
 
 ## 9. Limitaciones conocidas
 

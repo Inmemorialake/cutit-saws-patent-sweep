@@ -1,13 +1,13 @@
 # ADR-009: Conflicto único por fórmula y patente, sin importar la versión
 
 - **Estado:** Aceptada; sustituye parcialmente ADR-002 (DA-17)
-- **Relacionado con:** ADR-002, HU-01 (criterio 6.2), HU-02 (criterio 3.3), HU-09
+- **Relacionado con:** DA-17, ADR-002, HU-01 (criterio 6.2), HU-02 (criterio 3.3), HU-09
 - **Fecha:** 2026-11-23
 
 ## Contexto
 
 El backlog y las HU exigen que un conflicto sea único por pareja `formulaId + patenteId`, aunque la fórmula
-cambie de versión y aunque el conflicto existente esté `DESCARTADO` (`docs/HU/HU-01.MD:96`,
+cambie de versión y aunque el conflicto existente esté `DESCARTADO` (`docs/HU/HU-01.md:96`,
 `docs/HU/HU-02.md:86`). ADR-002 decidió lo contrario —único por fórmula + patente + versión— para que un
 descarte antiguo no ocultara un problema nuevo, y la migración V3 materializó ese criterio con el
 `UNIQUE (formula_id, patente_id, version_formula)`.

@@ -1,7 +1,7 @@
 # ADR-010: Monitoreo con Prometheus + Grafana y acceso público solo por HTTPS
 
 - **Estado:** Aceptada
-- **Relacionado con:** ADR-005, ADR-007, ADR-008, P23 (métricas), P28 (health check), HU-01 (métricas del barrido)
+- **Relacionado con:** DA-15, P29, ADR-005, ADR-007, ADR-008, P23 (métricas), P28 (health check), HU-01 (métricas del barrido)
 - **Fecha:** 2026-11-24
 
 ## Contexto
