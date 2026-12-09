@@ -1,6 +1,6 @@
 # Guía de contribución — Patent Sweep API
 
-Este documento describe el flujo de trabajo y los estándares de calidad para colaborar en el módulo **Patent Sweep (Equipo 1)** de Cutit Saws. Toda contribución sigue este proceso para mantener la compatibilidad con el Documento de Arquitectura de Software (DAS V3.0) y el CI/CD verde.
+Este documento describe el flujo de trabajo y los estándares de calidad para colaborar en el módulo **Patent Sweep (Equipo 1)** de Cutit Saws. Toda contribución sigue este proceso para mantener la compatibilidad con el Documento de Arquitectura de Software ([DAS V4.0](docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf)) y el CI/CD verde.
 
 ## Estrategia de ramas (Git Flow)
 

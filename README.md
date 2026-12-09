@@ -59,9 +59,9 @@ Transversal: GlobalExceptionHandler (ProblemDetail RFC 9457 + traceId) · OpenAP
 
 | Documento | Ubicación |
 |---|---|
-| Documento de Arquitectura de Software (DAS V3.0) | [`docs/arquitectura/`](docs/arquitectura/) |
+| Documento de Arquitectura de Software (DAS V4.0, vigente) | [`docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf`](docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf) · fuentes de los diagramas en [`docs/arquitectura/diagramas/`](docs/arquitectura/diagramas/) |
 | Product Backlog V3.0 (HU-01 a HU-12) | [`docs/backlog/`](docs/backlog/) |
-| Decisiones de arquitectura (ADR-001 a 014) | [`docs/adrs/`](docs/adrs/) |
+| Decisiones de arquitectura (ADR-001 a 015) | [`docs/adrs/`](docs/adrs/) |
 | Guía de despliegue en AWS | [`docs/despliegue/EC2.md`](docs/despliegue/EC2.md) |
 
 ---
@@ -181,8 +181,8 @@ Flujo completo, convenciones de commits y Definición de Hecho: [`CONTRIBUTING.m
 .
 ├── .github/          workflows (ci.yml, cd.yml) y plantilla de PR
 ├── docs/
-│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-014)
-│   ├── arquitectura/ DAS V3.0
+│   ├── adrs/         decisiones de arquitectura (ADR-001 a ADR-015)
+│   ├── arquitectura/ DAS V4.0 (PDF, DOCX y fuentes PlantUML de los diagramas); la V3.0 queda como historial
 │   ├── backlog/      Product Backlog V3.0
 │   ├── HU/           una especificación por historia de usuario (HU-00 a HU-12)
 │   ├── auditoria-frontend/ auditoría de accesibilidad y seguridad de la GUI
@@ -190,6 +190,7 @@ Flujo completo, convenciones de commits y Definición de Hecho: [`CONTRIBUTING.m
 │   ├── ia/           prompts y salidas usados con asistentes de IA
 │   ├── perfiles-tecnicos/ integración con Materiales y Fabricación
 │   ├── postman/      colección y entornos de Postman
+│   ├── pruebas/      plan e informe de pruebas (tipos, conteo, cobertura, Newman)
 │   ├── progress.md · discrepancias.md · integraciones.md   estado, decisiones D-n y estado de las integraciones
 │   └── referencias/  material de apoyo (análisis de HU de Materiales)
 ├── infra/aws/        plantilla CloudFormation: documento SSM de despliegue, usuario de CD y perfil de instancia

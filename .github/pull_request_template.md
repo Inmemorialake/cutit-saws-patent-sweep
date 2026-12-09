@@ -40,7 +40,7 @@
 
 - [ ] Swagger / OpenAPI actualizado (si afecta endpoints REST)
 - [ ] README.md o CHANGELOG.md actualizados (si aplica)
-- [ ] DAS V3.0 / ADR actualizado (si introduce decisiones de arquitectura)
+- [ ] DAS V4.0 / ADR actualizado (si introduce decisiones de arquitectura)
 
 ## Solo para PR de `develop` a `main` (cierre de sprint)
 

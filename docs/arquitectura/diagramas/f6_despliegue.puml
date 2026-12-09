@@ -1,0 +1,61 @@
+@startuml
+!include estilo.iuml
+skinparam linetype ortho
+title Vista de despliegue – producción en AWS (ADR-005, ADR-007, ADR-010)
+
+actor "Administrador\n(navegador)" as admin
+node "EC2 de otros equipos" as otros {
+  component "API Materiales/Fórmulas" as mat
+  component "API Fabricación" as fab
+}
+cloud "Cloudflare DNS\n(registros A, DNS only)" as dns
+cloud "Let's Encrypt" as le
+
+node "Estación de desarrollo\n(JDK 21, Maven, Docker)" as dev
+rectangle "GitHub" as gh #F3F4F6 {
+  component "Repositorio\n(main y develop protegidas)" as repo
+  component "Actions: ci.yml\n(verify, JaCoCo, Checkstyle,\nbuild Docker)" as ci
+  component "Actions: cd.yml" as cd
+  component "GHCR\nghcr.io/inmemorialake/\ncutit-saws-patent-sweep" as ghcr
+}
+cloud "SonarCloud\n(quality gate)" as sonar
+
+rectangle "AWS (experiencia de Proyectos)" as aws #FFF7ED {
+  component "SSM Run Command\ndocumento PatentSweep-Desplegar\n(CloudFormation cd-ssm.yml)" as ssm
+  node "EC2 t8i.small · Ubuntu 24.04 · Elastic IP\nSecurity Group: solo 80/443 (sin 22)" as ec2 {
+    component "agente SSM" as agent
+    node "Docker Engine + Compose" as dc {
+      component "caddy\n:80 / :443" as caddy
+      component "api-patent-sweep\n127.0.0.1:8085 · :9091 interno" as api #4DB3EA
+      database "postgres 16\n(volumen datos-postgres)" as pg
+      component "apis-simuladas\n(WireMock)" as wm
+      component "prometheus\n(15 días)" as prom
+      component "node-exporter" as ne
+      component "grafana\n:3000 interno" as graf
+    }
+  }
+}
+
+dev --> repo : git push / PR
+repo --> ci
+ci --> sonar : análisis + quality gate
+ci --> cd : CI verde en main
+cd --> ghcr : imagen :SHA y :latest
+cd --> ssm : SendCommand(SHA, digest)\nusuario IAM de permiso mínimo
+ssm --> agent : Run Command
+agent --> dc : verifica que el SHA sea de main · pull por digest\nup -d · health check · prueba de humo
+ghcr ..> dc : docker pull (por digest)
+admin --> dns
+admin --> caddy : HTTPS (API, GUI, Swagger, Grafana)
+mat --> caddy : HTTPS + JWT SERVICIO
+fab --> caddy : HTTPS + JWT SERVICIO
+caddy --> api
+caddy --> graf
+le ..> caddy : certificados TLS
+api --> pg : JDBC :5432
+api --> wm : HTTP (fuente de patentes)
+api --> mat : HTTPS + X-API-Key
+prom --> api : scrape :9091
+prom --> ne : scrape :9100
+graf --> prom : PromQL
+@enduml

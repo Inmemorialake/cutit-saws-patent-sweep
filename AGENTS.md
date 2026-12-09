@@ -8,9 +8,9 @@ Módulo **Patent Sweep** de la plataforma Cutit Saws (curso 750021C, Universidad
 
 1. Código actual, `README.md`, `CHANGELOG.md` y ADR-006 (alcance real del Sprint 0).
 2. `CONTRIBUTING.md`, `.github/workflows/` y `pom.xml` (reglas de trabajo y calidad).
-3. `docs/arquitectura/DAS_Patent_Sweep_V3.0.pdf`, backlog V3.0 y ADR-001…007 (diseño y backlog, aún no implementado).
+3. `docs/arquitectura/DAS_Patent_Sweep_V4.0.pdf` (DAS vigente, al día con el cierre del Sprint 3: DA-01 a DA-20), el backlog V3.0 y ADR-001…007 (diseño original). La V3.0 del DAS se conserva solo como historial.
 
-No implementes funcionalidad «porque está en el DAS»: el DAS y el backlog describen el destino, no el estado actual. Para el avance de los sprints, la fuente de verdad es `docs/progress.md` junto con ADR-008…ADR-014.
+No implementes funcionalidad «porque está en el DAS»: si el DAS o el backlog no coinciden con el código, manda el código. Para el avance de los sprints, la fuente de verdad es `docs/progress.md` junto con ADR-008…ADR-015.
 
 ## Estado actual (Sprint 3 cerrado)
 
@@ -33,7 +33,7 @@ Sí existe:
 - `POST /api/v1/auth/login` autentica usuarios existentes y devuelve un JWT Bearer con expiración, username y rol; no hay registro ni administración de usuarios.
 - PostgreSQL 16 con Flyway V1–V10; entidades y repositorios mapeados para todas las tablas del esquema, con enums y excepciones propias.
 - Spring Security con JWT y roles `ADMINISTRADOR`/`SERVICIO`, Resilience4j, caché Caffeine, AOP, reloj inyectable, `RestClient` y clientes funcionales para Materiales y la fuente de patentes (HU-00/HU-02, ADR-008).
-- Pruebas de JWT, usuarios, filtro, handlers, motores, clientes WireMock, controladores y servicios; `mvn clean verify` pasa con 436 pruebas (las de integración necesitan Docker), JaCoCo y Checkstyle en verde.
+- Pruebas de JWT, usuarios, filtro, handlers, motores, clientes WireMock, controladores y servicios; `mvn clean verify` pasa (las de integración necesitan Docker), JaCoCo y Checkstyle en verde; pruebas de arquitectura con ArchUnit (`ArquitecturaTest`). El conteo por tipo y la cobertura están en `docs/pruebas/plan-e-informe-de-pruebas.md`; no repitas la cifra en otros documentos.
 - Docker multi-etapa, Compose, CI y CD a EC2 por SSM (sin SSH, imagen fijada por digest de GHCR).
 - Monitoreo (ADR-010): Prometheus, Grafana con tableros provisionados (`patent-sweep/monitoring/`) y node-exporter (profile `servidor` en local). En producción Caddy es la única entrada pública (HTTPS en 80/443) y la API escucha solo en `127.0.0.1:8085`.
 
@@ -41,7 +41,7 @@ No existe todavía:
 
 - Aviso por correo con la API de Notificaciones, reenvío de avisos fallidos en el siguiente barrido y envío de `SIN_INFRACCION` al descartar el último conflicto (fuera del alcance de HU-12, D-24).
 - Registro y administración de usuarios: las cuentas iniciales se siembran desde variables de entorno y se guardan en PostgreSQL (DA-11 restaurado parcialmente, ADR-008).
-- `ConflictoDetectadoEvent` se publica en `ConflictoService` cuando un conflicto es nuevo, pero ningún listener lo consume: HU-12 se resolvió con el dictamen del barrido y no con notificaciones. `Notificacion` y su repositorio existen sin uso; el resto del código anterior se recupera desde `238806c` solo cuando una HU lo pida.
+- `ConflictoDetectadoEvent` se publica en `ConflictoService` cuando un conflicto es nuevo, pero ningún listener lo consume: HU-12 se resolvió con el dictamen del barrido y no con notificaciones. `Notificacion`, su repositorio y el pool `notificacionExecutor` existen sin uso y se conservan a propósito como punto de extensión (ADR-015); el resto del código anterior se recupera desde `238806c` solo cuando una HU lo pida.
 
 ## Cómo trabajar en el código
 
@@ -78,10 +78,9 @@ API en `localhost:8085` y Grafana en `localhost:3000`; `GUIA_EJECUCION.md` tiene
 
 ## Trampas del repositorio
 
-- El directorio y el remoto se llaman `cutit-saws-materiales-api`, pero el contenido, el CI y el despliegue son **Patent Sweep** (`cutit-saws-patent-sweep` en README, ADRs e infra). No reescribas el proyecto por el nombre de la carpeta.
 - `docs/ia/` y `docs/referencias/` describen **Materiales/Fórmulas**: son referencia de integración, no código de este módulo.
-- `docs/HU/` tiene un documento por HU implementada (HU-00 a HU-12); `HU-01.MD` usa extensión `.MD`. Consulta `docs/progress.md` antes de asumir qué HU está implementada.
+- `docs/HU/` tiene un documento por HU implementada (HU-00 a HU-12). Consulta `docs/progress.md` antes de asumir qué HU está implementada.
 - ADR-001…004 recogen el diseño original (ADR-002 quedó superada por ADR-009 y ADR-012); ADR-005 y ADR-007 se leen juntos (SSH quedó sustituido por SSM).
-- ADR-008…ADR-014 dejan sin efecto parcial el arquetipo de ADR-006 y la unicidad por versión de ADR-002 (ADR-009 y ADR-012), y fijan las fechas en hora de Colombia (ADR-013) y el acceso por rol a la consulta de conflictos (ADR-014); el estado real se registra en `docs/progress.md`.
+- ADR-008…ADR-014 dejan sin efecto parcial el arquetipo de ADR-006 y la unicidad por versión de ADR-002 (ADR-009 y ADR-012), y fijan las fechas en hora de Colombia (ADR-013) y el acceso por rol a la consulta de conflictos (ADR-014); ADR-015 explica por qué se conserva el código de notificaciones sin uso; el estado real se registra en `docs/progress.md`.
 - WireMock (`apis-simuladas`) lee `mocks/mappings` solo al arrancar y el CD no lo reinicia: al cambiar un mock, suba la etiqueta `co.edu.univalle.patentsweep.mocks-version` en `docker-compose.yml` para que el despliegue lo recree. `MocksDelRepositorioIntegracionTest` valida los mocks en el CI.
 - No cargar datos reales de patentes en producción; health y Swagger son públicos, las métricas solo salen por el puerto interno de management (ADR-008, ADR-010).

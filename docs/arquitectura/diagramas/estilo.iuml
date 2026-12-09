@@ -1,0 +1,42 @@
+skinparam defaultFontName "Liberation Sans"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam dpi 200
+skinparam ArrowColor #1F2937
+skinparam ArrowFontSize 11
+skinparam componentStyle uml2
+skinparam component {
+  BackgroundColor #81CFF5
+  BorderColor #1F2937
+}
+skinparam package {
+  BackgroundColor #E8F6FD
+  BorderColor #1F2937
+}
+skinparam node {
+  BackgroundColor #D7EFFB
+  BorderColor #1F2937
+}
+skinparam database {
+  BackgroundColor #FFF4CC
+  BorderColor #1F2937
+}
+skinparam actor {
+  BackgroundColor #81CFF5
+  BorderColor #1F2937
+}
+skinparam cloud {
+  BackgroundColor #F3F4F6
+  BorderColor #1F2937
+}
+skinparam note {
+  BackgroundColor #FFF4CC
+  BorderColor #B59B3B
+}
+skinparam sequence {
+  ParticipantBackgroundColor #81CFF5
+  ParticipantBorderColor #1F2937
+  LifeLineBorderColor #6B7280
+  GroupBackgroundColor #E8F6FD
+}
+skinparam titleFontSize 16

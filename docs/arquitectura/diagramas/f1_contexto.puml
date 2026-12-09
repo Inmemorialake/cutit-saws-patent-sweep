@@ -1,0 +1,19 @@
+@startuml
+!include estilo.iuml
+left to right direction
+title Diagrama de contexto – API Patent Sweep (Equipo 2) en la plataforma SOA de Cutit Saws
+
+actor "Administrador\n(navegador)" as admin
+component "<<component>>\nAPI Fabricación\n(Equipo 3)" as fab
+component "<<component>>\nAPI Patent Sweep\n(Equipo 2)\nGUI web + API REST" as ps #4DB3EA
+component "<<component>>\nAPI Materiales/Fórmulas\n(Equipo 1)" as mat
+component "<<component>>\nFuente de patentes\n(simulador WireMock, ADR-001)" as fuente
+component "<<component>>\nAPI Notificaciones\n(Equipo 5)" as noti #E5E7EB
+
+admin --> ps : HTTPS · GUI en / y Swagger UI\nJWT rol ADMINISTRADOR
+fab --> ps : GET /api/v1/patentes/estado/{formulaId}\nJWT rol SERVICIO (HU-04)
+mat --> ps : POST /api/v1/patentes/evaluar-formula\n202 Accepted · JWT rol SERVICIO (HU-03)
+ps --> mat : GET /formulas/aprobadas?pagina&tamanoPagina=50 (HU-01)\nGET /formulas/{codigo}\nPOST /formulas/{codigo}/dictamen-patente\n(HU-03; HU-12 detrás de interruptor) · X-API-Key
+ps --> fuente : GET /patentes/buscar (HTTP/JSON)
+ps ..> noti : sin integración:\nHU-12 se resolvió con el dictamen (D-24)
+@enduml

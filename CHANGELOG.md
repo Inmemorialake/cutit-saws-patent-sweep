@@ -9,6 +9,46 @@ El versionado sigue [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Cierre de la documentación del Sprint 3 y deuda técnica, después de etiquetar `v1.0.0-beta.7`.
+
+### Añadido
+
+- `ArquitecturaTest` (ArchUnit) verifica las reglas del DAS: los controladores no dependen de los repositorios, solo
+  `integration` usa `RestClient` (`config` solo construye los beans), los controladores no exponen entidades en sus
+  firmas públicas, los repositorios del historial no exponen borrados y las capas van en el sentido
+  controller → service → (integration | repository). Las excepciones acordadas (`controller.dto` como contrato
+  compartido y `BarridoRecovery` con acceso al repositorio) quedan documentadas en la prueba.
+- Colección de Postman: carpeta de HU-11 (`GET /configuracion/criterios-busqueda`) con 200, 401 y 403. El 403 usa
+  una cuenta `SERVICIO` opcional (`usernameServicio` y `passwordServicio` en el entorno); sin ella esas peticiones se
+  omiten.
+- `docs/pruebas/plan-e-informe-de-pruebas.md`: estrategia, número de pruebas por tipo, umbrales y cobertura de
+  JaCoCo, la corrida de Newman del 2026-12-02 y lo que no se prueba automáticamente. Es la única fuente del número de
+  pruebas.
+- DAS V4.0 en `docs/arquitectura/` (PDF y DOCX), con las fuentes PlantUML de sus figuras en
+  `docs/arquitectura/diagramas/` y cómo regenerarlas. La V3.0 se conserva como historial.
+- ADR-015: `ConflictoDetectadoEvent`, la entidad `Notificacion`, su repositorio, la tabla `notificacion` y el pool
+  `notificacionExecutor` siguen sin uso desde D-24, pero se conservan como punto de extensión para un aviso por correo
+  con la API de Notificaciones. Sin cambios de código ni de esquema.
+- `.mailmap` une las identidades duplicadas del historial.
+
+### Cambiado
+
+- `ConfiguracionRepository` extiende `Repository` en lugar de `JpaRepository` y solo declara `findByActivaTrue` y
+  `saveAndFlush`: el historial de configuraciones deja de exponer borrados (DA-10).
+- `patent-sweep/README.md`: la sección 1 describe el flujo real de `POST /api/v1/patentes/busqueda`
+  (`BusquedaController` → `BusquedaService` → `MaterialesClient`, `FuentePatentesClient`, `MotorCoincidencias` y
+  `ConflictoService` → `ProblemDetail`) en lugar del arquetipo retirado del Sprint 0; la estructura lista los
+  paquetes y clases reales, la sección 8 relaciona cada decisión DA vigente con el código (DA-05 a DA-11 ya
+  volvieron), WireMock deja de describirse en futuro y la cobertura remite al plan de pruebas.
+- Los enlaces al DAS de `README.md`, `patent-sweep/README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/progress.md`,
+  `docs/HU/HU-00.md` y la plantilla de PR apuntan a la V4.0, y los ADR citan en «Relacionado con» las decisiones DA
+  según la tabla 19 (anexo A) del DAS.
+- `AGENTS.md`: se retira la trampa del nombre `cutit-saws-materiales-api` (el directorio y el remoto ya se llaman
+  `cutit-saws-patent-sweep`) y el número de pruebas deja de repetirse en varios documentos.
+- `docs/progress.md`: las ramas de trabajo incluyen `agonzalez` e `ibermudez`.
+- ADR-013 (fechas en hora de Colombia) pasa de «Propuesta» a «Aceptada».
+- `docs/HU/HU-01.MD` pasa a `HU-01.md` y los archivos de `docs/ia/` dejan de tener espacios en el nombre.
+
 ## [1.0.0-beta.7] — 2026-12-09 · Sprint 3
 
 Cierra el Sprint 3: HU-06 (frecuencia del barrido), HU-11 (consulta de los criterios vigentes) y HU-12 (aviso
